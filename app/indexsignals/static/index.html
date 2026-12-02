@@ -32,6 +32,13 @@ button.b{cursor:pointer}button.b.pri{background:var(--acc);color:#fff;border-col
 .seg button.on{background:var(--acc);color:#fff;font-weight:600}
 .gauge{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--dn),#9ca3af 50%,var(--up));position:relative;margin:10px 0 4px}
 .gauge i{position:absolute;top:-4px;width:4px;height:18px;background:var(--ink);border-radius:2px}
+.ln{padding:5px 0;border-bottom:1px dashed var(--line,#e5e5e5)}.ln:last-child{border-bottom:0}
+.ord{margin-top:3px;font-size:12px}
+button.tk{margin-top:4px;background:#1a73e8;color:#fff;border:0;border-radius:5px;padding:4px 9px;font-size:12px;font-weight:600;cursor:pointer}
+button.cl{background:#c0392b;color:#fff;border:0;border-radius:5px;padding:3px 8px;font-size:12px;font-weight:600;cursor:pointer}
+button.tk:disabled,button.cl:disabled{opacity:.5}
+#toast{position:fixed;bottom:18px;right:18px;padding:10px 14px;border-radius:8px;color:#fff;font-size:14px;display:none;z-index:9;max-width:420px}
+#toast.ok{background:#1e8e3e}#toast.bad{background:#c0392b}
 </style>
 </head>
 <body>
@@ -56,6 +63,7 @@ button.b{cursor:pointer}button.b.pri{background:var(--acc);color:#fff;border-col
         <label>Daily loss limit ₹</label><input id="a_loss" type="number">
         <label>Max auto trades / day</label><input id="a_max" type="number">
         <label>Max premium per lot ₹</label><input id="a_prem" type="number">
+        <label>Lots per "Take order" click</label><input id="a_lots" type="number" min="1" max="10">
         <span></span><button id="a_save">Save (applies at next start)</button>
       </div></details>
   </div>
@@ -146,6 +154,8 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.datase
 async function j(u,o){const r=await fetch(u,o);return r.json()}
 function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/&lt;(\/?b)&gt;/g,'<$1>')}
 
+function toast(m,ok){let t=$('#toast'); if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}
+  t.textContent=m; t.className=ok?'ok':'bad'; t.style.display='block'; clearTimeout(window._tt); window._tt=setTimeout(()=>t.style.display='none',6000);}
 async function today(){
   const s=await j('/api/state'); const all=$('#showall').checked, keep=t=>all||t.tier==='live';
   const hiddenOpen=s.open.filter(t=>!keep(t)).length, hiddenDone=s.today.filter(t=>!keep(t)).length; s.open=s.open.filter(keep); s.today=s.today.filter(keep); $('#clock').textContent=s.now+' IST'+(s.engine?'':' · engine not running (view only)');
@@ -153,13 +163,36 @@ async function today(){
     ${v.trend_day?'<span class="pill trend">trend day</span>':''}<span class="mut small" style="margin-left:auto">${v.as_of}</span></div>
     <div class="big">${fmt(v.price)}</div><div class="${cls(v.change)}">${v.change>0?'+':''}${fmt(v.change)} (${v.change_pct>0?'+':''}${fmt(v.change_pct)}%)</div>
     <div class="mut small">O ${fmt(v.open)} · H ${fmt(v.high)} · L ${fmt(v.low)}${v.avg_range?` · day move ${fmt(v.day_move)}× avg range (${fmt(v.avg_range,0)}) · trend day needs 0.75×`:''}</div></div>`).join('');
-  $('#so').textContent=s.engine?`· stop-outs today: ${s.stopouts}`+(s.telegram?' · Telegram connected':' · Telegram not connected'):'';
-  const legs=t=>t.legs.map(l=>`${l.label} ${l.symbol}<br><span class="mut">₹${fmt(l.entry)} → ₹${fmt(l.now??l.exit)}</span> <b class="${cls(l.pnl)}">${l.pnl>0?'+':''}${fmt(l.pnl,1)}%</b>`).join('<br>');
+  $('#so').innerHTML=s.engine?`· stop-outs today: ${s.stopouts}`+(s.telegram?' · Telegram connected':' · Telegram not connected')+
+    (s.orders&&s.orders.mode!=='off'?` · my orders: <b>${s.orders.mode}</b>${s.orders.halted?' <b class="dn">(stopped: '+esc(s.orders.halted)+')</b>':''} · today <b class="${cls(s.orders.realised_manual)}">₹${fmt(s.orders.realised_manual,0)}</b>`+
+      (s.orders.open.some(p=>p.source==='manual')?' <button class="cl" data-all="1">Close all my orders</button>':''):''):'';
+  const O=s.orders, ACT=['ENTRY','CANCEL_ENTRY','OPEN','EXITING'];
+  const line=(l,t)=>{ const p=l.pos; let a='';
+    if(p){ const who=p.source==='manual'?'🖐':'🤖';
+      if(p.state==='OPEN'||p.state==='EXITING') a=`<div class="ord">${who} ${p.state==='OPEN'?'🟢 open':'🟠 closing…'} ${p.qty} @ ₹${fmt(p.fill)} · stop ₹${fmt(p.stop)} · now ₹${fmt(p.now)} <b class="${cls(p.pnl)}">${p.pnl>0?'+':''}${fmt(p.pnl,1)}%</b>${p.state==='OPEN'&&p.source==='manual'?` <button class="cl" data-id="${p.id}">Close order</button>`:''}</div>`;
+      else if(p.state==='ENTRY'||p.state==='CANCEL_ENTRY') a=`<div class="ord">${who} 🟡 ${p.state==='ENTRY'?'buying…':'cancelling…'}${p.state==='ENTRY'&&p.source==='manual'?` <button class="cl" data-id="${p.id}">Cancel</button>`:''}</div>`;
+      else if(p.state==='CLOSED') a=`<div class="ord">${who} ⚪ closed ${p.qty} × ₹${fmt(p.fill)} → ₹${fmt(p.exit)} <b class="${cls(p.rs)}">₹${fmt(p.rs,0)}</b> <span class="mut">${esc(p.reason)}</span></div>`;
+      else a=`<div class="ord mut">${who} ${p.state==='MISSED'?'not filled / not accepted':'⚠️ check in Kite'} ${esc(p.reason||'')}</div>`; }
+    const can=O&&O.can_take&&t.tier==='live'&&t.status==='open'&&!(p&&ACT.includes(p.state))&&(!l.key.startsWith('B:')||l.budget_open)&&l.now;
+    if(can) a+=`<button class="tk" data-t="${t.id}" data-k="${esc(l.key)}" data-s="${l.symbol}" data-n="${l.now}" data-e="${l.entry}" data-q="${l.lot*(O.manual_lots||1)}">Take order · ${l.lot*(O.manual_lots||1)} qty · ₹${fmt(l.now*l.lot*(O.manual_lots||1),0)}${O.mode==='shadow'?' (shadow)':''}</button>`;
+    return `<div class="ln">${l.label} ${l.symbol}<br><span class="mut">₹${fmt(l.entry)} → ₹${fmt(l.now??l.exit)}</span> <b class="${cls(l.pnl)}">${l.pnl>0?'+':''}${fmt(l.pnl,1)}%</b>${a}</div>`; };
+  const legs=t=>t.legs.map(l=>line(l,t)).join('');
   const head='<tr><th>Time</th><th>Strategy</th><th>Index</th><th>Side</th><th>Tier</th><th>Options</th><th class="n">Stop at</th><th>Why</th></tr>';
   $('#open').innerHTML=s.open.length?head+s.open.map(t=>`<tr><td>${t.time}</td><td><b>${t.strategy}</b> ${t.name}${t.label&&t.label!=='normal'?` <span class="pill">${t.label}</span>`:''}</td><td>${t.index}</td>
     <td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td><span class="pill ${t.tier}">${t.tier}</span></td><td>${legs(t)}</td><td class="n">${t.level>=0?'+':''}${fmt(t.level,0)}%</td><td class="small">${esc(t.reason)}</td></tr>`).join(''):'<tr><td class="mut">No open real trades.</td></tr>'; if(hiddenOpen) $('#open').innerHTML+=`<tr><td colspan="8" class="mut small">${hiddenOpen} paper / also-agrees trade(s) hidden</td></tr>`;
   $('#closed').innerHTML=s.today.length?'<tr><th>In</th><th>Out</th><th>Strategy</th><th>Index</th><th>Side</th><th>Tier</th><th>Options</th><th>Exit</th></tr>'+s.today.slice().reverse().map(t=>`<tr><td>${t.time}</td><td>${t.exit_time}</td>
     <td><b>${t.strategy}</b> ${t.name}</td><td>${t.index}</td><td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td><span class="pill ${t.tier}">${t.tier}</span></td><td>${legs(t)}</td><td class="small">${esc(t.exit_reason)}</td></tr>`).join(''):'<tr><td class="mut">Nothing closed yet.</td></tr>'; if(hiddenDone) $('#closed').innerHTML+=`<tr><td colspan="8" class="mut small">${hiddenDone} paper / also-agrees trade(s) hidden</td></tr>`;
+  document.querySelectorAll('button.tk').forEach(b=>b.onclick=async()=>{const d=b.dataset, now=+d.n, mv=(now/(+d.e)-1)*100;
+    let q=`Buy ${d.q} × ${d.s}\nat about ₹${fmt(now)} (cost about ₹${fmt(now*d.q,0)})\nAlert price ₹${fmt(+d.e)} → now ${mv>0?'+':''}${fmt(mv,1)}%`;
+    if(Math.abs(mv)>=(s.orders.warn_move||10)) q+=`\n\n⚠️ The price has moved ${fmt(mv,1)}% since the alert.`;
+    q+=s.orders.mode==='live'?'\n\nThis places a REAL order in Kite.':'\n\nSHADOW mode: simulated, no real order.';
+    if(!confirm(q)) return; b.disabled=true; b.textContent='sending…';
+    const r=await j('/api/order/take',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({trade_id:+d.t,leg:d.k})});
+    toast(r.msg,r.ok); today();});
+  document.querySelectorAll('button.cl').forEach(b=>b.onclick=async()=>{const all=!!b.dataset.all;
+    if(!confirm(all?'Close ALL your open orders now (sell at the bid)?':'Close this order now (cancel its stop, sell at the bid)?')) return; b.disabled=true;
+    const r=await j('/api/order/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(all?{all:1}:{id:+b.dataset.id})});
+    toast(r.msg,r.ok); today();});
   $('#feed').innerHTML=s.messages.map(m=>`<div><span class="mut">${m.time}</span> ${m.live?'':'<span class="pill">paper</span> '}${esc(m.text)}</div>`).join('')||'<div class="mut">No messages yet.</div>';
 }
 async function strategies(){
@@ -252,7 +285,7 @@ async function auto(){
     `Trades <b>${a.strategies.join(', ')}</b> on <b>${a.indices.join(', ')}</b>, 1 lot · today ${a.entries}/${a.max_trades} trades · result <b class="${cls(a.realised)}">₹${fmt(a.realised,0)}</b> (stop at −₹${fmt(a.max_daily_loss,0)})${ipok}`+
     (a.halted?`<br><b class="dn">Stopped for today: ${esc(a.halted)}</b>`:'')+
     (a.totals.length?'<br><span class="mut">All days: '+a.totals.map(t=>`${t.mode} ${t.trades} trades, ${t.won} won, ₹${fmt(t.rs,0)}`).join(' · ')+'</span>':'');
-  const sv=a.saved; if(!$('#a_mode').dataset.f){$('#a_mode').value=sv.mode;$('#a_ip').value=sv.static_ip||'';$('#a_str').value=sv.strategies.join(',');$('#a_loss').value=sv.max_daily_loss;$('#a_max').value=sv.max_trades;$('#a_prem').value=sv.max_premium_per_lot;$('#a_mode').dataset.f=1;}
+  const sv=a.saved; if(!$('#a_mode').dataset.f){$('#a_mode').value=sv.mode;$('#a_ip').value=sv.static_ip||'';$('#a_str').value=sv.strategies.join(',');$('#a_loss').value=sv.max_daily_loss;$('#a_max').value=sv.max_trades;$('#a_prem').value=sv.max_premium_per_lot;$('#a_lots').value=sv.manual_lots||1;$('#a_mode').dataset.f=1;}
   $('#aupos').innerHTML=a.positions.length?'<tr><th>In</th><th>Out</th><th>Mode</th><th>Strategy</th><th>Option</th><th class="n">Qty</th><th class="n">Bought</th><th class="n">Sold</th><th class="n">%</th><th class="n">₹</th><th>Status</th></tr>'+
     a.positions.slice().reverse().map(p=>`<tr><td>${p.entry_time||''}</td><td>${p.exit_time||''}</td><td>${p.mode}</td><td>${p.strategy}</td><td class="small">${esc((p.symbol||'').split(':')[1]||'')}</td><td class="n">${p.qty??''}</td><td class="n">${fmt(p.entry)}</td><td class="n">${fmt(p.exit)}</td><td class="n ${cls(p.pnl_pct)}">${fmt(p.pnl_pct,1)}</td><td class="n ${cls(p.pnl_rs)}">${fmt(p.pnl_rs,0)}</td><td class="small">${p.status}${p.reason?' · '+esc(p.reason):''}</td></tr>`).join('')
     :'<tr><td class="mut">No automatic trades today.</td></tr>';
@@ -261,7 +294,7 @@ async function auto(){
 $('#aukill').onclick=async()=>{if(!confirm('Stop automatic trading for today and close the open auto position?'))return;const r=await j('/api/auto/stop',{method:'POST'});$('#aumsg').textContent=r.msg;auto();};
 $('#a_save').onclick=async()=>{if($('#a_mode').value==='live'&&!$('#a_ip').value.trim()){alert('Enter the static IP registered in the Kite developer console first.');return;}
   if($('#a_mode').value==='live'&&!confirm('LIVE mode places REAL orders (1 lot) from the next start. Continue?'))return;
-  const r=await j('/api/auto/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('#a_mode').value,static_ip:$('#a_ip').value,strategies:$('#a_str').value,max_daily_loss:$('#a_loss').value,max_trades:$('#a_max').value,max_premium_per_lot:$('#a_prem').value})});
+  const r=await j('/api/auto/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('#a_mode').value,static_ip:$('#a_ip').value,strategies:$('#a_str').value,max_daily_loss:$('#a_loss').value,max_trades:$('#a_max').value,max_premium_per_lot:$('#a_prem').value,manual_lots:$('#a_lots').value})});
   $('#aumsg').textContent=r.msg;};
 async function stocks(){
   const s=await j('/api/stocks'); $('#clock').textContent=s.now+' IST'+(s.engine?'':' · stock section not running');

@@ -16,9 +16,15 @@ One trade, step by step (the same code in all modes):
   5. target / strategy exit / 15:15 / kill switch: cancel the stop -> SELL LIMIT at the bid -> re-price ->
      last resort a MARKET order with market protection. If the stop fills meanwhile, that is the exit.
   6. any rejection or unknown state: no new trades today ("halted"); an open position is still closed safely.
-Hard limits: 1 lot, one position at a time, daily loss limit, trades per day, max premium per lot.
+Hard limits (scalp auto trades): 1 lot, one position at a time, daily loss limit, trades per day, max premium per lot.
+
+Manual orders ("Take order" button on each option line of a real index alert): same order handling, several positions
+at once, lots from settings (default 1), trail = the alert's tested rule from your own buy price (budget lines: their own
+rule), closed also by the alert's index stop / strategy exit / 15:15, or by "Close order". A rejection (e.g. funds) is only
+reported - it does not stop anything else.
 """
 import sqlite3
+import threading
 import time
 from dataclasses import dataclass, field
 
@@ -44,6 +50,8 @@ DEFAULTS = {
     "market_protection": 10,          # % (only for the last-resort MARKET exit)
     "static_ip": "",                  # the IP registered in the Kite developer console (live mode only)
     "telegram_live": True,            # live mode: every order step also to Telegram
+    "manual_lots": 1,                 # lots per "Take order" click (index alerts)
+    "manual_warn_move_pct": 10,       # dashboard asks again when the option moved this much since the alert
 }
 ACTIVE = ("ENTRY", "CANCEL_ENTRY", "OPEN", "EXITING")
 MAX_MODS = 20                          # broker cap is 25 per order; renew the stop order before reaching it
@@ -169,6 +177,8 @@ class Position:
     sl_cancel_sent: bool = False
     t_trig: float = 0.0
     mod_fail: int = 0
+    source: str = "auto"        # auto (scalp rule) | manual (Take order button)
+    leg: str = ""               # ATM / ITM / B:₹100–150 ...
     errors: int = 0
     log: list = field(default_factory=list)
 
@@ -191,6 +201,7 @@ class AutoTrader:
         self.kill_requested = False
         self.positions = []
         self._ip = (0.0, None)
+        self.lock = threading.RLock()
         if broker is not None:
             self.broker = broker
         elif self.mode == "live" and kite is not None:
@@ -200,7 +211,8 @@ class AutoTrader:
         if self.mode == "live" and not self.broker.live:
             self.mode = "shadow"
         self._init_db()
-        self.realised = self._today_sum("pnl_rs")
+        self.realised = self._today_sum("pnl_rs")              # scalp auto trades only (daily loss limit)
+        self.realised_manual = self._today_sum("pnl_rs", "manual")
         self.entries = self._today_count()
         if self.mode == "live":
             if not cfg["static_ip"]:
@@ -218,24 +230,30 @@ class AutoTrader:
             status TEXT, reason TEXT, entry_time TEXT, exit_time TEXT)""")
         con.execute("""CREATE TABLE IF NOT EXISTS auto_orders (ts TEXT, mode TEXT, pos_id INTEGER, action TEXT, order_id TEXT,
             detail TEXT)""")
+        cols = {r[1] for r in con.execute("PRAGMA table_info(auto_positions)")}
+        for c in ("source", "leg"):
+            if c not in cols: con.execute(f"ALTER TABLE auto_positions ADD COLUMN {c} TEXT")
         con.commit(); con.close()
 
     def _today(self): return self.clock().strftime("%Y-%m-%d")
 
-    def _today_sum(self, col):
+    def _today_sum(self, col, source="auto"):
         con = self._con()
-        v = con.execute(f"SELECT COALESCE(SUM({col}),0) FROM auto_positions WHERE day=? AND mode=?", (self._today(), self.mode)).fetchone()[0]
+        v = con.execute(f"SELECT COALESCE(SUM({col}),0) FROM auto_positions WHERE day=? AND mode=? AND COALESCE(source,'auto')=?",
+                        (self._today(), self.mode, source)).fetchone()[0]
         con.close(); return float(v)
 
     def _today_count(self):
         con = self._con()
-        v = con.execute("SELECT COUNT(*) FROM auto_positions WHERE day=? AND mode=?", (self._today(), self.mode)).fetchone()[0]
+        v = con.execute("SELECT COUNT(*) FROM auto_positions WHERE day=? AND mode=? AND COALESCE(source,'auto')='auto'",
+                        (self._today(), self.mode)).fetchone()[0]
         con.close(); return int(v)
 
     def _new_row(self, p):
         con = self._con()
-        cur = con.execute("INSERT INTO auto_positions (day, mode, trade_id, strategy, idx, symbol, qty, status, entry_time) VALUES (?,?,?,?,?,?,?,?,?)",
-                          (self._today(), self.mode, p.trade_id, p.strategy, p.index, p.symbol, p.qty, p.state, self.clock().strftime("%H:%M:%S")))
+        cur = con.execute("INSERT INTO auto_positions (day, mode, trade_id, strategy, idx, symbol, qty, status, entry_time, source, leg) "
+                          "VALUES (?,?,?,?,?,?,?,?,?,?,?)", (self._today(), self.mode, p.trade_id, p.strategy, p.index, p.symbol, p.qty,
+                                                             p.state, self.clock().strftime("%H:%M:%S"), p.source, p.leg))
         con.commit(); pid = cur.lastrowid; con.close(); return pid
 
     def _save(self, p, **cols):
@@ -252,7 +270,8 @@ class AutoTrader:
 
     # ------------------------------------------------------------ messages
     def say(self, p, text, important=False):
-        tag = "🤖 AUTO" if self.mode == "live" else "🤖 SHADOW (no real order)"
+        tag = ("🖐 MY ORDER" if p is not None and p.source == "manual" else "🤖 AUTO") if self.mode == "live" else \
+              ("🖐 MY ORDER · SHADOW (no real order)" if p is not None and p.source == "manual" else "🤖 SHADOW (no real order)")
         head = f"{tag} · {p.strategy} {p.tsym}" if p else tag
         to_telegram = self.mode == "live" and (important or self.cfg["telegram_live"])
         self.notify_fn(f"{head}\n{text}", to_telegram)
@@ -280,13 +299,17 @@ class AutoTrader:
 
     # ------------------------------------------------------------ entry
     def on_signal(self, t, now):
+        with self.lock:
+            return self._on_signal(t, now)
+
+    def _on_signal(self, t, now):
         """Called by the engine for every new alert."""
         if self.mode == "off": return
         c = self.cfg
         if t.strategy.id not in c["strategies"] or t.index not in c["indices"]: return
         why = None
         if self.halted: why = f"auto-trading halted ({self.halted})"
-        elif self.active(): why = "another auto position is open (one at a time)"
+        elif any(p.source == "auto" for p in self.active()): why = "another auto position is open (one at a time)"
         elif self.entries >= c["max_trades"]: why = f"{c['max_trades']} auto trades already today"
         elif self.realised <= -abs(c["max_daily_loss"]): why = f"daily loss limit ₹{c['max_daily_loss']:,.0f} reached"
         elif now.hour * 60 + now.minute >= 15 * 60 + 5: why = "too late in the day (after 15:05)"
@@ -339,7 +362,10 @@ class AutoTrader:
                 except KiteError:
                     pass
             self._olog(p, f"place {side} {otype} FAILED", None, str(ex))
-            self.halt(f"order rejected by Kite: {ex.message or ex}", p)
+            if p is not None and p.source == "manual" and side == "BUY":
+                self.say(p, f"⚠️ order not accepted by Kite: {ex.message or ex}", important=True)
+            else:
+                self.halt(f"order rejected by Kite: {ex.message or ex}", p)
             return None
 
     def _modify(self, p, oid, **prm):
@@ -369,6 +395,10 @@ class AutoTrader:
 
     # ------------------------------------------------------------ the loop (engine calls this every few seconds)
     def tick(self, now):
+        with self.lock:
+            return self._tick(now)
+
+    def _tick(self, now):
         if self.mode == "off" or not self.active():
             return
         if self.kill_requested:
@@ -400,8 +430,9 @@ class AutoTrader:
         if o["status"] in ("REJECTED", "CANCELLED"):
             if o["filled_quantity"]: return self._filled(p, o)
             p.state = "MISSED"; self._save(p, status="missed", reason=o.get("status_message") or o["status"])
-            if o["status"] == "REJECTED": self.halt(f"entry rejected: {o.get('status_message')}", p)
-            else: self.say(p, f"entry order {o['status'].lower()} - no position")
+            if o["status"] == "REJECTED" and p.source == "auto": self.halt(f"entry rejected: {o.get('status_message')}", p)
+            else: self.say(p, f"buy order {o['status'].lower()}{': ' + o['status_message'] if o.get('status_message') else ''} - no position",
+                           important=p.source == "manual")
             return
         if time.time() - p.t_state >= self.cfg["entry_wait_s"]:
             ltp, bid, ask = self.quote(p.symbol)
@@ -532,16 +563,22 @@ class AutoTrader:
         p.state, p.exit_price, p.exit_reason = "CLOSED", price, reason
         pct = (price - p.fill) / p.fill * 100 if p.fill else 0.0
         rs = (price - p.fill) * p.filled - 60                  # approximate brokerage + taxes per round trip
-        self.realised += rs
+        if p.source == "manual": self.realised_manual += rs
+        else: self.realised += rs
         self._save(p, status="closed", exit=price, pnl_pct=round(pct, 2), pnl_rs=round(rs, 2), reason=reason,
                    exit_time=self.clock().strftime("%H:%M:%S"))
-        self.say(p, f"{'✅' if rs > 0 else '⛔'} CLOSED ({reason}): ₹{p.fill:.2f} → ₹{price:.2f} ({pct:+.1f}%, ₹{rs:+,.0f} after ~₹60 costs). "
-                    f"Today auto: ₹{self.realised:+,.0f}", important=True)
-        if self.realised <= -abs(self.cfg["max_daily_loss"]):
+        today = f"Today my orders: ₹{self.realised_manual:+,.0f}" if p.source == "manual" else f"Today auto: ₹{self.realised:+,.0f}"
+        self.say(p, f"{'✅' if rs > 0 else '⛔'} CLOSED ({reason}): {p.filled} × ₹{p.fill:.2f} → ₹{price:.2f} ({pct:+.1f}%, ₹{rs:+,.0f} after ~₹60 costs). "
+                    f"{today}", important=True)
+        if p.source == "auto" and self.realised <= -abs(self.cfg["max_daily_loss"]):
             self.halt(f"daily loss limit ₹{self.cfg['max_daily_loss']:,.0f} reached")
 
     # ------------------------------------------------------------ engine events
     def on_trade_exit(self, t, now, reason):
+        with self.lock:
+            return self._on_trade_exit(t, now, reason)
+
+    def _on_trade_exit(self, t, now, reason):
         """The alert's own exit (strategy exit, index stop/target, 15:15, end of day) also closes the auto position.
         Premium stops/trails/targets are not copied: the auto position follows its own fill price."""
         if reason.startswith(("stop hit", "trailing stop", "target")): return
@@ -567,29 +604,112 @@ class AutoTrader:
             self.say(p, "⚠️ MANUAL CHECK NEEDED in Kite: position may still be open at end of day", important=True)
 
     def _recover(self):
-        """Live start-up: an MIS option position left from an earlier run today (our tagged orders) is closed safely."""
+        """Live start-up: an MIS option position from an earlier run today (our tagged orders) is taken over again:
+        its stop order is kept (or a new -20% stop placed) and it is trailed and closed by 15:15 like any other."""
         try:
             book = self.broker.orders()
             ours = {o["tradingsymbol"] for o in book.values() if str(o.get("tag") or "").startswith("IS")}
             for pos in self.broker.positions():
                 if pos.get("product") == "MIS" and pos["tradingsymbol"] in ours and int(pos.get("quantity") or 0) > 0:
                     sym = f"{pos['exchange']}:{pos['tradingsymbol']}"
-                    p = Position(0, None, "restart", "", sym, int(pos["quantity"]), 20, 0, 0)
-                    p.id = self._new_row(p); p.fill = float(pos.get("average_price") or 0); p.filled = p.qty; p.level = -20
+                    p = Position(0, None, "resumed", "", sym, int(pos["quantity"]), 20, 10, 6, source="manual")
+                    p.fill = float(pos.get("average_price") or 0); p.filled = p.qty; p.level, p.best = -20.0, 0.0
+                    p.id = self._new_row(p); p.state = "OPEN"
+                    self._save(p, status="open", entry=p.fill)
                     for o in book.values():
                         if o["tradingsymbol"] == pos["tradingsymbol"] and o["status"] in ("TRIGGER PENDING", "OPEN") \
                                 and o["transaction_type"] == "SELL" and str(o.get("tag") or "").startswith("IS"):
-                            p.sl_id = o["order_id"]
+                            p.sl_id, p.sl_trigger = o["order_id"], float(o.get("trigger_price") or 0)
+                            p.level = (p.sl_trigger / p.fill - 1) * 100 if p.fill and p.sl_trigger else -20.0
                     self.positions.append(p)
-                    self._start_exit(p, "app restarted - closing the position left open")
-                    self.say(p, f"found an open auto position ({p.qty} @ ₹{p.fill:.2f}) after a restart - closing it", important=True)
+                    if p.sl_id is None: self._place_sl(p)
+                    self.say(p, f"found an open position after a restart ({p.qty} @ ₹{p.fill:.2f}) - managing it again "
+                                f"(stop ₹{p.sl_trigger or 0:.2f}, trail 10/6, out by 15:15)", important=True)
         except KiteError as ex:
             self.halt(f"could not read Kite positions at start ({ex})")
+
+    # ------------------------------------------------------------ manual orders (dashboard / Telegram buttons)
+    def can_take(self):
+        return self.mode != "off" and not self.halted
+
+    def find(self, trade_id, leg):
+        """Latest position for an alert's option line (any state)."""
+        for p in reversed(self.positions):
+            if p.trade_id == trade_id and p.leg == leg: return p
+        return None
+
+    def manual_take(self, t, leg_key, now):
+        """'Take order' on one option line of an alert. Returns (ok, message)."""
+        with self.lock:
+            if self.mode == "off": return False, "Order buttons are off (Mode = off in the auto-trading settings)."
+            if self.halted: return False, f"Orders are stopped for today: {self.halted}"
+            if t.status != "open": return False, "This alert has already closed - its set-up is over."
+            if now.hour * 60 + now.minute >= 15 * 60 + 5: return False, "Too late in the day (after 15:05)."
+            old = self.find(t.id, leg_key)
+            if old is not None and old.state in ACTIVE: return False, "You already have an order on this line."
+            if leg_key.startswith("B:"):
+                b = next((x for x in t.budget if x.label == leg_key[2:] and x.status == "open"), None)
+                if b is None: return False, "This budget line is no longer open."
+                leg, (stop, step, gap) = b.leg, (b.stop, b.step, b.gap)
+            else:
+                leg = t.legs.get(leg_key)
+                if leg is None: return False, "Unknown option line."
+                stop, step, gap = t.stop, t.step, t.gap
+            ltp, bid, ask = self.quote(leg.symbol)
+            ref = ask or ltp
+            if not ref: return False, "No live price for this option right now."
+            lots = max(1, min(int(self.cfg.get("manual_lots", 1) or 1), 10))
+            qty = leg.lot * lots
+            price = rnd(ref * (1 + self.cfg["entry_buffer_pct"] / 100), up=True)
+            p = Position(0, t.id, t.strategy.id, t.index, leg.symbol, qty, stop, step, gap, getattr(t.strategy, "premium_target", None),
+                         source="manual", leg=leg_key)
+            p.id = self._new_row(p)
+            self.positions.append(p)
+            oid = self._place(p, "BUY", "LIMIT", price, tag="E1")
+            if oid is None:
+                p.state = "MISSED"; self._save(p, status="rejected", reason="buy order not accepted")
+                return False, "Kite did not accept the buy order (see messages)."
+            p.buy_id, p.buy_tries, p.t_state = oid, 1, time.time()
+            self.say(p, f"BUY {qty} ({lots} lot) @ limit ₹{price:.2f} (ask ₹{ask:.2f}) · MIS · your order on {t.index} {t.strategy.id} {leg_key}. "
+                        f"Stop −{stop:.0f}%, trail at +{step:.0f}% → +{step - gap:.0f}%, closes with the alert's own exits",
+                     important=True)
+            return True, f"Buy order sent: {qty} × {leg.symbol.split(':')[1]} @ ₹{price:.2f}" + (" (SHADOW - simulated)" if self.mode != "live" else "")
+
+    def manual_close(self, pos_id):
+        with self.lock:
+            p = next((x for x in self.positions if x.id == pos_id), None)
+            if p is None or p.state not in ACTIVE: return False, "No open order with that number."
+            if p.state in ("ENTRY", "CANCEL_ENTRY"):
+                self._cancel(p, p.buy_id); p.state, p.t_state = "CANCEL_ENTRY", time.time()
+                return True, "Cancelling the buy order."
+            if p.state == "OPEN": self._start_exit(p, "closed by you")
+            return True, "Closing: stop order cancelled, then sold at the bid."
+
+    def manual_close_all(self):
+        n = 0
+        for p in [x for x in self.active() if x.source == "manual"]:
+            ok, _ = self.manual_close(p.id); n += ok
+        return n
+
+    def lines(self):
+        """Dashboard: state of every manual/auto position by (trade id, line)."""
+        out = {}
+        with self.lock:
+            for p in self.positions:
+                if p.trade_id is None: continue
+                ltp = self.price(p.symbol) or 0
+                pct = (ltp - p.fill) / p.fill * 100 if p.fill and p.state in ("OPEN", "EXITING") else None
+                out[f"{p.trade_id}|{p.leg}"] = {"id": p.id, "source": p.source, "state": p.state, "qty": p.filled or p.qty, "fill": p.fill,
+                                                "stop": p.sl_trigger, "level": p.level, "now": ltp, "pnl": None if pct is None else round(pct, 1),
+                                                "exit": p.exit_price, "reason": p.exit_reason,
+                                                "rs": round((p.exit_price - p.fill) * p.filled - 60, 0) if p.state == "CLOSED" else None}
+        return out
 
     # ------------------------------------------------------------ dashboard
     def status(self):
         return {"mode": self.mode, "halted": self.halted, "strategies": self.cfg["strategies"], "indices": self.cfg["indices"],
                 "max_daily_loss": self.cfg["max_daily_loss"], "max_trades": self.cfg["max_trades"], "entries": self.entries,
-                "realised": round(self.realised, 2), "static_ip": self.cfg["static_ip"],
-                "ip_now": self._ip[1], "open": [{"symbol": p.tsym, "state": p.state, "fill": p.fill, "stop": p.sl_trigger,
+                "realised": round(self.realised, 2), "realised_manual": round(self.realised_manual, 2), "static_ip": self.cfg["static_ip"],
+                "manual_lots": self.cfg.get("manual_lots", 1), "can_take": self.can_take(), "warn_move": self.cfg.get("manual_warn_move_pct", 10),
+                "ip_now": self._ip[1], "open": [{"id": p.id, "source": p.source, "symbol": p.tsym, "state": p.state, "fill": p.fill, "stop": p.sl_trigger,
                                                   "level": p.level, "best": p.best} for p in self.active()]}

@@ -1,0 +1,138 @@
+"""Scenario tests for 'Take order' / 'Close order' (manual orders on index alerts) on the simulated exchange.
+Run:  python research/dev-tests/test_manual_orders.py"""
+import os, sys, tempfile, types
+from datetime import datetime
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "app"))
+import indexsignals.autotrade as AT
+from indexsignals.autotrade import AutoTrader, SimBroker
+from indexsignals.kite import KiteError
+AT.time.sleep = lambda s: None
+
+ATM, ITM, BUD = "NFO:NIFTY26D0825600PE", "NFO:NIFTY26D0825650PE", "NFO:NIFTY26D0825400PE"
+P = {ATM: 190.0, ITM: 218.0, BUD: 131.0}
+CLOCK = {"t": datetime(2026, 12, 4, 11, 0)}
+MSGS = []
+
+
+def make(cfg=None, broker=None):
+    s = {"auto": {"mode": "shadow", "entry_wait_s": 0, "exit_wait_s": 0, **(cfg or {})}}
+    br = broker or SimBroker(lambda sym: P.get(sym))
+    a = AutoTrader(s, lambda: CLOCK["t"], lambda text, tg: MSGS.append((text, tg)), lambda sym: P.get(sym),
+                   lambda sym: (P[sym], round(P[sym] - 0.5, 2), round(P[sym] + 0.5, 2)), broker=br, db_path=tempfile.mktemp(suffix=".db"))
+    return a, br
+
+
+def alert(tid=10, status="open"):
+    st = types.SimpleNamespace(id="N7", premium_target=None)
+    L = lambda sym, lab: types.SimpleNamespace(symbol=sym, lot=65, label=lab)
+    bud = types.SimpleNamespace(label="₹100–150", status="open", leg=L(BUD, "₹100–150"), stop=30, step=10, gap=6)
+    return types.SimpleNamespace(id=tid, strategy=st, index="NIFTY", tier="live", status=status, legs={"ATM": L(ATM, "ATM"), "ITM": L(ITM, "ITM")},
+                                 ref=None, stop=20, step=10, gap=6, budget=[bud])
+
+
+def run(a, n=3):
+    for _ in range(n): a.tick(CLOCK["t"])
+
+
+def check(name, cond, detail=""):
+    print(f"{'PASS' if cond else 'FAIL'}  {name}  {detail}")
+    if not cond: check.failed += 1
+check.failed = 0
+
+# M1 three lines at once, each with its own rule
+a, br = make(); t = alert()
+r = [a.manual_take(t, k, CLOCK["t"]) for k in ("ATM", "ITM", "B:₹100–150")]; run(a, 1)
+ps = {p.leg: p for p in a.positions}
+check("M1 three orders accepted", all(x[0] for x in r), str([x[1][:30] for x in r]))
+check("M1 all open with exchange stops", all(p.state == "OPEN" and p.sl_id for p in ps.values()))
+check("M1 ATM/ITM stop -20%, budget -30%", abs(ps["ATM"].sl_trigger / ps["ATM"].fill - 0.8) < 0.01 and abs(ps["B:₹100–150"].sl_trigger / ps["B:₹100–150"].fill - 0.7) < 0.01,
+      f"{ps['ATM'].sl_trigger} / {ps['B:₹100–150'].sl_trigger}")
+
+# M2 double click on the same line
+ok, msg = a.manual_take(t, "ATM", CLOCK["t"])
+check("M2 double click refused", not ok and "already" in msg, msg)
+
+# M3 trail follows each line's own fill; Close order on one line
+P[ATM] = 211.0; run(a, 1)
+check("M3 ATM stop trailed to +4%", abs(ps["ATM"].sl_trigger - round(ps["ATM"].fill * 1.04 / 0.05) * 0.05) < 0.06, f"{ps['ATM'].sl_trigger}")
+ok, msg = a.manual_close(ps["ATM"].id); run(a, 4)
+check("M3 Close order closes only that line", ps["ATM"].state == "CLOSED" and ps["ATM"].exit_reason == "closed by you"
+      and ps["ITM"].state == "OPEN", f"{ps['ATM'].exit_price}")
+
+# M4 the alert's own exits: trailing stop of the alert is NOT copied, index stop IS
+a.on_trade_exit(t, CLOCK["t"], "trailing stop (+4% locked)"); run(a, 1)
+check("M4 alert trailing stop not copied", ps["ITM"].state == "OPEN")
+t.status = "closed"; a.on_trade_exit(t, CLOCK["t"], "index stop 25,620.0"); run(a, 4)
+check("M4 alert index stop closes my lines", ps["ITM"].state == "CLOSED" and ps["B:₹100–150"].state == "CLOSED", ps["ITM"].exit_reason)
+
+# M5 alert already closed -> button refused
+ok, msg = a.manual_take(t, "ATM", CLOCK["t"])
+check("M5 closed alert refused", not ok, msg)
+
+# M6 rejection (funds) -> message only, no halt; scalps still allowed
+a, br = make(); t = alert(11)
+br.fail_next["place"] = KiteError(400, "InputException", "Insufficient funds. Required margin is 14,170.00")
+ok, msg = a.manual_take(t, "ITM", CLOCK["t"])
+check("M6 rejected order reported, not halted", not ok and a.halted is None, msg)
+check("M6 told on Telegram-level message", any("Insufficient funds" in m[0] for m in MSGS))
+ok, msg = a.manual_take(t, "ATM", CLOCK["t"])
+check("M6 next click works", ok, msg)
+
+# M7 scalp auto still runs while my orders are open (one-at-a-time is for scalps only)
+run(a, 1)
+sc = types.SimpleNamespace(id=12, strategy=types.SimpleNamespace(id="SC1", premium_target=None), index="NIFTY",
+                           legs={"ATM": types.SimpleNamespace(symbol=ITM, lot=65)}, ref=None, stop=20, step=10, gap=6)
+a.on_signal(sc, CLOCK["t"])
+check("M7 scalp entry not blocked by my order", any(p.source == "auto" for p in a.positions))
+
+# M8 daily loss limit (scalps) does not block my buttons
+a, br = make({"max_daily_loss": 100}); a.realised = -500; a.halted = None; t = alert(13)
+ok, msg = a.manual_take(t, "ATM", CLOCK["t"])
+check("M8 scalp loss limit does not block buttons", ok, msg)
+
+# M9 STOP button closes my orders and blocks new ones
+run(a, 1); a.kill(); run(a, 4)
+check("M9 STOP closes my order", a.positions[0].state == "CLOSED")
+ok, msg = a.manual_take(t, "ITM", CLOCK["t"])
+check("M9 buttons blocked after STOP", not ok, msg)
+
+# M10 Close all
+a, br = make(); t = alert(14)
+for k in ("ATM", "ITM"): a.manual_take(t, k, CLOCK["t"])
+run(a, 1); n = a.manual_close_all(); run(a, 4)
+check("M10 close all", n == 2 and all(p.state == "CLOSED" for p in a.positions))
+
+# M11 cancel while buying
+a, br = make(); t = alert(15)
+orig = br.place
+br.place = lambda **prm: orig(**({**prm, "price": 1.0} if prm["transaction_type"] == "BUY" else prm))   # buy not filling
+a.manual_take(t, "ATM", CLOCK["t"]); p = a.positions[0]
+ok, msg = a.manual_close(p.id); run(a, 2)
+check("M11 cancel a pending buy", p.state == "MISSED", msg)
+
+# M12 after 15:05 refused; mode off refused
+CLOCK["t"] = datetime(2026, 12, 4, 15, 6); a, br = make(); ok, msg = a.manual_take(alert(16), "ATM", CLOCK["t"])
+check("M12 after 15:05 refused", not ok, msg); CLOCK["t"] = datetime(2026, 12, 4, 11, 0)
+a, br = make({"mode": "off"}); ok, msg = a.manual_take(alert(17), "ATM", CLOCK["t"])
+check("M12 mode off refused", not ok, msg)
+
+# M13 lots setting
+a, br = make({"manual_lots": 2}); a.manual_take(alert(18), "ATM", CLOCK["t"]); run(a, 1)
+check("M13 two lots = 130 qty", a.positions[0].filled == 130, str(a.positions[0].filled))
+
+# M14 restart in live mode: open position + its stop order are taken over, not closed
+class LiveSim(SimBroker):
+    live = True
+    def positions(self): return [{"product": "MIS", "exchange": "NFO", "tradingsymbol": ITM.split(":")[1], "quantity": 65, "average_price": 210.0}]
+br = LiveSim(lambda sym: P.get(sym)); P[ITM] = 215.0
+br.place(exchange="NFO", tradingsymbol=ITM.split(":")[1], transaction_type="SELL", quantity=65, product="MIS", order_type="SL",
+         price=159.6, trigger_price=168.0, validity="DAY", tag="IS7S1")
+a, _ = make({"mode": "live", "static_ip": "1.2.3.4"}, broker=br)
+p = a.positions[0] if a.positions else None
+check("M14 restart resumes the position", p is not None and p.state == "OPEN" and p.sl_id == "SIM1" and abs(p.level + 20) < 0.1,
+      f"{p and p.state} level {p and round(p.level, 1)}")
+a._ip = (AT.time.time(), "1.2.3.4"); P[ITM] = 235.0; a.tick(CLOCK["t"])
+check("M14 resumed position trails", p.sl_trigger > 168, f"stop {p.sl_trigger}")
+
+print(f"\n{'ALL PASSED' if not check.failed else str(check.failed) + ' FAILED'}")
+sys.exit(1 if check.failed else 0)

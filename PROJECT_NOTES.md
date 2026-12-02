@@ -145,3 +145,16 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   MODIFY PENDING) all pass; 23-Oct replay in shadow: 6 auto trades, index alerts unchanged (10 / 7 won / +Rs1,911).
 - Also added 03-Dec: morning check on Telegram at ~09:17 (Kite prices, candles, stocks loaded, auto mode / IP).
 - NEXT: when static IP arrives -> user registers it -> settings auto.static_ip + mode live -> first live day watched.
+
+## "Take order" buttons on real index alerts (built 03-Dec night) - user's decisions
+- Each option line (ATM, ITM, budget Rs100-150, Rs50-100) of a REAL index alert has its own Take order button (dashboard Today tab).
+- Trail = option A: the strategy's tested rule from the user's own fill (index legs stop/step/gap of the strategy; budget legs 30/10/6).
+- Manual positions ALSO close on the alert's own index stop / strategy exit / 15:15 (user: yes). The alert's premium stop/trail
+  exits are not copied (the position has its own from its own fill). Close order / Close all my orders / cancel a pending buy.
+- No capital limit (user decides); a rejection (funds) is only reported, no halt. Several manual positions at once.
+  Lots per click: setting auto.manual_lots (default 1, max 10). Confirmation warns when price moved >= 10% since the alert.
+- Disabled when: mode off, alert closed, after 15:05, STOP pressed / halted. Scalp daily loss limit does not block buttons.
+- Restart in live mode now RESUMES an open position (keeps its exchange stop, trail 10/6, out by 15:15) instead of closing it.
+- Tests: research\dev-tests\test_manual_orders.py (23 checks) + test_autotrade.py (20) pass; tests\replay_clicks.py replays a
+  day clicking every line through the dashboard API.
+- NEXT: Telegram buttons (Take order / Close order from the phone), after the dashboard version is used for a few days.

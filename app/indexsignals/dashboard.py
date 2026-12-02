@@ -103,18 +103,23 @@ def create_app(engine=None, strategies=None):
                 info.update(avg_range=_num(avg, 1), day_move=_num(move), day_move_peak=_num(peak), trend_day=abs(peak) > 0.75)
             out["indices"][sym] = info
         if engine is not None:
+            auto = getattr(engine, "auto", None)
+            lines = auto.lines() if auto is not None else {}
+            out["orders"] = auto.status() if auto is not None else None
             def leg(l, t):
-                return {"label": l.label, "symbol": l.symbol.split(":")[1], "entry": _num(l.entry), "now": _num(l.last), "exit": _num(l.exit),
-                        "pnl": _num(t.pnl(l, l.exit if t.status != "open" else None), 1), "stop": _num(l.entry * (1 + t.level / 100))}
+                return {"key": l.label, "label": l.label, "symbol": l.symbol.split(":")[1], "entry": _num(l.entry), "now": _num(l.last), "exit": _num(l.exit),
+                        "pnl": _num(t.pnl(l, l.exit if t.status != "open" else None), 1), "stop": _num(l.entry * (1 + t.level / 100)),
+                        "lot": l.lot, "pos": lines.get(f"{t.id}|{l.label}")}
             scalp_rows = []
             for t in engine.trades:
                 row = {"id": t.id, "strategy": t.strategy.id, "name": t.strategy.name, "index": t.index, "tier": t.tier,
                        "side": "CALL" if t.direction > 0 else "PUT", "label": t.label, "reason": t.reason, "time": f"{t.signal_time:%H:%M}",
                        "spot": _num(t.spot, 1), "level": _num(t.level, 1), "best": _num(t.best if t.best > -1e8 else 0, 1),
                        "legs": [leg(l, t) for l in t.legs.values()] + [
-                           {"label": f"💰 {b.label}" + (" (open)" if b.status == "open" and t.status != "open" else ""), "symbol": b.leg.symbol.split(":")[1],
-                            "entry": _num(b.leg.entry), "now": _num(b.leg.last), "exit": _num(b.leg.exit),
-                            "pnl": _num(b.pnl(b.leg.exit if b.status != "open" else None), 1)} for b in getattr(t, "budget", [])],
+                           {"key": f"B:{b.label}", "label": f"💰 {b.label}" + (" (open)" if b.status == "open" and t.status != "open" else ""),
+                            "symbol": b.leg.symbol.split(":")[1], "entry": _num(b.leg.entry), "now": _num(b.leg.last), "exit": _num(b.leg.exit),
+                            "pnl": _num(b.pnl(b.leg.exit if b.status != "open" else None), 1), "lot": b.leg.lot, "budget_open": b.status == "open",
+                            "pos": lines.get(f"{t.id}|B:{b.label}")} for b in getattr(t, "budget", [])],
                        "status": t.status, "exit_reason": t.exit_reason,
                        "exit_time": f"{t.exit_time:%H:%M}" if t.exit_time else ""}
                 if getattr(t.strategy, "section", "index") == "scalp":
@@ -185,7 +190,7 @@ def create_app(engine=None, strategies=None):
                                               "indices": cfg["indices"], "max_daily_loss": cfg["max_daily_loss"],
                                               "max_trades": cfg["max_trades"], "entries": 0, "realised": 0, "static_ip": cfg["static_ip"],
                                               "ip_now": None, "open": [], "engine": False}
-        st["saved"] = {k: cfg[k] for k in ("mode", "static_ip", "max_daily_loss", "max_trades", "strategies", "max_premium_per_lot")}
+        st["saved"] = {k: cfg[k] for k in ("mode", "static_ip", "max_daily_loss", "max_trades", "strategies", "max_premium_per_lot", "manual_lots")}
         day = config.now_ist().strftime("%Y-%m-%d")
         try:
             con = db()
@@ -201,6 +206,27 @@ def create_app(engine=None, strategies=None):
                         for m, x in allp.groupby("mode")] if len(allp) else []
         return jsonify(st)
 
+    @app.route("/api/order/take", methods=["POST"])
+    def order_take():
+        a = getattr(engine, "auto", None) if engine is not None else None
+        if a is None: return jsonify({"ok": False, "msg": "The live engine is not running."})
+        b = request.get_json(force=True)
+        t = next((x for x in engine.trades if x.id == int(b.get("trade_id", -1))), None)
+        if t is None: return jsonify({"ok": False, "msg": "Alert not found."})
+        if t.tier != "live": return jsonify({"ok": False, "msg": "Order buttons are only for real alerts."})
+        ok, msg = a.manual_take(t, str(b.get("leg", "")), engine.clock())
+        return jsonify({"ok": ok, "msg": msg})
+
+    @app.route("/api/order/close", methods=["POST"])
+    def order_close():
+        a = getattr(engine, "auto", None) if engine is not None else None
+        if a is None: return jsonify({"ok": False, "msg": "The live engine is not running."})
+        b = request.get_json(force=True)
+        if b.get("all"):
+            n = a.manual_close_all(); return jsonify({"ok": True, "msg": f"Closing {n} order(s)."})
+        ok, msg = a.manual_close(int(b.get("id", -1)))
+        return jsonify({"ok": ok, "msg": msg})
+
     @app.route("/api/auto/stop", methods=["POST"])
     def auto_stop():
         a = getattr(engine, "auto", None) if engine is not None else None
@@ -215,6 +241,7 @@ def create_app(engine=None, strategies=None):
         if "static_ip" in b: out["static_ip"] = str(b["static_ip"]).strip()
         for k in ("max_daily_loss", "max_trades", "max_premium_per_lot"):
             if k in b: out[k] = float(b[k]) if k != "max_trades" else int(b[k])
+        if "manual_lots" in b: out["manual_lots"] = max(1, min(int(b["manual_lots"]), 10))
         if "strategies" in b: out["strategies"] = [x.strip().upper() for x in str(b["strategies"]).split(",") if x.strip()]
         save_settings({"auto": out})
         return jsonify({"ok": True, "msg": "Saved. Takes effect at the next start of IndexSignals (tomorrow's auto start, or restart now)."})

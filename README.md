@@ -86,6 +86,21 @@ runs on live prices against a simulated exchange and nothing is sent to Kite. Th
 
 The app checks the PC's IP before every entry. On another network it doesn't trade.
 
+## "Take order" buttons on index alerts
+
+On the Today tab, every real index alert lists each option on its own line: ATM, ITM and the two budget strikes. Each line has a
+**Take order** button.
+
+- **One click:** a confirmation box shows the quantity, live price, cost and the move since the alert. Then the app buys
+  (lots per click: setting, default 1).
+- **Right after the buy:** a stop-loss goes to the exchange (−20%; budget lines −30%) and is trailed by the alert's tested rule,
+  counted from your own buy price.
+- **Closing:**
+  - automatically on the stop or trailing stop, the alert's index stop or strategy exit, or 15:15;
+  - by hand with **Close order**, or **Close all my orders**.
+- **Same mode as scalps:** in `shadow` the buttons simulate; in `live` they place real orders (static IP needed).
+- **A rejected order** (e.g. not enough funds) only shows a message. Nothing else stops.
+
 ## Other files
 
 | File | Use |
