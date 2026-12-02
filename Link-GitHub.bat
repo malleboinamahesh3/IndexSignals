@@ -8,7 +8,7 @@ where git >nul 2>nul || (
   pause
   exit /b 1
 )
-set URL=https://github.com/malleboinamahesh3/IndexSignals.git
+set URL=https://malleboinamahesh3@github.com/malleboinamahesh3/IndexSignals.git
 rem Another repository? Run:  Link-GitHub.bat https://github.com/USER/REPO.git
 if not "%~1"=="" set URL=%~1
 echo Linking to %URL%
