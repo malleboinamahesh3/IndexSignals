@@ -56,6 +56,36 @@ Then double-click these in the folder, in this order:
 - Open the dashboard at http://127.0.0.1:8765. It has a 🔷 Index | 📈 Stocks | ⚡ Scalping switch, and Settings for the budgets.
 - After market close, the day's alerts and trades are saved as CSV files in `records\YYYY\YYYY-MM-DD\`. If the folder is linked to GitHub (cloned, or `Link-GitHub.bat`), everything that changed in the folder (records and code) is committed and pushed. `.gitignore` keeps keys and big data out.
 
+## Automatic orders (test phase: scalps, NIFTY, 1 lot)
+
+The app can place and close orders itself for chosen alerts. It starts in **shadow** mode, where the full order logic
+runs on live prices against a simulated exchange and nothing is sent to Kite. The ⚡ Scalping page shows every step.
+
+| Mode | What happens |
+| --- | --- |
+| `off` | Nothing. |
+| `shadow` (default) | "Would buy / stop at / moved stop / sold" on the dashboard. No real orders. |
+| `live` | Real orders through Kite Connect. 1 lot, MIS, one position at a time. |
+
+**One trade in live mode:**
+1. BUY LIMIT at the ask.
+2. Stop-loss-limit order at the exchange (−20%).
+3. The stop is moved up at +10%, +20%, and so on.
+4. Exit: cancel the stop, then SELL LIMIT at the bid (MARKET with protection as a last resort).
+
+**Safety rules:**
+- Daily loss limit, maximum trades per day and maximum premium per lot.
+- No entries after 15:05; exit at 15:15.
+- Any rejection stops auto-trading for the day.
+- The red **STOP AUTO-TRADING** button closes the position and stops new trades.
+
+**Requirements for live mode** (SEBI/exchange rules since April 2026):
+1. A **static public IP** on the PC's internet connection.
+2. Register it in the Kite developer console under Profile → IP Whitelist.
+3. Enter the same IP under Scalping → Automatic orders → settings, choose `live` and Save. It takes effect at the next start.
+
+The app checks the PC's IP before every entry. On another network it doesn't trade.
+
 ## Other files
 
 | File | Use |

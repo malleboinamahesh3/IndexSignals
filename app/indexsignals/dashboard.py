@@ -175,6 +175,50 @@ def create_app(engine=None, strategies=None):
         return jsonify({"now": st["now"], "trades": st.get("scalp_trades", []), "messages": st.get("scalp_messages", []), "results": res,
                         "indices": st["indices"]})
 
+    # ---------------------------------------------------------------- automatic orders
+    @app.route("/api/auto")
+    def auto_api():
+        from .autotrade import DEFAULTS
+        a = getattr(engine, "auto", None) if engine is not None else None
+        cfg = {**DEFAULTS, **(config.load_settings().get("auto") or {})}
+        st = a.status() if a is not None else {"mode": cfg["mode"], "halted": None, "strategies": cfg["strategies"],
+                                              "indices": cfg["indices"], "max_daily_loss": cfg["max_daily_loss"],
+                                              "max_trades": cfg["max_trades"], "entries": 0, "realised": 0, "static_ip": cfg["static_ip"],
+                                              "ip_now": None, "open": [], "engine": False}
+        st["saved"] = {k: cfg[k] for k in ("mode", "static_ip", "max_daily_loss", "max_trades", "strategies", "max_premium_per_lot")}
+        day = config.now_ist().strftime("%Y-%m-%d")
+        try:
+            con = db()
+            pos = pd.read_sql("SELECT * FROM auto_positions WHERE day=? ORDER BY id", con, params=(day,))
+            orders = pd.read_sql("SELECT * FROM auto_orders WHERE substr(ts,1,10)=? ORDER BY ts DESC LIMIT 60", con, params=(day,))
+            allp = pd.read_sql("SELECT mode, pnl_rs FROM auto_positions WHERE status='closed'", con)
+            con.close()
+        except Exception:
+            pos = orders = allp = pd.DataFrame()
+        st["positions"] = pos.where(pd.notna(pos), None).to_dict("records") if len(pos) else []
+        st["orders"] = orders.where(pd.notna(orders), None).to_dict("records") if len(orders) else []
+        st["totals"] = [{"mode": m, "trades": int(len(x)), "won": int((x.pnl_rs > 0).sum()), "rs": round(float(x.pnl_rs.sum()), 0)}
+                        for m, x in allp.groupby("mode")] if len(allp) else []
+        return jsonify(st)
+
+    @app.route("/api/auto/stop", methods=["POST"])
+    def auto_stop():
+        a = getattr(engine, "auto", None) if engine is not None else None
+        if a is None: return jsonify({"ok": False, "msg": "the live engine is not running"})
+        a.kill()
+        return jsonify({"ok": True, "msg": "Stopping: open auto position is being closed, no new auto trades today."})
+
+    @app.route("/api/auto/settings", methods=["POST"])
+    def auto_settings():
+        b = request.get_json(force=True); out = {}
+        if b.get("mode") in ("off", "shadow", "live"): out["mode"] = b["mode"]
+        if "static_ip" in b: out["static_ip"] = str(b["static_ip"]).strip()
+        for k in ("max_daily_loss", "max_trades", "max_premium_per_lot"):
+            if k in b: out[k] = float(b[k]) if k != "max_trades" else int(b[k])
+        if "strategies" in b: out["strategies"] = [x.strip().upper() for x in str(b["strategies"]).split(",") if x.strip()]
+        save_settings({"auto": out})
+        return jsonify({"ok": True, "msg": "Saved. Takes effect at the next start of IndexSignals (tomorrow's auto start, or restart now)."})
+
     @app.route("/api/stocks")
     def stocks_api():
         now = config.now_ist()

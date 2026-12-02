@@ -1,4 +1,5 @@
-"""Minimal Kite Connect v3 REST client (no extra package needed): profile, LTP, quotes, historical candles, instruments."""
+"""Minimal Kite Connect v3 REST client (no extra package needed): profile, LTP, quotes, historical candles, instruments,
+and order calls (place / modify / cancel / order book / positions) used only by autotrade.py."""
 import csv
 import hashlib
 import io
@@ -99,3 +100,32 @@ class KiteClient:
     def instruments(self, exchange):
         text = self._get(f"instruments/{exchange}", raw=True)
         return list(csv.DictReader(io.StringIO(text)))
+
+    # ---------- orders (used only by autotrade.py). No automatic retry: a repeated POST could place a second order.
+    def _send(self, method, path, data=None):
+        try:
+            r = self.http.request(method, f"{BASE}/{path}", data=data, headers=self._headers(), timeout=self.timeout)
+        except requests.RequestException as ex:
+            raise KiteError(0, "NetworkException", str(ex))
+        try:
+            body = r.json()
+        except ValueError:
+            raise KiteError(r.status_code, "BadResponse", r.text[:200])
+        if r.ok and body.get("status") == "success":
+            return body["data"]
+        raise KiteError(r.status_code, body.get("error_type", "Error"), body.get("message", ""))
+
+    def place_order(self, variety="regular", **params):
+        return self._send("POST", f"orders/{variety}", {k: v for k, v in params.items() if v is not None})["order_id"]
+
+    def modify_order(self, order_id, variety="regular", **params):
+        return self._send("PUT", f"orders/{variety}/{order_id}", {k: v for k, v in params.items() if v is not None})["order_id"]
+
+    def cancel_order(self, order_id, variety="regular"):
+        return self._send("DELETE", f"orders/{variety}/{order_id}")["order_id"]
+
+    def orders(self):
+        return self._get("orders")
+
+    def positions(self):
+        return self._get("portfolio/positions")

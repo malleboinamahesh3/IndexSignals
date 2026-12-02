@@ -188,6 +188,13 @@ class Engine:
         self.options = None
         self.today = None
         self.quote_pause = 1.0
+        self.auto = None
+        try:                                                  # automatic orders (off / shadow / live) - never breaks the alerts
+            from .autotrade import AutoTrader
+            self.auto = AutoTrader(self.settings, self.clock, self._auto_notify, self._auto_price, self._auto_quote, kite=kite,
+                                   db_path=self.ledger.path)
+        except Exception as ex:
+            print(f"[auto] not started: {type(ex).__name__}: {ex}")
         self.stocks = None
         if self.settings.get("stocks", {}).get("enabled", True):
             try:
@@ -198,6 +205,7 @@ class Engine:
 
     # ------------------------------------------------------------------ setup
     def start(self):
+        self._t_start = time.time()
         print("Loading 1-minute history...")
         self.market.warmup()
         self.today = self.clock().date()
@@ -228,6 +236,60 @@ class Engine:
             self.ledger.event(now, trade.id, kind, text)
         if live and self.telegram is not None and self.telegram.ready:
             self.telegram.send(text)
+
+    # ------------------------------------------------------------------ morning check (one Telegram message)
+    def _health(self, now):
+        ok, bad = [], []
+        px = {s: self.market.ltp.get(s, (None, None)) for s in ("NIFTY", "SENSEX")}
+        fresh = all(v[0] and v[1] and (now - v[1]).total_seconds() < 60 for v in px.values())
+        (ok if fresh else bad).append("Kite prices " + " · ".join(f"{s} {v[0]:,.1f}" if v[0] else f"{s} –" for s, v in px.items()))
+        m1 = self.market.m1.get("NIFTY")
+        n_today = int((m1.index.normalize() == pd.Timestamp(now.date())).sum()) if m1 is not None and len(m1) else 0
+        (ok if n_today >= 1 else bad).append(f"today's 1-min candles: {n_today}")
+        if self.stocks is not None:
+            if self.stocks.ready: ok.append(f"stocks: {len(self.stocks.book.stocks)} F&O stocks ready")
+            else: bad.append("stocks section not ready yet (still loading or failed - see the app window)")
+        if self.auto is not None:
+            a = self.auto
+            if a.mode == "live":
+                ipok = a._ip_ok()
+                (ok if ipok and not a.halted else bad).append(f"auto orders LIVE ({', '.join(a.cfg['strategies'])}, 1 lot) - "
+                                                               + ("IP OK" if ipok else f"IP {a._ip[1]} is not the registered {a.cfg['static_ip'] or '(none)'}")
+                                                               + (f" - HALTED: {a.halted}" if a.halted else ""))
+            else:
+                ok.append(f"auto orders: {a.mode}")
+        txt = ("✅ Morning check OK" if not bad else "⚠️ Morning check: PROBLEM") + f" {now:%H:%M}\n" + \
+              "\n".join([f"⚠️ {x}" for x in bad] + [f"✔ {x}" for x in ok])
+        self._notify(None, txt, live=True, kind="info")
+
+    # ------------------------------------------------------------------ automatic orders: adapters
+    def _auto_notify(self, text, telegram):
+        now = self.clock()
+        with self.lock:
+            self.messages.append((now, "scalp_auto", text, telegram))
+            self.messages = self.messages[-300:]
+        print(f"[{now:%H:%M:%S}] {text}\n", flush=True)
+        self.ledger.event(now, None, "auto", text)
+        if telegram and self.telegram is not None and self.telegram.ready:
+            self.telegram.send(text)
+
+    def _auto_price(self, symbol):
+        return self.option_ltp.get(symbol)
+
+    def _auto_quote(self, symbol):
+        q = self.kite.quote([symbol]).get(symbol, {})
+        depth = q.get("depth", {})
+        bid = float((depth.get("buy") or [{}])[0].get("price") or 0); ask = float((depth.get("sell") or [{}])[0].get("price") or 0)
+        ltp = float(q.get("last_price") or 0)
+        if ltp: self.option_ltp[symbol] = ltp
+        return ltp, bid, ask
+
+    def _auto(self, fn, *a):
+        if self.auto is None: return
+        try:
+            getattr(self.auto, fn)(*a)
+        except Exception as ex:
+            print(f"[auto] {fn}: {type(ex).__name__}: {ex}", flush=True)
 
     # ------------------------------------------------------------------ main loop
     def run(self, stop_event=None):
@@ -263,6 +325,8 @@ class Engine:
         opts |= {b.leg.symbol for t in self.trades for b in t.budget if b.status == "open"}
         if self.stocks is not None and self.stocks.ready:
             opts |= self.stocks.leg_symbols()
+        if self.auto is not None:
+            opts |= self.auto.symbols()
         for m in self.gap_marks.values():
             opts |= {m["CE"][0], m["PE"][0]}
         prices = self.kite.ltp(names + sorted(opts))
@@ -272,6 +336,7 @@ class Engine:
         for o in opts:
             if o in prices: self.option_ltp[o] = prices[o]
         self._manage_premiums(now)
+        self._auto("tick", now)
         self._manage_budget(now)
         self._gap_marking(now)
         if self.stocks is not None and self.stocks.ready:
@@ -280,6 +345,10 @@ class Engine:
                 self.stocks.tick(now, self._nifty_chg(now))
             except Exception as ex:
                 print(f"[stocks] {type(ex).__name__}: {ex}", flush=True)
+        if not getattr(self, "_health_sent", False) and mins >= 9 * 60 + 17 and time.time() - getattr(self, "_t_start", 0) >= 180:
+            self._health_sent = True
+            try: self._health(now)
+            except Exception as ex: print(f"[health] {ex}")
         delay = self.settings["market"]["candle_fetch_delay_seconds"]
         key = (now.hour, now.minute)
         if now.second >= delay and getattr(self, "_last_refresh", None) != key:
@@ -419,6 +488,7 @@ class Engine:
                             f"(already in trade from {lead.strategy.id} at {lead.signal_time:%H:%M}). {sig.reason}", live=True, kind="confirm")
         else:
             self._notify(t, self._entry_text(t, spread), live=(tier == "live"), kind="entry")
+            self._auto("on_signal", t, now)
 
     # ------------------------------------------------------------------ budget options (low-price NIFTY strikes)
     def _pick_budget(self, t, s):
@@ -604,6 +674,7 @@ class Engine:
                 if b.leg.symbol in self.option_ltp: b.leg.last = self.option_ltp[b.leg.symbol]
                 self._budget_exit(t, b, now, reason)
         if t.tier == "live" and ("stop hit" in reason or "index stop" in reason): self.stopouts += 1
+        self._auto("on_trade_exit", t, now, reason)
         self.ledger.close(t)
         fb = getattr(t, "fib", None)
         if fb:
@@ -655,6 +726,7 @@ class Engine:
         for t in self.trades:
             for b in t.budget:
                 self._budget_exit(t, b, self.clock(), "end of day")
+        self._auto("finish")
         live = [t for t in self.trades if t.tier == "live"]
         if live:
             wins = sum(1 for t in live if t.pnl(t.ref, t.ref.exit) > 0)

@@ -123,3 +123,25 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - Sync rule (from 02-Dec): the LAPTOP is the master copy. Claude writes changes to the laptop folder; the app's daily backup
   (after the day summary, or Backup-Now.bat) commits everything changed (git add -A) and pushes. Claude does not push code
   to GitHub directly (avoids conflicts). GitHub never changes the laptop by itself; Update-IndexSignals.bat pulls on request.
+
+## Automatic orders (built 03-Dec, test phase) - app\indexsignals\autotrade.py
+- Goal (user): test auto order placing/closing on scalps only, 1 lot; losses acceptable, functionality first.
+- Rules researched: static IP mandatory for API orders (register in Kite developer console > Profile > IP Whitelist,
+  change max once a week); <10 orders/sec needs no algo registration; MARKET orders need market_protection;
+  SL-M not allowed for options / on BSE -> stop is SL-limit; 25 modifications per order -> stop order renewed at 20;
+  Kite Connect Rs500/month already includes orders. Static IP: user's ISP (requested 03-Dec, ~72 h).
+- Modes off / shadow / live (settings "auto"). Default shadow: same state machine on a simulated exchange with live prices.
+- Live flow: BUY LIMIT at ask(+0.5%), wait 10 s, re-price once, else cancel (missed) -> on fill SL-limit SELL at -20%
+  (limit 5% under trigger) -> trail = strategy rule on own fill (at +10% stop +4%, every +10%) via modify ->
+  exit (target / alert's strategy exit / index stop / 15:15 / STOP button): cancel stop, wait for CANCELLED (never sell twice),
+  SELL LIMIT at bid, re-price -1%/-2%, last resort MARKET with protection 10%. Stop triggered but limit not filled in 6 s
+  -> exit at bid. Network error on place -> look up order by tag before anything else.
+- Limits: 1 lot (hard), one position at a time, SC1+SC2, NIFTY, daily loss Rs2,000, 6 trades/day, premium Rs15,000/lot,
+  no entry after 15:05. Any rejection -> halted for the day (open position still closed). Restart in live mode -> an
+  open auto MIS position (tagged IS...) is closed. IP checked before each entry (api.ipify.org vs settings auto.static_ip).
+- Records: tables auto_positions, auto_orders; dashboard Scalping page panel + STOP button; Telegram in live mode.
+- Tests: research\dev-tests\test_autotrade.py - 20 scenario checks (fills, missed, target, race with stop, rejection,
+  stop rejected, partial fill, network error, 25-mod cap, loss limit, kill switch, gap through stop, no IP, CANCEL PENDING,
+  MODIFY PENDING) all pass; 23-Oct replay in shadow: 6 auto trades, index alerts unchanged (10 / 7 won / +Rs1,911).
+- Also added 03-Dec: morning check on Telegram at ~09:17 (Kite prices, candles, stocks loaded, auto mode / IP).
+- NEXT: when static IP arrives -> user registers it -> settings auto.static_ip + mode live -> first live day watched.

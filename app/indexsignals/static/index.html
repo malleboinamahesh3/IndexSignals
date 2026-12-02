@@ -44,6 +44,23 @@ button.b{cursor:pointer}button.b.pri{background:var(--acc);color:#fff;border-col
   <div class="card"><b>Scalping (paper only)</b><div class="mut small" style="margin-top:6px">Quick 1-minute trades on NIFTY and SENSEX, tracked on live option prices.
     Nothing goes to Telegram until a scalp proves itself on real prices (40+ trades, 60%+ won and profit after costs).
     <b>SC1</b> trend-day pullback · <b>SC2</b> trend-day 15-min breakout · <b>SC3</b> benchmark copy of the platform's EMA 9/21 + RSI (+5% target) · <b>SC3M</b> same cross with RSI as momentum.</div></div>
+  <h2>🤖 Automatic orders <span class="pill" id="aumode">–</span></h2>
+  <div class="card">
+    <div id="austat" class="small"></div>
+    <div style="margin:8px 0"><button id="aukill" style="background:#c0392b;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">■ STOP AUTO-TRADING (close position, no more today)</button> <span id="aumsg" class="small"></span></div>
+    <details><summary class="small">Auto-trading settings</summary>
+      <div class="small" style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;max-width:560px;margin-top:8px">
+        <label>Mode</label><select id="a_mode"><option value="off">off</option><option value="shadow">shadow (simulated, no real orders)</option><option value="live">live (real orders, 1 lot)</option></select>
+        <label>Registered static IP</label><input id="a_ip" placeholder="e.g. 49.36.12.34 (same as in the Kite developer console)">
+        <label>Strategies</label><input id="a_str" placeholder="SC1,SC2">
+        <label>Daily loss limit ₹</label><input id="a_loss" type="number">
+        <label>Max auto trades / day</label><input id="a_max" type="number">
+        <label>Max premium per lot ₹</label><input id="a_prem" type="number">
+        <span></span><button id="a_save">Save (applies at next start)</button>
+      </div></details>
+  </div>
+  <div class="card scroll"><table id="aupos"></table></div>
+  <details class="card"><summary class="small">Order log today (every request sent)</summary><div class="scroll"><table id="auord"></table></div></details>
   <h2>Scalps today</h2>
   <div class="card scroll"><table id="sctrades"></table></div>
   <h2>Real-price results so far</h2>
@@ -224,8 +241,28 @@ async function scalp(){
     <td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td class="small">${t.legs.map(l=>lg(l,t)).join('<br>')}</td><td class="small">${esc(t.exit_reason||'')}</td></tr>`).join(''):'<tr><td class="mut">No scalps yet today. SC3 trades several times a day; SC1/SC2 only on trend days.</td></tr>';
   $('#scres').innerHTML='<tr><th>Strategy</th><th class="n">Trades</th><th class="n">Win %</th><th class="n">Avg % (ITM)</th><th class="n">Avg ₹/lot</th><th class="n">Total ₹/lot</th><th>5-year model</th></tr>'+
     s.results.map(r=>`<tr><td><b>${r.strategy}</b></td><td class="n">${r.trades}</td><td class="n">${fmt(r.win,1)}</td><td class="n ${cls(r.avg_pnl)}">${fmt(r.avg_pnl,1)}</td><td class="n ${cls(r.avg_rs)}">${fmt(r.avg_rs,0)}</td><td class="n ${cls(r.total_rs)}">${fmt(r.total_rs,0)}</td><td class="small mut">${esc(r.backtest)}</td></tr>`).join('');
+  auto();
   $('#scfeed').innerHTML=s.messages.map(m=>`<div><span class="mut">${m.time}</span> ${esc(m.text)}</div>`).join('')||'<div class="mut">No scalp messages yet.</div>';
 }
+async function auto(){
+  const a=await j('/api/auto');
+  $('#aumode').textContent=a.mode.toUpperCase()+(a.halted?' · HALTED':''); $('#aumode').className='pill '+(a.mode==='live'?(a.halted?'dn':'up'):'');
+  const ipok=a.mode!=='live'?'':(a.ip_now?(a.ip_now===a.static_ip?' · IP ✔ '+a.ip_now:' · ⚠️ this PC is on '+a.ip_now+', registered '+(a.static_ip||'none')):'');
+  $('#austat').innerHTML=(a.engine===false?'<span class="mut">Live engine not running (view only).</span> ':'')+
+    `Trades <b>${a.strategies.join(', ')}</b> on <b>${a.indices.join(', ')}</b>, 1 lot · today ${a.entries}/${a.max_trades} trades · result <b class="${cls(a.realised)}">₹${fmt(a.realised,0)}</b> (stop at −₹${fmt(a.max_daily_loss,0)})${ipok}`+
+    (a.halted?`<br><b class="dn">Stopped for today: ${esc(a.halted)}</b>`:'')+
+    (a.totals.length?'<br><span class="mut">All days: '+a.totals.map(t=>`${t.mode} ${t.trades} trades, ${t.won} won, ₹${fmt(t.rs,0)}`).join(' · ')+'</span>':'');
+  const sv=a.saved; if(!$('#a_mode').dataset.f){$('#a_mode').value=sv.mode;$('#a_ip').value=sv.static_ip||'';$('#a_str').value=sv.strategies.join(',');$('#a_loss').value=sv.max_daily_loss;$('#a_max').value=sv.max_trades;$('#a_prem').value=sv.max_premium_per_lot;$('#a_mode').dataset.f=1;}
+  $('#aupos').innerHTML=a.positions.length?'<tr><th>In</th><th>Out</th><th>Mode</th><th>Strategy</th><th>Option</th><th class="n">Qty</th><th class="n">Bought</th><th class="n">Sold</th><th class="n">%</th><th class="n">₹</th><th>Status</th></tr>'+
+    a.positions.slice().reverse().map(p=>`<tr><td>${p.entry_time||''}</td><td>${p.exit_time||''}</td><td>${p.mode}</td><td>${p.strategy}</td><td class="small">${esc((p.symbol||'').split(':')[1]||'')}</td><td class="n">${p.qty??''}</td><td class="n">${fmt(p.entry)}</td><td class="n">${fmt(p.exit)}</td><td class="n ${cls(p.pnl_pct)}">${fmt(p.pnl_pct,1)}</td><td class="n ${cls(p.pnl_rs)}">${fmt(p.pnl_rs,0)}</td><td class="small">${p.status}${p.reason?' · '+esc(p.reason):''}</td></tr>`).join('')
+    :'<tr><td class="mut">No automatic trades today.</td></tr>';
+  $('#auord').innerHTML=a.orders.map(o=>`<tr><td>${o.ts.slice(11)}</td><td>${o.mode}</td><td>${esc(o.action)}</td><td class="small">${esc(o.order_id||'')}</td><td class="small mut">${esc(o.detail||'')}</td></tr>`).join('')||'<tr><td class="mut">No orders today.</td></tr>';
+}
+$('#aukill').onclick=async()=>{if(!confirm('Stop automatic trading for today and close the open auto position?'))return;const r=await j('/api/auto/stop',{method:'POST'});$('#aumsg').textContent=r.msg;auto();};
+$('#a_save').onclick=async()=>{if($('#a_mode').value==='live'&&!$('#a_ip').value.trim()){alert('Enter the static IP registered in the Kite developer console first.');return;}
+  if($('#a_mode').value==='live'&&!confirm('LIVE mode places REAL orders (1 lot) from the next start. Continue?'))return;
+  const r=await j('/api/auto/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('#a_mode').value,static_ip:$('#a_ip').value,strategies:$('#a_str').value,max_daily_loss:$('#a_loss').value,max_trades:$('#a_max').value,max_premium_per_lot:$('#a_prem').value})});
+  $('#aumsg').textContent=r.msg;};
 async function stocks(){
   const s=await j('/api/stocks'); $('#clock').textContent=s.now+' IST'+(s.engine?'':' · stock section not running');
   $('#sbr').textContent=s.breadth==null?'–':fmt(s.breadth,0)+'%'; $('#sbrg').style.left=(s.breadth??50)+'%'; $('#sbud').textContent=s.budget?'₹'+fmt(s.budget,0):'₹20,000';
