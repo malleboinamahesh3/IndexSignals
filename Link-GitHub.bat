@@ -9,7 +9,9 @@ where git >nul 2>nul || (
   exit /b 1
 )
 set URL=https://github.com/malleboinamahesh3/IndexSignals.git
-set /p URL=Repository address [%URL%]: 
+rem Another repository? Run:  Link-GitHub.bat https://github.com/USER/REPO.git
+if not "%~1"=="" set URL=%~1
+echo Linking to %URL%
 if not exist ".git" git init -q -b main
 git remote remove origin >nul 2>nul
 git remote add origin %URL%
