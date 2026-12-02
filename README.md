@@ -54,7 +54,7 @@ Then double-click these in the folder, in this order:
 - `Start-IndexSignals.bat` starts the app, or auto start does it at 09:00.
 - A Kite login page opens once a day. Log in, and the app takes it from there.
 - Open the dashboard at http://127.0.0.1:8765. It has a 🔷 Index | 📈 Stocks | ⚡ Scalping switch, and Settings for the budgets.
-- After market close, the day's alerts and trades are saved as CSV files in `records\YYYY\YYYY-MM-DD\`. If the folder is a git clone, they are also pushed to GitHub.
+- After market close, the day's alerts and trades are saved as CSV files in `records\YYYY\YYYY-MM-DD\`. If the folder is linked to GitHub (cloned, or `Link-GitHub.bat`), everything that changed in the folder (records and code) is committed and pushed. `.gitignore` keeps keys and big data out.
 
 ## Other files
 

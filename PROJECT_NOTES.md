@@ -120,3 +120,6 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - Backup: after the day summary the app writes records\YYYY\DATE\*.csv and pushes (Backup-Now.bat by hand).
   Link-GitHub.bat links an existing folder; Update-IndexSignals.bat pulls new code.
 - Too big for git: stock history (re-download with Download-StockHistory.bat), TradeAlerts DB 5.8 GB (copy to an external drive).
+- Sync rule (from 02-Dec): the LAPTOP is the master copy. Claude writes changes to the laptop folder; the app's daily backup
+  (after the day summary, or Backup-Now.bat) commits everything changed (git add -A) and pushes. Claude does not push code
+  to GitHub directly (avoids conflicts). GitHub never changes the laptop by itself; Update-IndexSignals.bat pulls on request.
