@@ -1,0 +1,122 @@
+# IndexSignals – project notes (keep this file; give it to Claude in any new chat)
+
+Last updated: 02-Dec-2026
+
+## What it is
+- Alerts-only app for NIFTY and SENSEX option buying (never places orders). Python, Telegram + web dashboard (http://127.0.0.1:8765).
+- Folder: C:\Users\HP\Documents\IndexSignals (code in app\indexsignals, private Python in .venv).
+- GitHub: https://github.com/malleboinamahesh3/IndexSignals (code, research, records; README.md = install on any Windows PC).
+- TradeAlerts (C# app for stock options, C:\Users\HP\Documents\TradeAlerts) stays separate. IndexSignals reuses its Kite keys
+  (appsettings.local.json) and shares the daily Kite login token (tradealerts.db + indexsignals.db). Login once a day in either app.
+- Private: Kite API key/secret, Telegram bot token (settings.local.json). Never share them.
+
+## Status
+- Phase 1 Kite data + indicators (matched Kite chart) – DONE
+- Phase 2 Strategies as plug-ins + 5-year backtest (matched study) – DONE
+- Phase 3 Live engine: alerts with ATM + 1-step ITM strikes, trailing stops, exits 15:15, paper trades, Telegram – DONE
+- Phase 4 Dashboard (Today, Strategies, Backtest, Chart, Settings) – DONE
+- Auto start 09:00 Mon–Fri (Enable-AutoStart.bat / Disable-AutoStart.bat), skips weekends, stops on holidays, single instance – DONE
+- Phase 5 Forward test – STARTS 30-Nov-2026, run 3–4 weeks, then review with Claude:
+  compare live vs backtest, promote paper → live (40+ trades, 65%+ wins, positive average), demote weak live ones,
+  check modelled option prices vs real.
+
+## Changes after day 1 (30-Nov)
+- Day 1: 3 real alerts, all won (+Rs 3,898 ITM/lot). It was NOT a trend day by the rule (NIFTY max 0.63x, SENSEX 0.72x);
+  the gain came from the gap and the 15:29 closing print. Dashboard trend-day label fixed to use 09:15-15:14 only.
+- Since Aug 2026 Kite index price freezes 15:15-15:29 (closing session); the closing jump is unpredictable -> no alerts after 15:15 (user agreed).
+- Paper test running (dashboard only, Telegram unchanged): Fib 1.272 extension of the day's swing as target; once reached,
+  test stop keeps 85% of best profit. 5-yr backtest: Rs 276 vs 273/trade. Review after 2-3 weeks in Strategies tab.
+- Kept: move measured from the open (from prev close tested worse); NIFTY A2 stays paper; SENSEX lot is 25 live.
+
+## Budget options (added 01-Dec, in Telegram with every real alert)
+- User has low capital (~Rs 20k). Each real alert also shows 2 NIFTY budget strikes in price bands Rs100-150 and Rs50-100 (nearest to ATM inside the band, liquid:
+  spread <=5%, OI>0). SENSEX alerts use NIFTY strikes (they move together). One budget trade per direction at a time.
+- Own exits: stop -30%, trail at +10% -> +4%, every +10%. Also closed by strategy exit / index stop / 15:15. Dashboard Strategies tab shows results.
+- 5-yr model test: NIFTY <=50: 70% win, ~Rs2.8k/lot, 2.6% return on cost; <=100: 70% win, ~Rs5.5k/lot, 3.3%; ATM 3.4%.
+  <=Rs25 and SENSEX cheap strikes lose. Settings key "budget": {"bands":[[100,150],[50,100]],"exit":[30,10,6],"enabled":true}.
+- Platform strategies reviewed (Finest Capital Research): SMA 9/21, EMA 9/21+RSI, MACD, MACD+Supertrend all lose for option buying
+  (5-yr). Short straddle looks good in the model but needs a live paper test. User will review the platform again.
+
+## 01-Dec fixes (installed 15:46)
+- Auto start now stops yesterday's app via the process on port 8765 (Windows Terminal ignores window-title kill).
+- App stores Kite daily candles (official closes, table bars_day) at start; dashboard change uses the official previous close (matches Groww).
+- Setting engine.use_official_close (default false): strategies' prev close/gap/pivots from official close. TO DO: compare both on
+  days since Aug-2026 once bars_day is filled (after the 02-Dec start), then decide.
+
+## One-time steps for the user
+1. Setup-IndexSignals.bat (adds flask)  2. Setup-Telegram.bat  3. Enable-AutoStart.bat
+Daily: just log in to Kite when the page opens. Laptop on and signed in to Windows by 09:00.
+
+## Decisions made by the user
+- Real Telegram alerts only for high-confidence strategies; others run as paper (dashboard only), promoted later by results.
+- Every alert gives ATM and ITM strike. One real trade per index and direction; other agreeing strategies = "also agrees" note.
+- No daily pause by default (Settings can pause after N stop-outs, e.g. 5). Max option spread 5%.
+- N3 sends one alert, labelled STRONG when RSI > 70, normal when 60–70.
+- New strategies must be easy to add: drop a file in app\indexsignals\strategies\ (auto-discovered).
+
+## Strategies
+Real alerts (5-year win %): N7 NR4 expansion 77–78, N9 Extended trend 75–77, N8 80-20 day + open at extreme 76,
+N5 Mid-day trend 75–77, N2R Trend day + RSI 60 72–75, N3 Momentum burst 71, A4 Supertrend 7,3 15-min (SENSEX) 70,
+A1 Oops reversal 68–70, A2 DD Nifty 4-indicator (SENSEX) 67, A3 Gap play (NIFTY, needs app running by 09:20) 65,
+A5 Heikin Ashi Keltner + 15-min Supertrend 62–63.
+Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2.5, P2 HA EMA 9/21, P3 user's EMA-RSI-SAR-MACD.
+
+## Key findings from the research
+- 332 YouTube strategy transcripts + external sources + own search, all tested on 5 years (Dec 2021 – Nov 2026).
+- Random option buying loses (about −₹120/trade). The edge is on TREND DAYS: index moved > 0.75 × its 20-day average
+  daily range from the open, in one direction. Most real alerts come on trend days, usually 11:00–13:00. Sideways days: usually no alert.
+- Strength beats pullbacks. Realistic ceiling ≈ 72–78% win. Complex 4-condition filters overfit.
+- Late start is OK: the app downloads today's candles; set-ups before start are not alerted.
+  Kept if started at 10:00 ≈ 76% of alerts / 89% of profit; 11:00 ≈ 61% / 72%. A3 needs start by 09:20.
+- Exits: premium stop (usually 20%) + step trail (e.g. 8/5), strategy's own exit, index stop, time exit 15:15.
+- Lots: NIFTY 65, SENSEX 20. Option prices in backtests are modelled (Black-Scholes on VIX), so treat as estimates.
+
+## Full report
+"5-Year Strategy Backtest — NIFTY, SENSEX & Stock Options": https://claude.ai/artifact/ET6ywBkvAALYQYecsiY73a
+
+## Stock options module (decided 01-Dec evening) - research on full 5-yr data (218 F&O stocks, 1,240 days, 1-min)
+- Data: Documents\IndexSignals\stocks\*.npz (Download-StockHistory.bat, resumable). Validation: R1A on full data 61.4% vs study 62.2%.
+- REAL: S-R1A extended 09:30-10:45: up/down 2.5%+, beyond prev high/low, 4x usual volume, within 0.5% of day extreme,
+  breadth >=75% (<=25%), NIFTY >=0.3% same way; up to 4/day strongest first; stop -22%, trail +10 -> +4 every 10%; out 15:00.
+  5 yrs: 1,060 trades, 64.5% win, Rs ~444/lot avg, alerts on ~35% of days.
+- PAPER: R1B (+NIFTY) and Gap&Go (gap 2.5%+, 3x volume, break of 15-min range) - ~58-60% win, not proven beyond R1A.
+- DROPPED: R1 Watch, v6 loose rules, ORB 5/15-min stocks-in-play (loses after costs), afternoon continuation (48%),
+  second-leg pullback, trend-day leader, open-at-low filter.
+- Strikes: main = nearest-to-ATM with 1-lot cost <= Rs 20,000 budget (else proven strike + 'above budget');
+  runner = ~2 OTM, lot cost ~Rs 5-10k, own exit stop -30%, trail +20/+10, labelled high risk; no strike < Rs 5k/lot;
+  liquidity: spread <=2%, OI>0, traded today. All settings.
+- Index section adds IX breadth thrust (real, NIFTY 66.5%, SENSEX 69.6%).
+- One app (Python), Index | Stocks switch, Telegram labels; smaller recorder; TradeAlerts retired after 1-2 weeks side by side.
+
+## Build 01/02-Dec: stock section (S1+S2+S5) - code in app\indexsignals
+- stocks_live.py: one Kite quote call for all ~218 F&O stocks every 4 s; official prev close from quote; volume vs usual
+  (20-day cumulative-volume profile per minute); breadth = % stocks above prev close; first-15-min range.
+- stock_strategies.py: S-R1A (real), S-R1B (paper), S-GAP (paper). stock_engine.py: strike picker (main within budget,
+  runner 2-6 OTM Rs5-10k), exits, Telegram '📈 STOCK', ledger tables stock_trades / stock_bars / stock_breadth (recorder).
+- Starts in a background thread at 09:00 (history top-up ~1-2 min); index alerts never wait for it.
+- strategies/ix_breadth.py: IX breadth thrust (index, real both). Backtest on stored breadth: NIFTY 66.7%, SENSEX 70.1%.
+- Dashboard: Index | Stocks switch; Settings: stock budget per lot, runner on/off. Index alerts now start with '🔷 INDEX'.
+- Validation: live engine replay of 12-Nov, 23-Nov, 30-Nov gave exactly the research's R1A stocks.
+
+## Scalping section (added 02-Dec evening) - PAPER ONLY, dashboard tab '⚡ Scalping'
+- Research: SEBI 91% of F&O traders lose; Taiwan day-trader study: 13-15% profitable after costs, <1% persistently.
+  5-yr 1-min tests: VWAP+MACD, Bollinger+RSI, Supertrend 3-min, EMA 9/21 cross (+5% target) all lose after costs.
+- SC1 trend-day pullback (1-min dip to EMA20, back through EMA9, day move >=0.75x range): 64.5% won, +Rs204-254 (app model)
+- SC2 trend-day 15-min breakout: 62% won, +Rs215-291. Exits stop -20%, trail 10/6, one trade at a time per index.
+- SC3 benchmark = Finest platform 'EMA crossover with RSI' (RSI <70 calls / >30 puts, +5% target, -20% stop): 67.8% won
+  but -Rs308-327/trade, 0/6 years. SC3M = RSI as momentum (>70 CE, <30 PE): rare, also loses in model.
+- Promotion to real Telegram alerts only after 40+ trades with 60%+ won AND positive profit on real prices.
+- User's Finest account exits fast because of rupee trailing settings (Trailing Start 1000 / Gap 500 at 100 qty);
+  another client with the same strategy held to +29-32% on 02-Dec.
+
+## GitHub + portability (02-Dec evening)
+- Repo layout: app\ (code), records\ (daily CSV backup, auto-pushed after market close), research\ (scripts + dev-tests),
+  legacy\TradeAlerts\ (C# source v10), README.md (install for anyone), PROJECT_NOTES.md.
+- Never committed (.gitignore): settings.local.json (Kite key/secret, Telegram token), *.db (Kite login), .venv, stocks\, logs, reports.
+- App reads only its own folder (INDEXSIGNALS_HOME overrides). Kite keys: settings.local.json via Setup-Kite.bat; on this laptop they
+  were copied once from TradeAlerts automatically. TradeAlerts login sharing stays optional.
+- New PC / other user: Setup-IndexSignals.bat (any Python 3.10+), Setup-Kite.bat (own Kite Connect app, redirect
+  http://127.0.0.1:5005/kite), Setup-Telegram.bat. Stocks section downloads 40 days of history itself on first run.
+- Backup: after the day summary the app writes records\YYYY\DATE\*.csv and pushes (Backup-Now.bat by hand).
+  Link-GitHub.bat links an existing folder; Update-IndexSignals.bat pulls new code.
+- Too big for git: stock history (re-download with Download-StockHistory.bat), TradeAlerts DB 5.8 GB (copy to an external drive).

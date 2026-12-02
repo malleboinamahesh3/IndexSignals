@@ -1,0 +1,8 @@
+exec(open('full_r1.py').read().split("A=r1(")[0])
+A=r1(2.5,4.0,75,0.3,15,90); rA=run(A,(60,22,10,4))
+Bn=r1(3.0,3.5,60,0.3,60,105)
+x=Bn[~Bn.d.isin(set(rA.d))]; summ('R1B+NIFTY on days without R1A', run(x))
+key=set(zip(rA.d, rA.sym)); y=Bn[[ (d,syms[s]) not in key for d,s in zip(Bn.d,Bn.s)]]; ry=run(y)
+summ('R1B+NIFTY any day, different stock than R1A', ry)
+summ('COMBINED R1A ext + R1B+NIFTY (other stocks)', pd.concat([rA,ry]))
+print('days with alert %.0f%%'%(pd.concat([rA,ry]).d.nunique()/ND*100))

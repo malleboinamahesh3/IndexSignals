@@ -1,0 +1,25 @@
+# ---- private: never commit (keys, bot token, Kite login)
+settings.local.json
+appsettings.local.json
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# ---- big / re-downloadable from Kite
+stocks/
+instruments_*.json
+stock_instruments_*.json
+
+# ---- machine-specific
+.venv/
+logs/
+reports/
+settings.json
+__pycache__/
+*.pyc
+*.tmp.npz
+
+# ---- legacy C# build output
+legacy/**/bin/
+legacy/**/obj/

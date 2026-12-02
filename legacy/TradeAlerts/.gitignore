@@ -1,0 +1,6 @@
+bin/
+obj/
+data/
+appsettings.local.json
+*.user
+.vs/

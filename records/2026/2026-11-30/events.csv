@@ -1,0 +1,170 @@
+ts,trade_id,kind,text
+2026-11-30 09:30:06,1,entry,"🟢 BUY CALL — NIFTY | P3 Your EMA-RSI-SAR-MACD (Heikin Ashi)
+Why: EMA 9>20, SAR below, MACD+, RSI>50
+ATM: NIFTY26D0125800CE @ ₹140.00 → stop ₹112.00 (−20%)
+ITM: NIFTY26D0125750CE @ ₹168.20 → stop ₹134.56 (−20%)
+Trail: at +8% move stop to +3%, then every +8%
+NIFTY 25,820.5 at 09:30 · expiry 01-Dec · lot 65 · spread 0.3% · exit by 15:15"
+2026-11-30 09:30:07,2,entry,"🟢 BUY CALL — SENSEX | P3 Your EMA-RSI-SAR-MACD (Heikin Ashi)
+Why: EMA 9>20, SAR below, MACD+, RSI>50
+ATM: SENSEX26D0384100CE @ ₹638.20 → stop ₹510.56 (−20%)
+ITM: SENSEX26D0384000CE @ ₹690.20 → stop ₹552.16 (−20%)
+Trail: at +8% move stop to +3%, then every +8%
+SENSEX 84,069.7 at 09:30 · expiry 03-Dec · lot 25 · spread 0.2% · exit by 15:15"
+2026-11-30 09:31:58,1,move,"🔼 MOVE STOP — NIFTY P3 (CALL)
+Profit reached +9%. New stop = entry +3%:
+ATM NIFTY26D0125800CE: stop ₹144.20 (now ₹151.40)
+ITM NIFTY26D0125750CE: stop ₹173.25 (now ₹182.70)"
+2026-11-30 09:34:04,2,move,"🔼 MOVE STOP — SENSEX P3 (CALL)
+Profit reached +8%. New stop = entry +3%:
+ATM SENSEX26D0384100CE: stop ₹657.35 (now ₹694.75)
+ITM SENSEX26D0384000CE: stop ₹710.91 (now ₹747.70)"
+2026-11-30 09:34:59,1,move,"🔼 MOVE STOP — NIFTY P3 (CALL)
+Profit reached +16%. New stop = entry +11%:
+ATM NIFTY26D0125800CE: stop ₹155.40 (now ₹164.00)
+ITM NIFTY26D0125750CE: stop ₹186.70 (now ₹195.70)"
+2026-11-30 09:37:18,1,exit,"✅ EXIT — NIFTY P3 (CALL): trailing stop (+11% locked)
+ATM NIFTY26D0125800CE: ₹140.00 → ₹156.00 (+11.4%, ₹+980/lot)
+ITM NIFTY26D0125750CE: ₹168.20 → ₹186.50 (+10.9%, ₹+1,130/lot)"
+2026-11-30 09:45:23,2,exit,"✅ EXIT — SENSEX P3 (CALL): trailing stop (+3% locked)
+ATM SENSEX26D0384100CE: ₹638.20 → ₹657.15 (+3.0%, ₹+414/lot)
+ITM SENSEX26D0384000CE: ₹690.20 → ₹709.65 (+2.8%, ₹+426/lot)"
+2026-11-30 12:05:06,3,entry,"🟢 BUY CALL — SENSEX | A2 DD Nifty 4-indicator
+Why: Supertrend up, RSI 70, above pivot and upper Bollinger band
+ATM: SENSEX26D0384300CE @ ₹610.55 → stop ₹488.44 (−20%)
+ITM: SENSEX26D0384200CE @ ₹663.55 → stop ₹530.84 (−20%)
+Trail: at +8% move stop to +3%, then every +8%
+SENSEX 84,341.9 at 12:05 · expiry 03-Dec · lot 25 · spread 0.3% · exit by 15:15"
+2026-11-30 12:10:05,4,entry,"🟢 BUY CALL — SENSEX | P1 Keltner 2.5 + Choppiness
+Why: Keltner 2.5 breakout up
+ATM: SENSEX26D0384400CE @ ₹586.75 → stop ₹469.40 (−20%)
+ITM: SENSEX26D0384300CE @ ₹640.70 → stop ₹512.56 (−20%)
+Trail: at +8% move stop to +3%, then every +8%
+SENSEX 84,383.0 at 12:10 · expiry 03-Dec · lot 25 · spread 0.2% · exit by 15:15"
+2026-11-30 12:10:13,3,move,"🔼 MOVE STOP — SENSEX A2 (CALL)
+Profit reached +8%. New stop = entry +3%:
+ATM SENSEX26D0384300CE: stop ₹628.87 (now ₹666.75)
+ITM SENSEX26D0384200CE: stop ₹683.46 (now ₹717.05)"
+2026-11-30 12:14:36,3,exit,"✅ EXIT — SENSEX A2 (CALL): trailing stop (+3% locked)
+ATM SENSEX26D0384300CE: ₹610.55 → ₹627.35 (+2.8%, ₹+360/lot)
+ITM SENSEX26D0384200CE: ₹663.55 → ₹678.90 (+2.3%, ₹+324/lot)"
+2026-11-30 12:20:05,5,entry,"🟢 BUY CALL — SENSEX | A2 DD Nifty 4-indicator
+Why: Supertrend up, RSI 73, above pivot and upper Bollinger band
+ATM: SENSEX26D0384400CE @ ₹606.15 → stop ₹484.92 (−20%)
+ITM: SENSEX26D0384300CE @ ₹660.30 → stop ₹528.24 (−20%)
+Trail: at +8% move stop to +3%, then every +8%
+SENSEX 84,412.6 at 12:20 · expiry 03-Dec · lot 25 · spread 0.2% · exit by 15:15"
+2026-11-30 12:25:05,6,entry,"🟢 BUY CALL — NIFTY | A2 DD Nifty 4-indicator
+Why: Supertrend up, RSI 71, above pivot and upper Bollinger band
+ATM: NIFTY26D0125900CE @ ₹110.20 → stop ₹82.65 (−25%)
+ITM: NIFTY26D0125850CE @ ₹137.90 → stop ₹103.43 (−25%)
+Trail: at +10% move stop to +4%, then every +10%
+NIFTY 25,897.8 at 12:25 · expiry 01-Dec · lot 65 · spread 0.3% · exit by 15:15"
+2026-11-30 12:25:06,7,confirm,"➕ A5 Heikin Ashi Keltner + 15-min Supertrend also agrees: SENSEX CALL (already in trade from A2 at 12:20). Heikin Ashi close broke the Keltner band up, 15-min Supertrend agrees"
+2026-11-30 12:48:37,4,move,"🔼 MOVE STOP — SENSEX P1 (CALL)
+Profit reached +10%. New stop = entry +3%:
+ATM SENSEX26D0384400CE: stop ₹604.35 (now ₹645.95)
+ITM SENSEX26D0384300CE: stop ₹659.92 (now ₹701.60)"
+2026-11-30 12:48:56,5,move,"🔼 MOVE STOP — SENSEX A2 (CALL)
+Profit reached +8%. New stop = entry +3%:
+ATM SENSEX26D0384400CE: stop ₹624.33 (now ₹660.00)
+ITM SENSEX26D0384300CE: stop ₹680.11 (now ₹715.70)"
+2026-11-30 12:48:57,6,move,"🔼 MOVE STOP — NIFTY A2 (CALL)
+Profit reached +10%. New stop = entry +4%:
+ATM NIFTY26D0125900CE: stop ₹114.61 (now ₹122.20)
+ITM NIFTY26D0125850CE: stop ₹143.42 (now ₹152.30)"
+2026-11-30 12:48:59,7,move,"🔼 MOVE STOP — SENSEX A5 (CALL)
+Profit reached +8%. New stop = entry +3%:
+ATM SENSEX26D0384400CE: stop ₹631.60 (now ₹664.75)
+ITM SENSEX26D0384300CE: stop ₹689.48 (now ₹723.70)"
+2026-11-30 12:50:05,8,entry,"🟢 BUY CALL — NIFTY | P1 Keltner 2.5 + Choppiness
+Why: Keltner 2.5 breakout up
+ATM: NIFTY26D0125900CE @ ₹127.25 → stop ₹101.80 (−20%)
+ITM: NIFTY26D0125850CE @ ₹158.90 → stop ₹127.12 (−20%)
+Trail: at +8% move stop to +3%, then every +8%
+NIFTY 25,922.3 at 12:50 · expiry 01-Dec · lot 65 · spread 0.3% · exit by 15:15"
+2026-11-30 12:50:37,4,move,"🔼 MOVE STOP — SENSEX P1 (CALL)
+Profit reached +17%. New stop = entry +11%:
+ATM SENSEX26D0384400CE: stop ₹651.29 (now ₹691.50)
+ITM SENSEX26D0384300CE: stop ₹711.18 (now ₹750.60)"
+2026-11-30 12:58:43,4,exit,"✅ EXIT — SENSEX P1 (CALL): trailing stop (+11% locked)
+ATM SENSEX26D0384400CE: ₹586.75 → ₹656.40 (+11.9%, ₹+1,681/lot)
+ITM SENSEX26D0384300CE: ₹640.70 → ₹711.05 (+11.0%, ₹+1,699/lot)"
+2026-11-30 13:08:03,5,move,"🔼 MOVE STOP — SENSEX A2 (CALL)
+Profit reached +16%. New stop = entry +11%:
+ATM SENSEX26D0384400CE: stop ₹672.83 (now ₹706.00)
+ITM SENSEX26D0384300CE: stop ₹732.93 (now ₹766.60)"
+2026-11-30 13:15:41,6,move,"🔼 MOVE STOP — NIFTY A2 (CALL)
+Profit reached +20%. New stop = entry +14%:
+ATM NIFTY26D0125900CE: stop ₹125.63 (now ₹134.00)
+ITM NIFTY26D0125850CE: stop ₹157.21 (now ₹165.80)"
+2026-11-30 13:15:44,9,entry,"🟢 BUY CALL — NIFTY | A3 Gap play (ATM option +50% from 09:20)
+Why: 25800 CE rose 50% from its 09:20 price 135.1
+ATM: NIFTY26D0125800CE @ ₹202.90 → stop ₹152.18 (−25%)
+ITM: NIFTY26D0125750CE @ ₹241.85 → stop ₹181.39 (−25%)
+Trail: at +10% move stop to +4%, then every +10%
+NIFTY 25,934.1 at 13:15 · expiry 01-Dec · lot 65 · spread 0.2% · exit by 15:15"
+2026-11-30 13:15:59,7,move,"🔼 MOVE STOP — SENSEX A5 (CALL)
+Profit reached +18%. New stop = entry +11%:
+ATM SENSEX26D0384400CE: stop ₹680.65 (now ₹736.80)
+ITM SENSEX26D0384300CE: stop ₹743.03 (now ₹791.35)"
+2026-11-30 13:15:59,8,move,"🔼 MOVE STOP — NIFTY P1 (CALL)
+Profit reached +12%. New stop = entry +3%:
+ATM NIFTY26D0125900CE: stop ₹131.07 (now ₹142.55)
+ITM NIFTY26D0125850CE: stop ₹163.67 (now ₹177.75)"
+2026-11-30 13:16:01,6,move,"🔼 MOVE STOP — NIFTY A2 (CALL)
+Profit reached +31%. New stop = entry +24%:
+ATM NIFTY26D0125900CE: stop ₹136.65 (now ₹145.70)
+ITM NIFTY26D0125850CE: stop ₹171.00 (now ₹180.20)"
+2026-11-30 13:17:10,5,move,"🔼 MOVE STOP — SENSEX A2 (CALL)
+Profit reached +24%. New stop = entry +19%:
+ATM SENSEX26D0384400CE: stop ₹721.32 (now ₹759.15)
+ITM SENSEX26D0384300CE: stop ₹785.76 (now ₹821.10)"
+2026-11-30 13:17:11,8,move,"🔼 MOVE STOP — NIFTY P1 (CALL)
+Profit reached +16%. New stop = entry +11%:
+ATM NIFTY26D0125900CE: stop ₹141.25 (now ₹149.60)
+ITM NIFTY26D0125850CE: stop ₹176.38 (now ₹184.90)"
+2026-11-30 13:17:44,7,move,"🔼 MOVE STOP — SENSEX A5 (CALL)
+Profit reached +24%. New stop = entry +19%:
+ATM SENSEX26D0384400CE: stop ₹729.71 (now ₹769.55)
+ITM SENSEX26D0384300CE: stop ₹796.59 (now ₹832.50)"
+2026-11-30 13:20:06,10,confirm,"➕ A5 Heikin Ashi Keltner + 15-min Supertrend also agrees: NIFTY CALL (already in trade from A3 at 13:15). Heikin Ashi close broke the Keltner band up, 15-min Supertrend agrees"
+2026-11-30 13:20:08,11,entry,"🟢 BUY CALL — SENSEX | P1 Keltner 2.5 + Choppiness
+Why: Keltner 2.5 breakout up
+ATM: SENSEX26D0384600CE @ ₹639.80 → stop ₹511.84 (−20%)
+ITM: SENSEX26D0384500CE @ ₹695.10 → stop ₹556.08 (−20%)
+Trail: at +8% move stop to +3%, then every +8%
+SENSEX 84,608.5 at 13:20 · expiry 03-Dec · lot 25 · spread 0.2% · exit by 15:15"
+2026-11-30 13:20:17,6,move,"🔼 MOVE STOP — NIFTY A2 (CALL)
+Profit reached +41%. New stop = entry +34%:
+ATM NIFTY26D0125900CE: stop ₹147.67 (now ₹158.40)
+ITM NIFTY26D0125850CE: stop ₹184.79 (now ₹194.10)"
+2026-11-30 13:20:17,9,move,"🔼 MOVE STOP — NIFTY A3 (CALL)
+Profit reached +13%. New stop = entry +4%:
+ATM NIFTY26D0125800CE: stop ₹211.02 (now ₹231.20)
+ITM NIFTY26D0125750CE: stop ₹251.52 (now ₹272.70)"
+2026-11-30 13:20:17,10,move,"🔼 MOVE STOP — NIFTY A5 (CALL)
+Profit reached +8%. New stop = entry +3%:
+ATM NIFTY26D0125950CE: stop ₹120.66 (now ₹128.00)
+ITM NIFTY26D0125900CE: stop ₹151.00 (now ₹158.40)"
+2026-11-30 13:22:49,6,exit,"✅ EXIT — NIFTY A2 (CALL): trailing stop (+34% locked)
+ATM NIFTY26D0125900CE: ₹110.20 → ₹149.65 (+35.8%, ₹+2,504/lot)
+ITM NIFTY26D0125850CE: ₹137.90 → ₹183.35 (+33.0%, ₹+2,894/lot)"
+2026-11-30 13:22:49,10,exit,"✅ EXIT — NIFTY A5 (CALL): trailing stop (+3% locked)
+ATM NIFTY26D0125950CE: ₹117.15 → ₹120.00 (+2.4%, ₹+125/lot)
+ITM NIFTY26D0125900CE: ₹146.60 → ₹149.65 (+2.1%, ₹+138/lot)"
+2026-11-30 13:39:44,8,exit,"✅ EXIT — NIFTY P1 (CALL): trailing stop (+11% locked)
+ATM NIFTY26D0125900CE: ₹127.25 → ₹143.15 (+12.5%, ₹+974/lot)
+ITM NIFTY26D0125850CE: ₹158.90 → ₹175.60 (+10.5%, ₹+1,025/lot)"
+2026-11-30 13:39:44,9,exit,"✅ EXIT — NIFTY A3 (CALL): trailing stop (+4% locked)
+ATM NIFTY26D0125800CE: ₹202.90 → ₹211.85 (+4.4%, ₹+522/lot)
+ITM NIFTY26D0125750CE: ₹241.85 → ₹251.45 (+4.0%, ₹+564/lot)"
+2026-11-30 13:40:07,7,exit,"✅ EXIT — SENSEX A5 (CALL): trailing stop (+19% locked)
+ATM SENSEX26D0384400CE: ₹613.20 → ₹734.65 (+19.8%, ₹+2,976/lot)
+ITM SENSEX26D0384300CE: ₹669.40 → ₹794.90 (+18.7%, ₹+3,078/lot)"
+2026-11-30 14:03:02,5,exit,"✅ EXIT — SENSEX A2 (CALL): trailing stop (+19% locked)
+ATM SENSEX26D0384400CE: ₹606.15 → ₹719.55 (+18.7%, ₹+2,775/lot)
+ITM SENSEX26D0384300CE: ₹660.30 → ₹783.10 (+18.6%, ₹+3,010/lot)"
+2026-11-30 14:25:04,11,exit,"⛔ EXIT — SENSEX P1 (CALL): strategy exit
+ATM SENSEX26D0384600CE: ₹639.80 → ₹598.00 (-6.5%, ₹-1,105/lot)
+ITM SENSEX26D0384500CE: ₹695.10 → ₹652.90 (-6.1%, ₹-1,115/lot)"

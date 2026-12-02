@@ -1,0 +1,102 @@
+"""Scalping section (paper until real prices prove them). 1-minute candles, NIFTY and SENSEX.
+
+SC1   Trend-day pullback: the day has moved 0.75x its usual range from the open; price dips to the 1-minute EMA20
+      and closes back through EMA9 in the trend's direction.             5 yrs (model): 57-59% won, +Rs 74-130/trade
+SC2   Trend-day breakout: on such a day, a 1-minute close beyond the last 15 minutes' high (low).   57-58%, +Rs 88-107
+SC3   Platform benchmark (Finest 'EMA crossover with RSI'): 1-minute EMA 9/21 cross, RSI below 70 for calls /
+      above 30 for puts, +5% target, -20% stop, one trade at a time.     5 yrs (model): ~68% won but -Rs 290-330/trade
+SC3M  Same cross with RSI used as momentum: calls only when RSI > 70, puts when RSI < 30.
+"""
+import numpy as np
+import pandas as pd
+
+from .base import Strategy, Signal
+
+
+def _ema(x, n): return pd.Series(x).ewm(span=n, adjust=False).mean().values
+
+
+def _rsi(c, n=14):
+    d = np.diff(c, prepend=c[0])
+    up = pd.Series(np.clip(d, 0, None)).ewm(alpha=1 / n, adjust=False).mean()
+    dn = pd.Series(np.clip(-d, 0, None)).ewm(alpha=1 / n, adjust=False).mean().replace(0, 1e-9)
+    return (100 - 100 / (1 + up / dn)).values
+
+
+class _Scalp(Strategy):
+    abstract = True
+    section = "scalp"
+    uses_minutes = True
+    tiers = {"NIFTY": "paper", "SENSEX": "paper"}
+    exits = {"NIFTY": (20, 10, 6), "SENSEX": (20, 10, 6)}
+    one_at_a_time = True
+    first_min, last_min = 21, 345
+
+    def _data(self, f, d, k):
+        o, h, l, c, mins = f.minute_data(d)
+        if k >= len(c) or k < self.first_min or k > self.last_min: return None
+        return o[:k + 1], h[:k + 1], l[:k + 1], c[:k + 1]
+
+
+class SC1(_Scalp):
+    id = "SC1"; name = "Scalp: trend-day pullback"
+    source = "Own design; 5 yrs NIFTY 58.5% won +Rs130/trade, SENSEX 56.9% +Rs74 (model)"
+
+    def minute_entries(self, f, d, k):
+        x = self._data(f, d, k)
+        if x is None: return []
+        o, h, l, c = x; rng = f.drng[d]
+        if not np.isfinite(rng) or rng <= 0: return []
+        mv = (c[k] - c[0]) / rng; e9, e20 = _ema(c, 9), _ema(c, 20)
+        if mv >= 0.75 and l[k - 1] <= e20[k - 1] and c[k] > e9[k] and c[k - 1] <= e9[k - 1]:
+            return [Signal(1, f"trend day up {mv:.2f}x range; 1-min dip to EMA20 and back above EMA9")]
+        if mv <= -0.75 and h[k - 1] >= e20[k - 1] and c[k] < e9[k] and c[k - 1] >= e9[k - 1]:
+            return [Signal(-1, f"trend day down {abs(mv):.2f}x range; 1-min bounce to EMA20 and back below EMA9")]
+        return []
+
+
+class SC2(_Scalp):
+    id = "SC2"; name = "Scalp: trend-day 15-min breakout"
+    source = "Own design; 5 yrs NIFTY 57.7% won +Rs88/trade, SENSEX 57.5% +Rs107 (model)"
+
+    def minute_entries(self, f, d, k):
+        x = self._data(f, d, k)
+        if x is None: return []
+        o, h, l, c = x; rng = f.drng[d]
+        if not np.isfinite(rng) or rng <= 0 or k < 16: return []
+        mv = (c[k] - c[0]) / rng
+        if mv >= 0.75 and c[k] > h[k - 15:k].max():
+            return [Signal(1, f"trend day up {mv:.2f}x range; new 15-minute high")]
+        if mv <= -0.75 and c[k] < l[k - 15:k].min():
+            return [Signal(-1, f"trend day down {abs(mv):.2f}x range; new 15-minute low")]
+        return []
+
+
+class SC3(_Scalp):
+    id = "SC3"; name = "Scalp benchmark: EMA 9/21 cross + RSI filter (platform style)"
+    source = "Copy of the Finest 'EMA crossover with RSI' idea; 5 yrs (model): ~68% won, -Rs290-330/trade"
+    exits = {"NIFTY": (20, 0, 0), "SENSEX": (20, 0, 0)}
+    premium_target = 5.0
+    first_min = 15
+    momentum = False
+
+    def minute_entries(self, f, d, k):
+        x = self._data(f, d, k)
+        if x is None or k < 22: return []
+        o, h, l, c = x
+        e9, e21 = _ema(c, 9), _ema(c, 21); r = _rsi(c)[k]
+        up = e9[k] > e21[k] and e9[k - 1] <= e21[k - 1]
+        dn = e9[k] < e21[k] and e9[k - 1] >= e21[k - 1]
+        if self.momentum:
+            if up and r > 70: return [Signal(1, f"1-min EMA 9 crossed above 21, RSI {r:.0f} > 70 (momentum)")]
+            if dn and r < 30: return [Signal(-1, f"1-min EMA 9 crossed below 21, RSI {r:.0f} < 30 (momentum)")]
+        else:
+            if up and r < 70: return [Signal(1, f"1-min EMA 9 crossed above 21, RSI {r:.0f} below 70")]
+            if dn and r > 30: return [Signal(-1, f"1-min EMA 9 crossed below 21, RSI {r:.0f} above 30")]
+        return []
+
+
+class SC3M(SC3):
+    id = "SC3M"; name = "Scalp test: EMA 9/21 cross + RSI momentum (>70 CE, <30 PE)"
+    source = "Variant of SC3 with RSI used as momentum"
+    momentum = True

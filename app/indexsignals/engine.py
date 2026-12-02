@@ -1,0 +1,680 @@
+"""Live engine: turns closed candles into alerts and follows every trade to its exit.
+
+Every few seconds (tick):
+  1. live prices of NIFTY, SENSEX, VIX and of every option being followed (one Kite call)
+  2. open trades: premium stop and step trail on the in-the-money leg (as tested) -> MOVE STOP / EXIT messages
+  3. a few seconds after each minute closes: exact 1-minute candles from Kite, the Frame is rebuilt, and
+       - minute strategies (Oops) are checked, index stops/targets are checked on that minute
+       - when a 5-minute candle closed: strategy exits, then strategy entries
+       - 15:15: everything still open is closed
+Real ('live') strategies send Telegram messages; 'paper' ones are only recorded (dashboard + ledger).
+"""
+import json
+import sqlite3
+import threading
+import time
+from dataclasses import dataclass, field
+from datetime import datetime
+
+import numpy as np
+import pandas as pd
+
+from . import config
+from .frame import Frame
+from .instruments import Options, quote_name
+from .market import Market, OPEN_MIN
+from .strategies import load_all
+
+ARROW = {1: "🟢 BUY CALL", -1: "🔴 BUY PUT"}
+
+
+@dataclass
+class Leg:
+    label: str
+    symbol: str          # e.g. NFO:NIFTY25D0225800CE
+    strike: float
+    entry: float
+    lot: int
+    last: float = 0.0
+    exit: float = 0.0
+
+
+@dataclass
+class BudgetLeg:
+    """Low-price NIFTY option shown with each real alert (its own stop and trail, tracked separately)."""
+    label: str           # "₹100–150" / "₹50–100"
+    leg: Leg
+    stop: float = 30.0
+    step: float = 10.0
+    gap: float = 6.0
+    best: float = -1e9
+    level: float = -30.0
+    status: str = "open"
+    exit_reason: str = ""
+    exit_time: datetime = None
+
+    def pnl(self, price=None):
+        p = self.leg.last if price is None else price
+        return (p - self.leg.entry) / self.leg.entry * 100 if self.leg.entry else 0.0
+
+
+@dataclass
+class Trade:
+    id: int
+    strategy: object
+    index: str
+    tier: str
+    direction: int
+    label: str
+    reason: str
+    k0: int
+    signal_time: datetime
+    spot: float
+    expiry: object
+    legs: dict
+    stop: float
+    step: float
+    gap: float
+    index_stop: float = None
+    index_target: float = None
+    stop_on_close: bool = False
+    best: float = -1e9
+    level: float = None          # current stop level in % of entry (negative = loss allowed)
+    status: str = "open"
+    exit_reason: str = ""
+    exit_time: datetime = None
+    i0: int = None
+    extra: dict = field(default_factory=dict)
+    budget: list = field(default_factory=list)
+
+    @property
+    def ref(self):
+        return self.legs.get("ITM") or self.legs.get("ATM")
+
+    def pnl(self, leg, price=None):
+        p = leg.last if price is None else price
+        return (p - leg.entry) / leg.entry * 100 if leg.entry else 0.0
+
+
+class Ledger:
+    def __init__(self, path=None):
+        self.path = path or config.DB_PATH
+        con = sqlite3.connect(self.path, timeout=10)
+        con.execute("""CREATE TABLE IF NOT EXISTS trades (id INTEGER PRIMARY KEY AUTOINCREMENT, day TEXT, strategy TEXT, name TEXT,
+            idx TEXT, tier TEXT, direction INTEGER, label TEXT, reason TEXT, signal_time TEXT, spot REAL, expiry TEXT,
+            atm_symbol TEXT, atm_entry REAL, atm_exit REAL, itm_symbol TEXT, itm_entry REAL, itm_exit REAL,
+            stop REAL, step REAL, gap REAL, status TEXT, exit_time TEXT, exit_reason TEXT, atm_pnl REAL, itm_pnl REAL,
+            atm_rs REAL, itm_rs REAL, lot INTEGER)""")
+        con.execute("CREATE TABLE IF NOT EXISTS events (ts TEXT, trade_id INTEGER, kind TEXT, text TEXT)")
+        con.execute("""CREATE TABLE IF NOT EXISTS budget (trade_id INTEGER, label TEXT, day TEXT, strategy TEXT, idx TEXT, symbol TEXT,
+            lot INTEGER, entry REAL, exit REAL, pnl REAL, rs REAL, entry_time TEXT, exit_time TEXT, exit_reason TEXT, PRIMARY KEY (trade_id, label))""")
+        con.execute("""CREATE TABLE IF NOT EXISTS fibtest (trade_id INTEGER PRIMARY KEY, day TEXT, strategy TEXT, idx TEXT, tier TEXT,
+            direction INTEGER, target REAL, hit_time TEXT, real_pnl REAL, fib_pnl REAL, fib_exit_time TEXT, fib_reason TEXT)""")
+        con.commit(); con.close()
+
+    def _con(self):
+        return sqlite3.connect(self.path, timeout=10)
+
+    def new(self, t):
+        a, i = t.legs.get("ATM"), t.legs.get("ITM")
+        con = self._con()
+        cur = con.execute("""INSERT INTO trades (day, strategy, name, idx, tier, direction, label, reason, signal_time, spot, expiry,
+            atm_symbol, atm_entry, itm_symbol, itm_entry, stop, step, gap, status, lot) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (t.signal_time.strftime("%Y-%m-%d"), t.strategy.id, t.strategy.name, t.index, t.tier, t.direction, t.label, t.reason,
+             t.signal_time.strftime("%Y-%m-%d %H:%M:%S"), t.spot, str(t.expiry), a.symbol if a else None, a.entry if a else None,
+             i.symbol if i else None, i.entry if i else None, t.stop, t.step, t.gap, "open", (a or i).lot))
+        con.commit(); tid = cur.lastrowid; con.close()
+        return tid
+
+    def close(self, t):
+        a, i = t.legs.get("ATM"), t.legs.get("ITM")
+        f = lambda leg: (leg.exit, t.pnl(leg, leg.exit), (leg.exit - leg.entry) * leg.lot - 60) if leg else (None, None, None)
+        (ae, ap, ar), (ie, ip, ir) = f(a), f(i)
+        con = self._con()
+        con.execute("""UPDATE trades SET status='closed', exit_time=?, exit_reason=?, atm_exit=?, atm_pnl=?, atm_rs=?, itm_exit=?, itm_pnl=?, itm_rs=?
+            WHERE id=?""", (t.exit_time.strftime("%Y-%m-%d %H:%M:%S"), t.exit_reason, ae, ap, ar, ie, ip, ir, t.id))
+        con.commit(); con.close()
+
+    def budget(self, t, b):
+        con = self._con()
+        done = b.status != "open"
+        con.execute("INSERT OR REPLACE INTO budget VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (t.id, b.label, t.signal_time.strftime("%Y-%m-%d"), t.strategy.id, t.index, b.leg.symbol, b.leg.lot, b.leg.entry,
+                     b.leg.exit if done else None, b.pnl(b.leg.exit) if done else None,
+                     (b.leg.exit - b.leg.entry) * b.leg.lot - 60 if done else None, t.signal_time.strftime("%H:%M:%S"),
+                     b.exit_time.strftime("%H:%M:%S") if done and b.exit_time else None, b.exit_reason or None))
+        con.commit(); con.close()
+
+    def fibtest(self, t, fb):
+        con = self._con()
+        con.execute("INSERT OR REPLACE INTO fibtest VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (t.id, t.signal_time.strftime("%Y-%m-%d"), t.strategy.id, t.index, t.tier, t.direction, fb["target"],
+                     fb["hit_time"].strftime("%H:%M:%S") if fb["hit_time"] else None, t.pnl(t.ref, t.ref.exit), fb["pnl"],
+                     fb["exit_time"].strftime("%H:%M:%S") if fb["exit_time"] else None, fb["reason"]))
+        con.commit(); con.close()
+
+    def event(self, now, tid, kind, text):
+        con = self._con()
+        con.execute("INSERT INTO events VALUES (?,?,?,?)", (now.strftime("%Y-%m-%d %H:%M:%S"), tid, kind, text))
+        con.commit(); con.close()
+
+
+class Engine:
+    def __init__(self, kite, telegram=None, settings=None, clock=None, ledger=None):
+        self.kite = kite
+        self.settings = settings or config.load_settings()
+        self.clock = clock or config.now_ist
+        self.market = Market(kite, self.settings, clock=self.clock)
+        self.telegram = telegram
+        self.ledger = ledger or Ledger()
+        self.strategies = load_all(self.settings)
+        eng = self.settings.get("engine", {})
+        self.max_stopouts = int(eng.get("max_stopouts_per_day", 0))     # 0 = never pause (user's choice)
+        self.max_spread = float(eng.get("max_spread_pct", 5.0))
+        self.use_official_close = bool(eng.get("use_official_close", False))   # strategies: previous close = official close
+        bud = self.settings.get("budget", {})
+        self.budget_bands = [(float(a), float(b)) for a, b in bud.get("bands", [[100, 150], [50, 100]])]   # one budget line per price band
+        self.budget_exit = tuple(float(x) for x in bud.get("exit", [30, 10, 6]))   # stop %, trail step %, trail gap %
+        self.budget_on = bool(bud.get("enabled", True))
+        self.memory = {s: {} for s in config.INDICES}
+        self.frames = {}
+        self.trades = []           # all trades today (open and closed)
+        self.done_k = {}           # index -> last minute processed
+        self.stopouts = 0
+        self.gap_marks = {}        # index -> {'strike':, 'CE': (symbol, p0), 'PE': (...)}
+        self.option_ltp = {}
+        self.lock = threading.Lock()
+        self.messages = []         # recent messages (dashboard)
+        self.options = None
+        self.today = None
+        self.quote_pause = 1.0
+        self.stocks = None
+        if self.settings.get("stocks", {}).get("enabled", True):
+            try:
+                from .stock_engine import StockEngine
+                self.stocks = StockEngine(kite, self.clock, self.settings, self._notify)
+            except Exception as ex:
+                print(f"[stocks] not started: {ex}")
+
+    # ------------------------------------------------------------------ setup
+    def start(self):
+        print("Loading 1-minute history...")
+        self.market.warmup()
+        self.today = self.clock().date()
+        self.options = Options(self.kite, self.today).load()
+        if self.stocks is not None:
+            def _start_stocks():
+                try:
+                    print("Loading F&O stocks in the background (index alerts are already running)...", flush=True)
+                    self.stocks.start()
+                except Exception as ex:
+                    print(f"[stocks] start failed: {type(ex).__name__}: {ex}", flush=True); self.stocks.ready = False
+            threading.Thread(target=_start_stocks, daemon=True, name="stocks-start").start()
+        live = sorted({f"{s.id}" for s in self.strategies for i in s.indices if s.tier(i) == "live"})
+        paper = sorted({f"{s.id}" for s in self.strategies for i in s.indices if s.tier(i) == "paper"})
+        print(f"Strategies - real alerts: {', '.join(live)} | paper: {', '.join(paper)}")
+        self._notify(None, f"▶️ IndexSignals started {self.clock():%d-%b %H:%M}. Real alerts: {', '.join(live)}.", live=True, kind="info")
+
+    # ------------------------------------------------------------------ messages
+    def _notify(self, trade, text, live, kind):
+        now = self.clock()
+        if trade is not None and getattr(trade.strategy, "section", "index") == "scalp":
+            kind = "scalp_" + kind; text = "⚡ SCALP · " + text.replace("🔷 INDEX · ", "")
+        with self.lock:
+            self.messages.append((now, kind, text, live))
+            self.messages = self.messages[-300:]
+        print(f"[{now:%H:%M:%S}] {'' if live else '(paper) '}{text}\n", flush=True)
+        if trade is not None:
+            self.ledger.event(now, trade.id, kind, text)
+        if live and self.telegram is not None and self.telegram.ready:
+            self.telegram.send(text)
+
+    # ------------------------------------------------------------------ main loop
+    def run(self, stop_event=None):
+        self.start()
+        poll = self.settings["market"]["poll_seconds"]
+        while not (stop_event and stop_event.is_set()):
+            try:
+                self.tick(self.clock())
+            except Exception as ex:
+                print(f"[engine] {type(ex).__name__}: {ex}", flush=True)
+                time.sleep(5)
+            now = self.clock()
+            if now.hour * 60 + now.minute > 15 * 60 + 35:
+                self.end_of_day(); break
+            if self._market_closed_today(now):
+                self._notify(None, f"⏸️ No trading on {now:%d-%b} (market holiday). IndexSignals stopped for today.", live=True, kind="info")
+                break
+            time.sleep(poll)
+
+    def _market_closed_today(self, now):
+        """True on an exchange holiday: by 09:35 Kite still has no candle for today."""
+        if now.hour * 60 + now.minute < 9 * 60 + 35:
+            return False
+        m1 = self.market.m1.get("NIFTY")
+        return m1 is None or len(m1) == 0 or m1.index[-1].date() != now.date()
+
+    def tick(self, now):
+        mins = now.hour * 60 + now.minute
+        if mins < OPEN_MIN or mins > 15 * 60 + 31:
+            return
+        names = [self.market.quote_name(s) for s in self.market.SYMS]
+        opts = {l.symbol for t in self.trades if t.status == "open" for l in t.legs.values()}
+        opts |= {b.leg.symbol for t in self.trades for b in t.budget if b.status == "open"}
+        if self.stocks is not None and self.stocks.ready:
+            opts |= self.stocks.leg_symbols()
+        for m in self.gap_marks.values():
+            opts |= {m["CE"][0], m["PE"][0]}
+        prices = self.kite.ltp(names + sorted(opts))
+        for s in self.market.SYMS:
+            q = self.market.quote_name(s)
+            if q in prices: self.market.ltp[s] = (prices[q], now)
+        for o in opts:
+            if o in prices: self.option_ltp[o] = prices[o]
+        self._manage_premiums(now)
+        self._manage_budget(now)
+        self._gap_marking(now)
+        if self.stocks is not None and self.stocks.ready:
+            try:
+                self.stocks.on_prices(prices, now)
+                self.stocks.tick(now, self._nifty_chg(now))
+            except Exception as ex:
+                print(f"[stocks] {type(ex).__name__}: {ex}", flush=True)
+        delay = self.settings["market"]["candle_fetch_delay_seconds"]
+        key = (now.hour, now.minute)
+        if now.second >= delay and getattr(self, "_last_refresh", None) != key:
+            self._last_refresh = key
+            self.market.refresh_today()
+            self._on_new_minutes(now)
+
+    def _nifty_chg(self, now):
+        """NIFTY % change from the official previous close (falls back to the last candle of the previous day)."""
+        ltp = self.market.ltp.get("NIFTY", (None,))[0]
+        if ltp is None: return None
+        pc = None
+        if hasattr(self.market, "prev_official_close"):
+            pc = self.market.prev_official_close("NIFTY", now.date())
+        if not pc:
+            m1 = self.market.m1.get("NIFTY")
+            if m1 is not None and len(m1):
+                prev = m1[m1.index.normalize() < pd.Timestamp(now.date())]
+                pc = float(prev.c.iloc[-1]) if len(prev) else None
+        return (ltp / pc - 1) * 100 if pc else None
+
+    # ------------------------------------------------------------------ candles -> strategies
+    def _rebuild(self):
+        vix = self.market.m1.get("VIX")
+        for s in config.INDICES:
+            dcl = getattr(self.market, "day_close", {}).get(s) if self.use_official_close else None
+            f = Frame(s, self.market.m1[s], vix, day_close=dcl)
+            f.memory = self.memory[s]
+            if self.stocks is not None and self.stocks.ready:      # breadth for the IX strategy (today only)
+                book, today = self.stocks.book, self.today
+                f.breadth = lambda d, k, f=f, book=book, today=today: book.breadth_at(k) if f.days[d].date() == today else None
+            self.frames[s] = f
+        self.frames["NIFTY"].other, self.frames["SENSEX"].other = self.frames["SENSEX"], self.frames["NIFTY"]
+
+    def _on_new_minutes(self, now):
+        self._rebuild()
+        for sym, f in self.frames.items():
+            d = len(f.days) - 1
+            if f.days[d].date() != self.today: continue
+            o, h, l, c, mins = f.minute_data(d)
+            if sym not in self.done_k:
+                # started after the open: run the rules over the minutes already gone, silently (no stale alerts),
+                # so once-a-day set-ups that already happened are not alerted late
+                self.done_k[sym] = int(mins[-1])
+                for k in mins[:-1]:
+                    for s_ in self.strategies:
+                        if sym in s_.indices and s_.uses_minutes and not getattr(s_, "uses_option_prices", False):
+                            s_.minute_entries(f, d, int(k))
+                if len(mins) > 2:
+                    self._notify(None, f"{sym}: started at {now:%H:%M}; set-ups before then are not alerted.", live=False, kind="info")
+                continue
+            last = self.done_k[sym]
+            new_k = [int(k) for k in mins if k > last]
+            if not new_k: continue
+            self.done_k[sym] = new_k[-1]
+            for k in new_k:
+                self._index_exits(f, d, k, now)
+                for s in self.strategies:
+                    if sym in s.indices and s.uses_minutes and not getattr(s, "uses_option_prices", False):
+                        for sig in s.minute_entries(f, d, k):
+                            self._enter(s, f, sig, k, None, now)
+            # 5-minute candles that closed among the new minutes
+            bars = np.flatnonzero((f.day == d) & np.isin(f.kclose, new_k))
+            for i in bars:
+                k = int(f.kclose[i])
+                for t in self._open(sym):
+                    if t.i0 is not None and t.strategy.exit_now(f, i, t):
+                        self._exit(t, now, "strategy exit")
+                for s in self.strategies:
+                    if sym in s.indices and not s.uses_minutes and s.first_k <= k <= s.last_k:
+                        for sig in s.entries(f, i):
+                            self._enter(s, f, sig, k, i, now)
+            if new_k[-1] >= 360:
+                for t in self._open(sym):
+                    self._exit(t, now, "15:15 time exit")
+
+    def _open(self, sym=None):
+        return [t for t in self.trades if t.status == "open" and (sym is None or t.index == sym)]
+
+    # ------------------------------------------------------------------ entries
+    def _enter(self, s, f, sig, k, i, now):
+        sym = f.sym; tier = s.tier(sym)
+        if any(t.strategy.id == s.id and t.index == sym and (t.direction == sig.direction or s.one_at_a_time) for t in self._open(sym)):
+            return
+        if self.max_stopouts and self.stopouts >= self.max_stopouts and tier == "live":
+            tier = "paper"
+        lead = None
+        if tier == "live":
+            lead = next((t for t in self._open(sym) if t.tier == "live" and t.direction == sig.direction
+                         and getattr(t.strategy, "section", "index") == getattr(s, "section", "index")), None)
+            if lead is not None:
+                tier = "confirm"       # same index & direction already in a real trade: tracked, one short note only
+        spot = self.market.ltp.get(sym, (float(f.c[-1]),))[0]
+        if "strike" in sig.extra:
+            typ = "CE" if sig.direction > 0 else "PE"
+            exp = self.options.expiry_for(sym, False)
+            atm = self.options.contract(sym, exp, sig.extra["strike"], typ)
+            step = config.INDICES[sym]["step"]
+            itm = self.options.contract(sym, exp, sig.extra["strike"] - step if sig.direction > 0 else sig.extra["strike"] + step, typ)
+            contracts = {k_: v for k_, v in (("ATM", atm), ("ITM", itm)) if v}
+        else:
+            exp, contracts = self.options.pick(sym, spot, sig.direction, s.next_week_on_expiry)
+        if not contracts:
+            print(f"[engine] no option contracts found for {sym} {exp}"); return
+        names = {lab: quote_name(c) for lab, c in contracts.items()}
+        q = self.kite.quote(list(names.values()))
+        time.sleep(self.quote_pause)                     # Kite allows about one quote call per second
+        legs = {}; spreads = []
+        for lab, name in names.items():
+            d = q.get(name, {})
+            ltp = float(d.get("last_price") or 0)
+            depth = d.get("depth", {})
+            bid = float((depth.get("buy") or [{}])[0].get("price") or 0); ask = float((depth.get("sell") or [{}])[0].get("price") or 0)
+            entry = ask if ask > 0 else ltp
+            if entry <= 0: continue
+            if bid > 0 and ask > 0: spreads.append((ask - bid) / ((ask + bid) / 2) * 100)
+            legs[lab] = Leg(lab, name, float(contracts[lab]["strike"]), entry, self.options.lot.get(sym, 1), last=ltp or entry)
+        if not legs: return
+        spread = max(spreads) if spreads else 0.0
+        if spread > self.max_spread:
+            self._notify(None, f"Skipped {s.id} {sym}: option spread {spread:.1f}% too wide", live=False, kind="skip"); return
+        stop, step, gap = s.exit_rule(sym)
+        t = Trade(0, s, sym, tier, sig.direction, sig.label, sig.reason, k, now, spot, exp, legs, stop, step, gap,
+                  sig.index_stop, sig.index_target, sig.stop_on_close, i0=i, extra=sig.extra)
+        t.level = -stop
+        t.fib = self._fib_target(f, k, sig.direction)
+        t.id = self.ledger.new(t)
+        self.trades.append(t)
+        for l in legs.values(): self.option_ltp[l.symbol] = l.last
+        if tier == "live" and self.budget_on:
+            try:
+                self._pick_budget(t, s)
+            except Exception as ex:
+                print(f"[budget] {ex}")
+        if tier == "confirm":
+            self._notify(t, f"➕ {s.id} {s.name} also agrees: {sym} {'CALL' if sig.direction > 0 else 'PUT'} "
+                            f"(already in trade from {lead.strategy.id} at {lead.signal_time:%H:%M}). {sig.reason}", live=True, kind="confirm")
+        else:
+            self._notify(t, self._entry_text(t, spread), live=(tier == "live"), kind="entry")
+
+    # ------------------------------------------------------------------ budget options (low-price NIFTY strikes)
+    def _pick_budget(self, t, s):
+        """For each price band (₹100–150, ₹50–100): the NIFTY strike nearest to ATM whose ask is inside the band, with a spread within the limit and open interest. SENSEX alerts also use NIFTY (the two move together)."""
+        ix = "NIFTY"
+        held = next((o for o in self.trades if o is not t and o.direction == t.direction and any(b.status == "open" for b in o.budget)), None)
+        if held is not None:          # NIFTY and SENSEX alerts together: one budget trade, not two of the same option
+            t.extra = {**(t.extra or {}), "budget_note": f"💰 Budget: already running from {held.index} {held.strategy.id} at {held.signal_time:%H:%M} (no new budget trade)"}
+            return
+        spot = self.market.ltp.get(ix, (None,))[0]
+        if spot is None: return
+        exp = self.options.expiry_for(ix, s.next_week_on_expiry)
+        step = config.INDICES[ix]["step"]; atm = round(spot / step) * step
+        typ = "CE" if t.direction > 0 else "PE"
+        cands = []
+        for j in range(-4, 25):          # a few in-the-money strikes too (near expiry even ATM can be under ₹100)
+            k = atm + j * step if t.direction > 0 else atm - j * step
+            c = self.options.contract(ix, exp, k, typ)
+            if c: cands.append((k, quote_name(c)))
+        if not cands: return
+        q = self.kite.quote([n for _, n in cands])
+        time.sleep(self.quote_pause)
+        info = []
+        for k, n in cands:
+            d = q.get(n, {}); depth = d.get("depth", {})
+            bid = float((depth.get("buy") or [{}])[0].get("price") or 0); ask = float((depth.get("sell") or [{}])[0].get("price") or 0)
+            ltp = float(d.get("last_price") or 0); oi = float(d.get("oi") or 0)
+            px = ask if ask > 0 else ltp
+            spread = (ask - bid) / ((ask + bid) / 2) * 100 if bid > 0 and ask > 0 else 99.0
+            info.append((k, n, px, ltp, spread, oi))
+        stop, stp, gap = self.budget_exit
+        for lo, hi in sorted(self.budget_bands, reverse=True):
+            # nearest to ATM whose price is inside the band (prices fall as strikes move out of the money)
+            ok = [x for x in info if lo <= x[2] <= hi and x[4] <= self.max_spread and x[5] > 0]
+            pick = min(ok, key=lambda x: abs(x[0] - spot)) if ok else None
+            if pick is None: continue
+            k, n, px, ltp, spread, oi = pick
+            leg = Leg(f"₹{lo:.0f}–{hi:.0f}", n, float(k), px, self.options.lot.get(ix, 1), last=ltp or px)
+            b = BudgetLeg(leg.label, leg, stop, stp, gap, level=-stop)
+            t.budget.append(b)
+            self.option_ltp[n] = leg.last
+            self.ledger.budget(t, b)
+
+    def _budget_text(self, t):
+        if not t.budget:
+            note = (t.extra or {}).get("budget_note")
+            return [note] if note else []
+        out = []
+        for b in t.budget:
+            l = b.leg
+            out.append(f"💰 Budget {b.label}: <b>{l.symbol.split(':')[1]}</b> @ ₹{l.entry:.2f} (₹{l.entry * l.lot:,.0f}/lot) → stop ₹{l.entry * (1 - b.stop / 100):.2f} (−{b.stop:.0f}%)")
+        b = t.budget[0]
+        note = " · NIFTY option, moves with SENSEX" if t.index != "NIFTY" else ""
+        out.append(f"Budget trail: at +{b.step:.0f}% move stop to +{b.step - b.gap:.0f}%, then every +{b.step:.0f}%{note}")
+        return out
+
+    def _manage_budget(self, now):
+        for t in self.trades:
+            for b in t.budget:
+                if b.status != "open": continue
+                if b.leg.symbol in self.option_ltp: b.leg.last = self.option_ltp[b.leg.symbol]
+                pct = b.pnl(); b.best = max(b.best, pct)
+                new = (np.floor(b.best / b.step) * b.step - b.gap) if b.best >= b.step else -b.stop
+                if new > b.level:
+                    b.level = new
+                    self._notify(t, f"🔼 <b>MOVE STOP</b> — Budget {b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id})\n"
+                                    f"Profit reached +{b.best:.0f}%. New stop ₹{b.leg.entry * (1 + b.level / 100):.2f} "
+                                    f"(entry {'+' if b.level >= 0 else ''}{b.level:.0f}%, now ₹{b.leg.last:.2f})", live=True, kind="move")
+                if pct <= b.level:
+                    self._budget_exit(t, b, now, "stop hit" if b.level < 0 else f"trailing stop (+{b.level:.0f}% locked)")
+
+    def _budget_exit(self, t, b, now, reason):
+        if b.status != "open": return
+        b.status, b.exit_reason, b.exit_time = "closed", reason, now
+        b.leg.exit = b.leg.last
+        self.ledger.budget(t, b)
+        p = b.pnl(b.leg.exit); rs = (b.leg.exit - b.leg.entry) * b.leg.lot - 60
+        self._notify(t, f"{'✅' if p > 0 else '⛔'} <b>EXIT</b> — Budget {b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id}): {reason}\n"
+                        f"₹{b.leg.entry:.2f} → ₹{b.leg.exit:.2f} ({p:+.1f}%, ₹{rs:+,.0f}/lot)", live=True, kind="exit")
+
+    # ------------------------------------------------------------------ paper test: Fib target + tighter trail (dashboard only)
+    FIB_EXT, FIB_KEEP = 1.272, 0.85
+
+    def _fib_target(self, f, k, direction):
+        """1.272 extension of the day's swing: calls use day low -> highest high after it (puts mirrored)."""
+        try:
+            d = len(f.days) - 1
+            o, h, l, c, mins = f.minute_data(d)
+            m = mins <= k
+            h, l = np.asarray(h)[m], np.asarray(l)[m]
+            if len(h) < 2: return None
+            if direction > 0:
+                a = int(np.argmin(l)); b = a + int(np.argmax(h[a:])); tgt = l[a] + self.FIB_EXT * (h[b] - l[a])
+            else:
+                a = int(np.argmax(h)); b = a + int(np.argmin(l[a:])); tgt = h[a] - self.FIB_EXT * (h[a] - l[b])
+            return {"target": float(tgt), "hit_time": None, "level": None, "open": True, "pnl": None, "exit_time": None, "reason": None}
+        except Exception as ex:
+            print(f"[fibtest] {ex}"); return None
+
+    def _fib_update(self, t, now, pct):
+        fb = getattr(t, "fib", None)
+        if not fb or not fb["open"]: return
+        spot = self.market.ltp.get(t.index, (None,))[0]
+        if fb["hit_time"] is None and spot is not None and (spot - fb["target"]) * t.direction >= 0:
+            fb["hit_time"] = now
+            self._notify(t, f"🧪 paper test — {t.index} {t.strategy.id}: Fib 1.272 target {fb['target']:,.1f} reached at +{pct:.0f}%; "
+                            f"test stop now keeps {self.FIB_KEEP * 100:.0f}% of the best profit", live=False, kind="fib")
+        lvl = t.level if t.level is not None else -t.stop
+        if fb["hit_time"] is not None and t.best > 0:
+            lvl = max(lvl, self.FIB_KEEP * t.best)
+        fb["level"] = lvl
+        if fb["hit_time"] is not None and pct <= lvl:      # before the target the test is identical to the real trade
+            fb.update(open=False, pnl=float(pct), exit_time=now, reason=f"test stop (+{lvl:.0f}% kept)" if lvl >= 0 else "stop hit")
+            if True:
+                self._notify(t, f"🧪 paper test — {t.index} {t.strategy.id}: test exit at {pct:+.1f}% (real trade still open, its own trail continues)",
+                             live=False, kind="fib")
+
+    def _entry_text(self, t, spread):
+        lab = f" [{t.label}]" if t.label and t.label != "normal" else (" [normal]" if t.label == "normal" else "")
+        lines = [f"🔷 INDEX · <b>{ARROW[t.direction]} — {t.index}</b> | {t.strategy.id} {t.strategy.name}{lab}",
+                 f"Why: {t.reason}"]
+        for lab_ in ("ATM", "ITM"):
+            l = t.legs.get(lab_)
+            if l:
+                lines.append(f"{lab_}: <b>{l.symbol.split(':')[1]}</b> @ ₹{l.entry:.2f} → stop ₹{l.entry * (1 - t.stop / 100):.2f} (−{t.stop:.0f}%)")
+        tgt = getattr(t.strategy, "premium_target", None)
+        if t.step:
+            lines.append(f"Trail: at +{t.step:.0f}% move stop to +{t.step - t.gap:.0f}%, then every +{t.step:.0f}%")
+        if tgt is not None:
+            lines.append(f"Target: +{tgt:.0f}% on the option (quick exit)")
+        if t.index_stop is not None:
+            lines.append(f"Idea fails if {t.index} {'closes ' if t.stop_on_close else ''}{'below' if t.direction > 0 else 'above'} {t.index_stop:,.1f}")
+        lines += self._budget_text(t)
+        lines.append(f"{t.index} {t.spot:,.1f} at {t.signal_time:%H:%M} · expiry {t.expiry:%d-%b} · lot {t.ref.lot} · spread {spread:.1f}% · exit by 15:15")
+        return "\n".join(lines)
+
+    # ------------------------------------------------------------------ trade management
+    def _manage_premiums(self, now):
+        for t in self._open():
+            for l in t.legs.values():
+                if l.symbol in self.option_ltp: l.last = self.option_ltp[l.symbol]
+            ref = t.ref; pct = t.pnl(ref)
+            t.best = max(t.best, pct)
+            tgt = getattr(t.strategy, "premium_target", None)
+            if tgt is not None and pct >= tgt:
+                self._exit(t, now, f"target +{tgt:.0f}% reached"); continue
+            new_level = (np.floor(t.best / t.step) * t.step - t.gap) if (t.step and t.best >= t.step) else -t.stop
+            if new_level > t.level:
+                t.level = new_level
+                txt = [f"🔼 <b>MOVE STOP</b> — {t.index} {t.strategy.id} ({'CALL' if t.direction > 0 else 'PUT'})",
+                       f"Profit reached +{t.best:.0f}%. New stop = entry {'+' if t.level >= 0 else ''}{t.level:.0f}%:"]
+                for lab in ("ATM", "ITM"):
+                    l = t.legs.get(lab)
+                    if l: txt.append(f"{lab} {l.symbol.split(':')[1]}: stop ₹{l.entry * (1 + t.level / 100):.2f} (now ₹{l.last:.2f})")
+                self._notify(t, "\n".join(txt), live=(t.tier == "live"), kind="move")
+            self._fib_update(t, now, pct)
+            if pct <= t.level:
+                self._exit(t, now, "stop hit" if t.level < 0 else f"trailing stop (+{t.level:.0f}% locked)")
+
+    def _index_exits(self, f, d, k, now):
+        o, h, l, c, mins = f.minute_data(d)
+        j = np.flatnonzero(mins == k)
+        if not len(j): return
+        j = j[0]
+        for t in self._open(f.sym):
+            if k <= t.k0: continue
+            s = t.direction
+            if t.index_stop is not None:
+                px = c[j] if t.stop_on_close else (l[j] if s > 0 else h[j])
+                if (s > 0 and px < t.index_stop) or (s < 0 and px > t.index_stop) or (not t.stop_on_close and px == t.index_stop):
+                    self._exit(t, now, f"index stop {t.index_stop:,.1f}"); continue
+            if t.index_target is not None:
+                px = h[j] if s > 0 else l[j]
+                if (s > 0 and px >= t.index_target) or (s < 0 and px <= t.index_target):
+                    self._exit(t, now, f"index target {t.index_target:,.1f}")
+
+    def _exit(self, t, now, reason):
+        if t.status != "open": return
+        t.status, t.exit_reason, t.exit_time = "closed", reason, now
+        for l in t.legs.values(): l.exit = l.last
+        if not (reason.startswith("stop hit") or reason.startswith("trailing stop")):
+            for b in t.budget:                       # the set-up itself ended (strategy exit, index stop/target, 15:15)
+                if b.leg.symbol in self.option_ltp: b.leg.last = self.option_ltp[b.leg.symbol]
+                self._budget_exit(t, b, now, reason)
+        if t.tier == "live" and ("stop hit" in reason or "index stop" in reason): self.stopouts += 1
+        self.ledger.close(t)
+        fb = getattr(t, "fib", None)
+        if fb:
+            try:
+                if fb["open"]:
+                    fb.update(open=False, pnl=t.pnl(t.ref, t.ref.exit), exit_time=now, reason="same as real: " + reason)
+                self.ledger.fibtest(t, fb)
+            except Exception as ex:
+                print(f"[fibtest] {ex}")
+        res = []
+        for lab in ("ATM", "ITM"):
+            l = t.legs.get(lab)
+            if l: res.append(f"{lab} {l.symbol.split(':')[1]}: ₹{l.entry:.2f} → ₹{l.exit:.2f} ({t.pnl(l, l.exit):+.1f}%, ₹{(l.exit - l.entry) * l.lot - 60:+,.0f}/lot)")
+        icon = "✅" if t.pnl(t.ref, t.ref.exit) > 0 else "⛔"
+        self._notify(t, f"{icon} <b>EXIT</b> — {t.index} {t.strategy.id} ({'CALL' if t.direction > 0 else 'PUT'}): {reason}\n" + "\n".join(res),
+                     live=(t.tier == "live"), kind="exit")
+
+    # ------------------------------------------------------------------ gap play (needs option prices from 09:20)
+    def _gap_marking(self, now):
+        k = (now.hour * 60 + now.minute) - OPEN_MIN
+        for s in self.strategies:
+            if not getattr(s, "uses_option_prices", False): continue
+            for sym in s.indices:
+                f = self.frames.get(sym)
+                if f is None: continue
+                d = len(f.days) - 1
+                if f.days[d].date() != self.today: continue
+                if sym not in self.gap_marks and s.mark_k < k <= s.mark_k + 4:     # mark only between 09:21 and 09:24
+                    o, h, l, c, mins = f.minute_data(d)
+                    j = np.flatnonzero(mins == s.mark_k)
+                    if not len(j): continue
+                    step = config.INDICES[sym]["step"]; strike = round(c[j[0]] / step) * step
+                    exp = self.options.expiry_for(sym, False)
+                    ce, pe = self.options.contract(sym, exp, strike, "CE"), self.options.contract(sym, exp, strike, "PE")
+                    if not (ce and pe): continue
+                    q = self.kite.ltp([quote_name(ce), quote_name(pe)])
+                    self.gap_marks[sym] = {"strike": strike, "CE": (quote_name(ce), q.get(quote_name(ce), 0)), "PE": (quote_name(pe), q.get(quote_name(pe), 0))}
+                    self._notify(None, f"{s.id} {sym}: 09:20 marks {int(strike)} CE ₹{self.gap_marks[sym]['CE'][1]:.1f}, PE ₹{self.gap_marks[sym]['PE'][1]:.1f}", live=False, kind="info")
+                m = self.gap_marks.get(sym)
+                if not m or k > 345: continue
+                f.option_marks = {d: {side: (m["strike"], m[side][1], self.option_ltp.get(m[side][0], m[side][1])) for side in ("CE", "PE")}}
+                for sig in s.minute_entries(f, d, k):
+                    self._enter(s, f, sig, k, None, now)
+
+    # ------------------------------------------------------------------ end of day
+    def end_of_day(self):
+        for t in self._open():
+            self._exit(t, self.clock(), "end of day")
+        for t in self.trades:
+            for b in t.budget:
+                self._budget_exit(t, b, self.clock(), "end of day")
+        live = [t for t in self.trades if t.tier == "live"]
+        if live:
+            wins = sum(1 for t in live if t.pnl(t.ref, t.ref.exit) > 0)
+            rs = sum((t.ref.exit - t.ref.entry) * t.ref.lot - 60 for t in live)
+            txt = f"📊 Day summary {self.today:%d-%b}: {len(live)} real alerts, {wins} won, ITM result ₹{rs:+,.0f} per lot. Stop-outs today: {self.stopouts}."
+            for lo, hi in sorted(self.budget_bands, reverse=True):
+                lab = f"₹{lo:.0f}–{hi:.0f}"
+                bs = [b for t in live for b in t.budget if b.label == lab and b.status != "open"]
+                if bs:
+                    bw = sum(1 for b in bs if b.pnl(b.leg.exit) > 0); brs = sum((b.leg.exit - b.leg.entry) * b.leg.lot - 60 for b in bs)
+                    txt += f"\nBudget {lab}: {len(bs)} trades, {bw} won, ₹{brs:+,.0f} per lot."
+        else:
+            txt = f"📊 Day summary {self.today:%d-%b}: no real alerts today."
+        if self.stocks is not None and self.stocks.ready:
+            try: txt += "\n" + self.stocks.end_of_day(self.clock())
+            except Exception as ex: print(f"[stocks] summary: {ex}")
+        self._notify(None, txt, live=True, kind="summary")
+        try:                                     # save the day's records; push to GitHub when this folder is a git clone
+            from . import backup
+            auto = self.settings.get("backup", {}).get("auto_push", True)
+            threading.Thread(target=backup.run, kwargs={"push": bool(auto and backup.is_repo())}, daemon=True).start()
+        except Exception as ex:
+            print(f"[backup] {ex}")

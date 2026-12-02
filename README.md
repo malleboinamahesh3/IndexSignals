@@ -1,0 +1,108 @@
+# IndexSignals
+
+Intraday **option-buying alerts** for NIFTY, SENSEX and NSE F&O stocks, built on Zerodha Kite Connect.
+Alerts go to Telegram and to a local dashboard (http://127.0.0.1:8765).
+
+> **It never places orders.** Every alert is an idea that you can check and trade yourself in Kite.
+> This is a personal research tool, not investment advice. Option buying is risky: SEBI's study found
+> that about 9 in 10 individual F&O traders lose money. The win rates below come from back-tests on past
+> data with modelled option prices, and future results will be different.
+
+| Section | What it does |
+| --- | --- |
+| 🔷 **Index** | NIFTY / SENSEX option alerts from tested strategies (trend-day, momentum, breadth thrust and others). Each alert gives ATM and ITM strikes, plus two NIFTY "budget" strikes priced ₹100–150 and ₹50–100. It follows the trade with a trailing stop and exits by 15:15. |
+| 📈 **Stocks** | F&O stock option alerts (S-R1A early momentum, 09:30–10:45). The main strike fits the lot-cost budget (₹20,000 by default), and a high-risk "runner" strike is about 2 OTM. |
+| ⚡ **Scalping** | Paper only (on the dashboard, never sent to Telegram): SC1/SC2 trend-day scalps and SC3 for comparison. |
+
+Strategies with a strong 5-year record send **real Telegram alerts**. All the others run as **paper**
+trades on the dashboard, so their live results can be compared with the back-test before any of them is promoted.
+`PROJECT_NOTES.md` has the full list of strategies, the research findings and the change history.
+
+---
+
+## What you need
+
+1. **A Windows PC** that is on and signed in by 09:00 on market days.
+2. **Python 3.10 or newer** from https://www.python.org/downloads/. Tick **"Add python.exe to PATH"** when installing.
+3. **Your own Zerodha Kite Connect app** from https://developers.kite.trade. It is a paid subscription that
+   includes historical data; check the current price there. In the app's settings, set the **Redirect URL** to:
+   ```
+   http://127.0.0.1:5005/kite
+   ```
+   Note the **API key** and **API secret**.
+4. **A Telegram bot** (optional, recommended). In Telegram, message **@BotFather**, send `/newbot` and copy the bot token.
+5. **Git for Windows** (optional), only if you want automatic backups and one-click updates: https://git-scm.com/download/win
+
+## Install (once)
+
+```bat
+git clone https://github.com/malleboinamahesh3/IndexSignals.git
+```
+Or use **Code → Download ZIP** on GitHub and unzip it, for example to `Documents\IndexSignals`.
+Then double-click these in the folder, in this order:
+
+| Step | File | What it does |
+| --- | --- | --- |
+| 1 | `Setup-IndexSignals.bat` | Creates a private Python environment (`.venv`) inside the folder and installs the packages. Your other Python installs are not touched. |
+| 2 | `Setup-Kite.bat` | Asks for **your** Kite API key and secret and saves them in `settings.local.json`. That file stays on your PC and is never uploaded. |
+| 3 | `Setup-Telegram.bat` | Connects your Telegram bot. Send your bot any message when the script asks you to. |
+| 4 | `Enable-AutoStart.bat` | Optional: starts the app by itself at 09:00 Monday to Friday. Weekends and market holidays are skipped. |
+| 5 | `Download-StockHistory.bat` | Optional: downloads 5 years of 1-minute data for all F&O stocks (about 1 hour and 1.5 GB). It is only needed for stock back-tests. Live stock alerts download the last 40 days by themselves on the first run. |
+
+## Every day
+
+- `Start-IndexSignals.bat` starts the app, or auto start does it at 09:00.
+- A Kite login page opens once a day. Log in, and the app takes it from there.
+- Open the dashboard at http://127.0.0.1:8765. It has a 🔷 Index | 📈 Stocks | ⚡ Scalping switch, and Settings for the budgets.
+- After market close, the day's alerts and trades are saved as CSV files in `records\YYYY\YYYY-MM-DD\`. If the folder is a git clone, they are also pushed to GitHub.
+
+## Other files
+
+| File | Use |
+| --- | --- |
+| `Dashboard.bat` | View the dashboard without starting the live engine (for example, in the evening). |
+| `Backtest-All.bat` | Replays every index strategy over the last 5 years of Kite history. |
+| `Check-Phase1.bat` / `Watch-Live.bat` | Check the indicators against the Kite chart. |
+| `Backup-Now.bat` | Saves today's records and pushes them to GitHub straight away. |
+| `Link-GitHub.bat` | For a folder that was unzipped or copied (not cloned): links it to the GitHub repository so backups can push. |
+| `Update-IndexSignals.bat` | Gets the newest code from GitHub (`git pull`). Your settings and data are kept. |
+| `Disable-AutoStart.bat` | Turns auto start off. |
+
+## Folder layout
+
+```
+IndexSignals\
+  app\indexsignals\        the app (Python). New index strategy = drop a file in app\indexsignals\strategies\
+  records\                 daily CSV backup of alerts, trades, paper tests, stock recorder (committed)
+  research\                analysis and back-test scripts used to choose the strategies (see research\README.md)
+  legacy\TradeAlerts\      the older C# app (source only), replaced by the Stocks section
+  PROJECT_NOTES.md         decisions, strategy list, research findings, change history
+  -- created on your PC, never committed --
+  .venv\  settings.local.json  settings.json  indexsignals.db  stocks\  logs\  reports\
+```
+
+Everything the app reads and writes is inside this folder.
+- To use another location, set the environment variable `INDEXSIGNALS_HOME`.
+- If an old TradeAlerts install is in `Documents\TradeAlerts`, the app shares its daily Kite login and API keys with it. This is optional.
+
+## Private files: never share these
+
+`settings.local.json` holds your Kite API key and secret and your Telegram bot token. `indexsignals.db`
+holds the day's Kite login. Both are listed in `.gitignore`, so git never uploads them. If one of them leaks,
+regenerate the key at developers.kite.trade or with @BotFather (`/revoke`).
+
+## Restore on a new PC
+
+1. Install Python (and Git), then run `git clone https://github.com/malleboinamahesh3/IndexSignals.git`.
+2. Run `Setup-IndexSignals.bat`, `Setup-Kite.bat` and `Setup-Telegram.bat`.
+3. Your past records are already in `records\`. If you saved the stock history somewhere (for example, from the GitHub Release), unzip it into `stocks\`. Otherwise run `Download-StockHistory.bat`.
+
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| "Python 3.10 or newer was not found" | Install Python from python.org with "Add to PATH" ticked. Close the window and run setup again. |
+| Kite login page says "invalid redirect" | In your Kite Connect app, the Redirect URL must be exactly `http://127.0.0.1:5005/kite`. |
+| "Kite API key/secret not set" | Run `Setup-Kite.bat`. |
+| No Telegram messages | Run `Setup-Telegram.bat` again and send the bot a message while it waits. |
+| Dashboard does not open | Another copy may already be running. The app opens the existing dashboard instead of starting twice. |

@@ -1,0 +1,6 @@
+{
+  "Kite": {
+    "ApiKey": "your_kite_api_key",
+    "ApiSecret": "your_kite_api_secret"
+  }
+}
