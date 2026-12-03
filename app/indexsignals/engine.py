@@ -259,7 +259,7 @@ class Engine:
             if a.mode == "live":
                 ipok = a._ip_ok()
                 (ok if ipok and not a.halted else bad).append(f"auto orders LIVE ({', '.join(a.cfg['strategies'])}, 1 lot) - "
-                                                               + ("IP OK" if ipok else f"IP {a._ip[1]} is not the registered {a.cfg['static_ip'] or '(none)'}")
+                                                               + (f"IP OK ({a._ip[1]})" if ipok else f"this PC is on IP {a._ip[1]}, registered: {', '.join(a.allowed_ips()) or '(none)'}")
                                                                + (f" - HALTED: {a.halted}" if a.halted else ""))
             else:
                 ok.append(f"auto orders: {a.mode}")

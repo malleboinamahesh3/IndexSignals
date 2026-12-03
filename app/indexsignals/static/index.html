@@ -59,7 +59,7 @@ button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8
     <details><summary class="small">Auto-trading settings</summary>
       <div class="small" style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;max-width:560px;margin-top:8px">
         <label>Mode</label><select id="a_mode"><option value="off">off</option><option value="shadow">shadow (simulated, no real orders)</option><option value="live">live (real orders, 1 lot)</option></select>
-        <label>Registered static IP</label><input id="a_ip" placeholder="e.g. 49.36.12.34 (same as in the Kite developer console)">
+        <label>Registered static IP(s)</label><input id="a_ip" placeholder="up to 2, comma separated, e.g. 122.175.38.165, 223.230.2.93 (same as in the Kite developer console)">
         <label>Strategies</label><input id="a_str" placeholder="SC1,SC2">
         <label>Daily loss limit ₹</label><input id="a_loss" type="number">
         <label>Max auto trades / day</label><input id="a_max" type="number">
@@ -283,7 +283,7 @@ async function auto(){
   const a=await j('/api/auto');
   $('#auresume').style.display=a.can_resume?'inline-block':'none';
   $('#aumode').textContent=a.mode.toUpperCase()+(a.halted?' · HALTED':''); $('#aumode').className='pill '+(a.mode==='live'?(a.halted?'dn':'up'):'');
-  const ipok=a.mode!=='live'?'':(a.ip_now?(a.ip_now===a.static_ip?' · IP ✔ '+a.ip_now:' · ⚠️ this PC is on '+a.ip_now+', registered '+(a.static_ip||'none')):'');
+  const ips=a.allowed_ips||[]; const ipok=a.mode!=='live'?'':(a.ip_now?(ips.includes(a.ip_now)?' · IP ✔ '+a.ip_now:' · ⚠️ this PC is on '+a.ip_now+', registered '+(ips.join(', ')||'none')):'');
   $('#austat').innerHTML=(a.engine===false?'<span class="mut">Live engine not running (view only).</span> ':'')+
     `Trades <b>${a.strategies.join(', ')}</b> on <b>${a.indices.join(', ')}</b>, 1 lot · today ${a.entries}/${a.max_trades} trades · result <b class="${cls(a.realised)}">₹${fmt(a.realised,0)}</b> (stop at −₹${fmt(a.max_daily_loss,0)})${ipok}`+
     (a.halted?`<br><b class="dn">Stopped for today: ${esc(a.halted)}</b>`:'')+

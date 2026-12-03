@@ -170,5 +170,15 @@ br.fail_next["modify"] = KiteError(400, "InputException", "order is in MODIFY PE
 PX["p"] = 112; run(a, 1); t_fail = p.sl_trigger; run(a, 1)
 check("18 stop move retried next tick", p.state == "OPEN" and t_fail == 80.0 and p.sl_trigger == 104.0, f"{t_fail} -> {p.sl_trigger}")
 
+
+# 19. two registered IPs: either one passes, anything else blocks
+a = AutoTrader({"auto": {"mode": "live", "static_ip": "122.175.38.165, 223.230.2.93"}}, lambda: CLOCK["t"], lambda *x: None, lambda s: 1,
+               lambda s: (1, 1, 1), broker=types.SimpleNamespace(live=True, orders=lambda: {}, positions=lambda: []), db_path=tempfile.mktemp())
+import indexsignals.autotrade as ATM
+ok = []
+for ip in ("223.230.2.93", "122.175.38.165", "49.1.1.1"):
+    a._ip = (ATM.time.time(), ip); ok.append(a._ip_ok())
+check("19 either of two IPs allowed, others blocked", ok == [True, True, False] and a.halted is None, str(ok))
+
 print(f"\n{'ALL PASSED' if not check.failed else str(check.failed) + ' FAILED'}")
 sys.exit(1 if check.failed else 0)

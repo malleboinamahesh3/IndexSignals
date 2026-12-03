@@ -48,7 +48,7 @@ DEFAULTS = {
     "exit_wait_s": 6,
     "sl_limit_buffer_pct": 5.0,       # stop-loss limit price this % below its trigger
     "market_protection": 10,          # % (only for the last-resort MARKET exit)
-    "static_ip": "",                  # the IP registered in the Kite developer console (live mode only)
+    "static_ip": "",                  # IP(s) registered in the Kite developer console, comma separated - up to 2 (live mode only)
     "telegram_live": True,            # live mode: every order step also to Telegram
     "manual_lots": 1,                 # lots per "Take order" click (index alerts)
     "manual_trail": [5, 2],           # your orders: at +5% move the stop to +3%, then every +5% (5 yrs: 76% won, ~22 min hold)
@@ -216,7 +216,7 @@ class AutoTrader:
         self.realised_manual = self._today_sum("pnl_rs", "manual")
         self.entries = self._today_count()
         if self.mode == "live":
-            if not cfg["static_ip"]:
+            if not self.allowed_ips():
                 self.halted = "static IP not set in Settings (auto.static_ip) - live orders are blocked"
             else:
                 self._recover()
@@ -291,7 +291,10 @@ class AutoTrader:
             except Exception:
                 ip = None
             self._ip = (time.time(), ip)
-        return ip is not None and ip == self.cfg["static_ip"].strip()
+        return ip is not None and ip in self.allowed_ips()
+
+    def allowed_ips(self):
+        return [x.strip() for x in str(self.cfg.get("static_ip") or "").replace(";", ",").replace("\n", ",").split(",") if x.strip()][:2]
 
     def halt(self, reason, p=None):
         if self.halted is None:
@@ -724,7 +727,7 @@ class AutoTrader:
     def status(self):
         return {"mode": self.mode, "halted": self.halted, "strategies": self.cfg["strategies"], "indices": self.cfg["indices"],
                 "max_daily_loss": self.cfg["max_daily_loss"], "max_trades": self.cfg["max_trades"], "entries": self.entries,
-                "realised": round(self.realised, 2), "realised_manual": round(self.realised_manual, 2), "static_ip": self.cfg["static_ip"],
+                "realised": round(self.realised, 2), "realised_manual": round(self.realised_manual, 2), "static_ip": self.cfg["static_ip"], "allowed_ips": self.allowed_ips(),
                 "manual_lots": self.cfg.get("manual_lots", 1), "can_take": self.can_take(), "can_resume": self.halted == "STOP button pressed", "warn_move": self.cfg.get("manual_warn_move_pct", 10),
                 "ip_now": self._ip[1], "open": [{"id": p.id, "source": p.source, "symbol": p.tsym, "state": p.state, "fill": p.fill, "stop": p.sl_trigger,
                                                   "level": p.level, "best": p.best} for p in self.active()]}
