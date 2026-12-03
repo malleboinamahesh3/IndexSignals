@@ -141,7 +141,7 @@ class Ledger:
         con.execute("INSERT OR REPLACE INTO budget VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (t.id, b.label, t.signal_time.strftime("%Y-%m-%d"), t.strategy.id, t.index, b.leg.symbol, b.leg.lot, b.leg.entry,
                      b.leg.exit if done else None, b.pnl(b.leg.exit) if done else None,
-                     (b.leg.exit - b.leg.entry) * b.leg.lot - 60 if done else None, t.signal_time.strftime("%H:%M:%S"),
+                     (b.leg.exit - b.leg.entry) * b.leg.lot - 60 * getattr(b, "lots", 1) if done else None, t.signal_time.strftime("%H:%M:%S"),
                      b.exit_time.strftime("%H:%M:%S") if done and b.exit_time else None, b.exit_reason or None))
         con.commit(); con.close()
 
@@ -176,6 +176,11 @@ class Engine:
         self.budget_bands = [(float(a), float(b)) for a, b in bud.get("bands", [[100, 150], [50, 100]])]   # one budget line per price band
         self.budget_exit = tuple(float(x) for x in bud.get("exit", [30, 10, 6]))   # stop %, trail step %, trail gap %
         self.budget_on = bool(bud.get("enabled", True))
+        sw = self.settings.get("sweet", {})            # 🎯 line: Finest-style premium band, own index, same-day expiry allowed
+        self.sweet_on = bool(sw.get("enabled", True))
+        self.sweet_band = tuple(float(x) for x in sw.get("band", [200, 320]))
+        self.sweet_lots = {k: int(v) for k, v in sw.get("lots", {"NIFTY": 2, "SENSEX": 5}).items()}
+        self.sweet_same_day = bool(sw.get("same_day_expiry", True))
         self.memory = {s: {} for s in config.INDICES}
         self.frames = {}
         self.trades = []           # all trades today (open and closed)
@@ -478,6 +483,11 @@ class Engine:
         t.id = self.ledger.new(t)
         self.trades.append(t)
         for l in legs.values(): self.option_ltp[l.symbol] = l.last
+        if tier == "live" and self.sweet_on:
+            try:
+                self._pick_sweet(t, s)
+            except Exception as ex:
+                print(f"[sweet] {ex}")
         if tier == "live" and self.budget_on:
             try:
                 self._pick_budget(t, s)
@@ -490,11 +500,49 @@ class Engine:
             self._notify(t, self._entry_text(t, spread), live=(tier == "live"), kind="entry")
             self._auto("on_signal", t, now)
 
+    # ------------------------------------------------------------------ 🎯 line: premium ₹200–320 like the Finest platform
+    def _pick_sweet(self, t, s):
+        """The alert's own index; nearest expiry INCLUDING today on expiry day (same-day options move fastest); the strike nearest
+        to ATM whose ask is inside the band (in-the-money on expiry day, out-of-the-money for SENSEX on other days); lots sized for ₹30–50k (SENSEX 5, NIFTY 2). Tracked with the
+        alert's own stop/trail so it compares directly with ATM/ITM."""
+        ix = t.index
+        spot = self.market.ltp.get(ix, (None,))[0]
+        if spot is None: return
+        exp = self.options.expiry_for(ix, not self.sweet_same_day)
+        step = config.INDICES[ix]["step"]; atm = round(spot / step) * step
+        typ = "CE" if t.direction > 0 else "PE"
+        cands = []
+        for j in range(-10, 12):                      # 10 out-of-the-money .. 11 in-the-money (SENSEX ATM is ~₹600 off expiry day)
+            k = atm - j * step if t.direction > 0 else atm + j * step
+            c = self.options.contract(ix, exp, k, typ)
+            if c: cands.append((k, quote_name(c)))
+        if not cands: return
+        q = self.kite.quote([n for _, n in cands])
+        time.sleep(self.quote_pause)
+        lo, hi = self.sweet_band; mid = (lo + hi) / 2; ok = []
+        for k, n in cands:
+            d = q.get(n, {}); depth = d.get("depth", {})
+            bid = float((depth.get("buy") or [{}])[0].get("price") or 0); ask = float((depth.get("sell") or [{}])[0].get("price") or 0)
+            ltp = float(d.get("last_price") or 0); oi = float(d.get("oi") or 0)
+            px = ask if ask > 0 else ltp
+            spread = (ask - bid) / ((ask + bid) / 2) * 100 if bid > 0 and ask > 0 else 99.0
+            if lo <= px <= hi and spread <= self.max_spread and oi > 0: ok.append((abs(k - spot), abs(px - mid), k, n, px, ltp))
+        if not ok: return
+        _, _, k, n, px, ltp = min(ok)                 # nearest to ATM inside the band
+        lots = self.sweet_lots.get(ix, 1); lot = self.options.lot.get(ix, 1)
+        leg = Leg(f"🎯 ₹{lo:.0f}–{hi:.0f}", n, float(k), px, lot * lots, last=ltp or px)
+        b = BudgetLeg(leg.label, leg, t.stop, t.step, t.gap, level=-t.stop)
+        b.lots = lots; b.same_day = (exp == self.options.today)
+        t.budget.append(b)
+        self.option_ltp[n] = leg.last
+        self.ledger.budget(t, b)
+
     # ------------------------------------------------------------------ budget options (low-price NIFTY strikes)
     def _pick_budget(self, t, s):
         """For each price band (₹100–150, ₹50–100): the NIFTY strike nearest to ATM whose ask is inside the band, with a spread within the limit and open interest. SENSEX alerts also use NIFTY (the two move together)."""
         ix = "NIFTY"
-        held = next((o for o in self.trades if o is not t and o.direction == t.direction and any(b.status == "open" for b in o.budget)), None)
+        held = next((o for o in self.trades if o is not t and o.direction == t.direction
+                     and any(b.status == "open" and not b.label.startswith("🎯") for b in o.budget)), None)
         if held is not None:          # NIFTY and SENSEX alerts together: one budget trade, not two of the same option
             t.extra = {**(t.extra or {}), "budget_note": f"💰 Budget: already running from {held.index} {held.strategy.id} at {held.signal_time:%H:%M} (no new budget trade)"}
             return
@@ -533,14 +581,19 @@ class Engine:
             self.ledger.budget(t, b)
 
     def _budget_text(self, t):
-        if not t.budget:
-            note = (t.extra or {}).get("budget_note")
-            return [note] if note else []
         out = []
-        for b in t.budget:
+        for b in [x for x in t.budget if x.label.startswith("🎯")]:
+            l = b.leg
+            out.append(f"🎯 {b.label[2:]}{' (same-day expiry)' if getattr(b, 'same_day', False) else ''}: <b>{l.symbol.split(':')[1]}</b> @ ₹{l.entry:.2f} · "
+                       f"{getattr(b, 'lots', 1)} lots = {l.lot} qty ≈ ₹{l.entry * l.lot:,.0f} → stop ₹{l.entry * (1 - b.stop / 100):.2f} (−{b.stop:.0f}%), same trail as above")
+        bud = [x for x in t.budget if not x.label.startswith("🎯")]
+        if not bud:
+            note = (t.extra or {}).get("budget_note")
+            return out + ([note] if note else [])
+        for b in bud:
             l = b.leg
             out.append(f"💰 Budget {b.label}: <b>{l.symbol.split(':')[1]}</b> @ ₹{l.entry:.2f} (₹{l.entry * l.lot:,.0f}/lot) → stop ₹{l.entry * (1 - b.stop / 100):.2f} (−{b.stop:.0f}%)")
-        b = t.budget[0]
+        b = bud[0]
         note = " · NIFTY option, moves with SENSEX" if t.index != "NIFTY" else ""
         out.append(f"Budget trail: at +{b.step:.0f}% move stop to +{b.step - b.gap:.0f}%, then every +{b.step:.0f}%{note}")
         return out
@@ -554,7 +607,7 @@ class Engine:
                 new = (np.floor(b.best / b.step) * b.step - b.gap) if b.best >= b.step else -b.stop
                 if new > b.level:
                     b.level = new
-                    self._notify(t, f"🔼 <b>MOVE STOP</b> — Budget {b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id})\n"
+                    self._notify(t, f"🔼 <b>MOVE STOP</b> — {'' if b.label.startswith('🎯') else 'Budget '}{b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id})\n"
                                     f"Profit reached +{b.best:.0f}%. New stop ₹{b.leg.entry * (1 + b.level / 100):.2f} "
                                     f"(entry {'+' if b.level >= 0 else ''}{b.level:.0f}%, now ₹{b.leg.last:.2f})", live=True, kind="move")
                 if pct <= b.level:
@@ -565,9 +618,10 @@ class Engine:
         b.status, b.exit_reason, b.exit_time = "closed", reason, now
         b.leg.exit = b.leg.last
         self.ledger.budget(t, b)
-        p = b.pnl(b.leg.exit); rs = (b.leg.exit - b.leg.entry) * b.leg.lot - 60
-        self._notify(t, f"{'✅' if p > 0 else '⛔'} <b>EXIT</b> — Budget {b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id}): {reason}\n"
-                        f"₹{b.leg.entry:.2f} → ₹{b.leg.exit:.2f} ({p:+.1f}%, ₹{rs:+,.0f}/lot)", live=True, kind="exit")
+        lots = getattr(b, "lots", 1)
+        p = b.pnl(b.leg.exit); rs = (b.leg.exit - b.leg.entry) * b.leg.lot - 60 * lots
+        self._notify(t, f"{'✅' if p > 0 else '⛔'} <b>EXIT</b> — {'' if b.label.startswith('🎯') else 'Budget '}{b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id}): {reason}\n"
+                        f"₹{b.leg.entry:.2f} → ₹{b.leg.exit:.2f} ({p:+.1f}%, ₹{rs:+,.0f}{f' for {lots} lots' if lots > 1 else '/lot'})", live=True, kind="exit")
 
     # ------------------------------------------------------------------ paper test: Fib target + tighter trail (dashboard only)
     FIB_EXT, FIB_KEEP = 1.272, 0.85
@@ -738,6 +792,11 @@ class Engine:
                 if bs:
                     bw = sum(1 for b in bs if b.pnl(b.leg.exit) > 0); brs = sum((b.leg.exit - b.leg.entry) * b.leg.lot - 60 for b in bs)
                     txt += f"\nBudget {lab}: {len(bs)} trades, {bw} won, ₹{brs:+,.0f} per lot."
+            sw = [b for t in live for b in t.budget if b.label.startswith("🎯") and b.status != "open"]
+            if sw:
+                sww = sum(1 for b in sw if b.pnl(b.leg.exit) > 0)
+                swr = sum((b.leg.exit - b.leg.entry) * b.leg.lot - 60 * getattr(b, "lots", 1) for b in sw)
+                txt += f"\n🎯 ₹{self.sweet_band[0]:.0f}–{self.sweet_band[1]:.0f} line: {len(sw)} trades, {sww} won, ₹{swr:+,.0f} (at its lot size)."
         else:
             txt = f"📊 Day summary {self.today:%d-%b}: no real alerts today."
         if self.stocks is not None and self.stocks.ready:

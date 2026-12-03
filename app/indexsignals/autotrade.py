@@ -593,6 +593,16 @@ class AutoTrader:
         self.kill_requested = True
         if not self.active(): self.halt("STOP button pressed")
 
+    def resume(self):
+        """Undo the STOP button for today (a stop for the loss limit or a Kite rejection stays)."""
+        with self.lock:
+            if self.halted is None: return True, "Auto-trading is already running."
+            if self.halted != "STOP button pressed":
+                return False, f"Can't resume: stopped for a safety reason ({self.halted}). It starts fresh tomorrow."
+            self.halted = None; self.kill_requested = False
+        self.notify_fn("▶️ Auto-trading resumed (STOP undone) - order buttons and scalp auto-trades are on again.", self.mode == "live")
+        return True, "Resumed: order buttons and scalp auto-trades are on again."
+
     def finish(self, max_s=90):
         """End of day: keep working until nothing is open (called by the engine after 15:15 exits)."""
         t0 = time.time()
@@ -651,10 +661,12 @@ class AutoTrader:
                 b = next((x for x in t.budget if x.label == leg_key[2:] and x.status == "open"), None)
                 if b is None: return False, "This budget line is no longer open."
                 leg, (stop, step, gap) = b.leg, (b.stop, b.step, b.gap)
+                base_lots = getattr(b, "lots", 1)
             else:
                 leg = t.legs.get(leg_key)
                 if leg is None: return False, "Unknown option line."
                 stop, step, gap = t.stop, t.step, t.gap
+                base_lots = 1
             ltp, bid, ask = self.quote(leg.symbol)
             ref = ask or ltp
             if not ref: return False, "No live price for this option right now."
@@ -670,7 +682,7 @@ class AutoTrader:
                 p.state = "MISSED"; self._save(p, status="rejected", reason="buy order not accepted")
                 return False, "Kite did not accept the buy order (see messages)."
             p.buy_id, p.buy_tries, p.t_state = oid, 1, time.time()
-            self.say(p, f"BUY {qty} ({lots} lot) @ limit ₹{price:.2f} (ask ₹{ask:.2f}) · MIS · your order on {t.index} {t.strategy.id} {leg_key}. "
+            self.say(p, f"BUY {qty} ({lots * base_lots} lot{'s' if lots * base_lots > 1 else ''}) @ limit ₹{price:.2f} (ask ₹{ask:.2f}) · MIS · your order on {t.index} {t.strategy.id} {leg_key}. "
                         f"Stop −{stop:.0f}%, trail at +{step:.0f}% → +{step - gap:.0f}%, closes with the alert's own exits",
                      important=True)
             return True, f"Buy order sent: {qty} × {leg.symbol.split(':')[1]} @ ₹{price:.2f}" + (" (SHADOW - simulated)" if self.mode != "live" else "")
@@ -710,6 +722,6 @@ class AutoTrader:
         return {"mode": self.mode, "halted": self.halted, "strategies": self.cfg["strategies"], "indices": self.cfg["indices"],
                 "max_daily_loss": self.cfg["max_daily_loss"], "max_trades": self.cfg["max_trades"], "entries": self.entries,
                 "realised": round(self.realised, 2), "realised_manual": round(self.realised_manual, 2), "static_ip": self.cfg["static_ip"],
-                "manual_lots": self.cfg.get("manual_lots", 1), "can_take": self.can_take(), "warn_move": self.cfg.get("manual_warn_move_pct", 10),
+                "manual_lots": self.cfg.get("manual_lots", 1), "can_take": self.can_take(), "can_resume": self.halted == "STOP button pressed", "warn_move": self.cfg.get("manual_warn_move_pct", 10),
                 "ip_now": self._ip[1], "open": [{"id": p.id, "source": p.source, "symbol": p.tsym, "state": p.state, "fill": p.fill, "stop": p.sl_trigger,
                                                   "level": p.level, "best": p.best} for p in self.active()]}

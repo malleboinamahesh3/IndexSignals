@@ -158,3 +158,19 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - Tests: research\dev-tests\test_manual_orders.py (23 checks) + test_autotrade.py (20) pass; tests\replay_clicks.py replays a
   day clicking every line through the dashboard API.
 - NEXT: Telegram buttons (Take order / Close order from the phone), after the dashboard version is used for a few days.
+
+## 03-Dec: Finest platform trades analysed + SC4 + 🎯 line (research\finest\ = daily log of Finest trades)
+- Finest 03-Dec: 8 SENSEX trades, qty 100 (5 lots), 6 won, +Rs14,629. ALL same-day expiry (03-DEC) options, premium Rs200-320
+  (ATM to ~2 ITM). Entries AGAINST the latest short move (calls after EMA down-crosses / RSI ~30, puts after up-crosses) =
+  mean-reversion fade. Winners exited in 1-5 min (+25..47 pts, ~5 pts below peak = user's rupee trail 1000/500 at qty 100),
+  losers held 10-17 min, worst -10%. Two pairs exited the same second -> signal-based exits too.
+- 5-yr model test (research\scripts\finest_fade.py): fade or follow of 2/3/5-min EMA crosses, 2-min RSI 60/40, VWAP stretch,
+  all days or expiry days, Finest exits or ours: ALL about -1%/trade (SENSEX ~46-50% won, NIFTY ~60% won). No edge in model.
+- SC4 (paper scalp): Finest-style fade of the 3-min EMA 9/15 cross, same-day expiry on expiry days, stop -10%, trail 4/2.
+  On 03-Dec live data it fires SENSEX PUT 11:12 (Finest: 11:10/11:14).
+- 🎯 Rs200-320 line on every REAL index alert: own index, nearest expiry INCLUDING same day, strike nearest ATM inside the
+  band (spread <= limit, OI > 0), SENSEX 5 lots (100 qty) / NIFTY 2 lots (130 qty) for Rs30-50k capital, tracked with the
+  alert's own stop/trail (comparable with ATM/ITM), own Take order button (qty = those lots). Settings "sweet".
+- Also 03-Dec: Resume button (undoes only the STOP button), open tabs reload themselves after app restart/update,
+  all Kite requests over IPv4 (whitelist the IPv4 static IP 223.230.2.93 once Airtel confirms it is static).
+- User to send the Finest order list daily in December -> research\finest\DATE.csv.

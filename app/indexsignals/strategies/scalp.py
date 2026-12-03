@@ -6,6 +6,8 @@ SC2   Trend-day breakout: on such a day, a 1-minute close beyond the last 15 min
 SC3   Platform benchmark (Finest 'EMA crossover with RSI'): 1-minute EMA 9/21 cross, RSI below 70 for calls /
       above 30 for puts, +5% target, -20% stop, one trade at a time.     5 yrs (model): ~68% won but -Rs 290-330/trade
 SC3M  Same cross with RSI used as momentum: calls only when RSI > 70, puts when RSI < 30.
+SC4   Finest-style fade (03-Dec platform trades): buy against a fresh 3-min EMA 9/15 cross, same-day expiry on expiry days,
+      stop -10%, tight trail 4/2.                                        5 yrs (model): ~49-61% won, about -1%/trade
 """
 import numpy as np
 import pandas as pd
@@ -100,3 +102,29 @@ class SC3M(SC3):
     id = "SC3M"; name = "Scalp test: EMA 9/21 cross + RSI momentum (>70 CE, <30 PE)"
     source = "Variant of SC3 with RSI used as momentum"
     momentum = True
+
+
+class SC4(_Scalp):
+    """Finest-style fade, from their 03-Dec trades: buy AGAINST a fresh 3-minute EMA 9/15 cross (calls after a down-cross,
+    puts after an up-cross), same-day expiry options on expiry days (ATM/ITM, usually Rs200-320 there), stop -10%,
+    tight trail (at +4% stop +2%, every +4% - about the platform's +10 pts start / 5 pts gap on a ~Rs260 option).
+    5 yrs (model): no edge - about 49% won and -1% per trade on SENSEX, 61% / -0.8% on NIFTY. Kept on paper because the
+    model is weakest for same-day options; live prices decide."""
+    id = "SC4"; name = "Scalp test: Finest-style fade (against the 3-min EMA 9/15 cross)"
+    source = "Pattern of the Finest platform trades on 03-Dec-2026; 5 yrs (model): ~49-61% won, about -1%/trade"
+    exits = {"NIFTY": (10, 4, 2), "SENSEX": (10, 4, 2)}
+    next_week_on_expiry = False
+    first_min = 15
+
+    def minute_entries(self, f, d, k):
+        x = self._data(f, d, k)
+        if x is None or (k + 1) % 3 != 0 or k < 50: return []
+        o, h, l, c = x
+        c3 = c[2::3]                                           # 3-minute closes (candle closes at this minute)
+        if len(c3) < 17: return []
+        s = np.sign(_ema(c3, 9) - _ema(c3, 15))
+        if s[-1] > 0 and s[-2] <= 0:
+            return [Signal(-1, "fade: 3-min EMA 9 crossed ABOVE 15 - buying a PUT against it (Finest-style)")]
+        if s[-1] < 0 and s[-2] >= 0:
+            return [Signal(1, "fade: 3-min EMA 9 crossed BELOW 15 - buying a CALL against it (Finest-style)")]
+        return []

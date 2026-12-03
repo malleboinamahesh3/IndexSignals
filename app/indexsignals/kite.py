@@ -7,7 +7,14 @@ import threading
 import time
 from datetime import datetime
 
+import socket
+
 import requests
+import urllib3.util.connection as _u3
+
+# Kite checks the static IP of every order. This PC also has an IPv6 address (it changes); if a request went out over IPv6
+# it would not match the whitelisted IPv4 and the order would be rejected - so all requests from this app use IPv4.
+_u3.allowed_gai_family = lambda: socket.AF_INET
 
 BASE = "https://api.kite.trade"
 

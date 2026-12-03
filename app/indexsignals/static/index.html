@@ -37,6 +37,7 @@ button.b{cursor:pointer}button.b.pri{background:var(--acc);color:#fff;border-col
 button.tk{margin-top:4px;background:#1a73e8;color:#fff;border:0;border-radius:5px;padding:4px 9px;font-size:12px;font-weight:600;cursor:pointer}
 button.cl{background:#c0392b;color:#fff;border:0;border-radius:5px;padding:3px 8px;font-size:12px;font-weight:600;cursor:pointer}
 button.tk:disabled,button.cl:disabled{opacity:.5}
+button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8px;font-size:12px;font-weight:600;cursor:pointer}
 #toast{position:fixed;bottom:18px;right:18px;padding:10px 14px;border-radius:8px;color:#fff;font-size:14px;display:none;z-index:9;max-width:420px}
 #toast.ok{background:#1e8e3e}#toast.bad{background:#c0392b}
 </style>
@@ -54,7 +55,7 @@ button.tk:disabled,button.cl:disabled{opacity:.5}
   <h2>🤖 Automatic orders <span class="pill" id="aumode">–</span></h2>
   <div class="card">
     <div id="austat" class="small"></div>
-    <div style="margin:8px 0"><button id="aukill" style="background:#c0392b;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">■ STOP AUTO-TRADING (close position, no more today)</button> <span id="aumsg" class="small"></span></div>
+    <div style="margin:8px 0"><button id="aukill" style="background:#c0392b;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">■ STOP AUTO-TRADING (close position, no more today)</button> <button id="auresume" style="display:none;background:#1e8e3e;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">▶ RESUME AUTO-TRADING</button> <span id="aumsg" class="small"></span></div>
     <details><summary class="small">Auto-trading settings</summary>
       <div class="small" style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;max-width:560px;margin-top:8px">
         <label>Mode</label><select id="a_mode"><option value="off">off</option><option value="shadow">shadow (simulated, no real orders)</option><option value="live">live (real orders, 1 lot)</option></select>
@@ -164,7 +165,7 @@ async function today(){
     <div class="big">${fmt(v.price)}</div><div class="${cls(v.change)}">${v.change>0?'+':''}${fmt(v.change)} (${v.change_pct>0?'+':''}${fmt(v.change_pct)}%)</div>
     <div class="mut small">O ${fmt(v.open)} · H ${fmt(v.high)} · L ${fmt(v.low)}${v.avg_range?` · day move ${fmt(v.day_move)}× avg range (${fmt(v.avg_range,0)}) · trend day needs 0.75×`:''}</div></div>`).join('');
   $('#so').innerHTML=s.engine?`· stop-outs today: ${s.stopouts}`+(s.telegram?' · Telegram connected':' · Telegram not connected')+
-    (s.orders&&s.orders.mode!=='off'?` · my orders: <b>${s.orders.mode}</b>${s.orders.halted?' <b class="dn">(stopped: '+esc(s.orders.halted)+')</b>':''} · today <b class="${cls(s.orders.realised_manual)}">₹${fmt(s.orders.realised_manual,0)}</b>`+
+    (s.orders&&s.orders.mode!=='off'?` · my orders: <b>${s.orders.mode}</b>${s.orders.halted?' <b class="dn">(stopped: '+esc(s.orders.halted)+')</b>'+(s.orders.can_resume?' <button class="rs">▶ Resume</button>':''):''} · today <b class="${cls(s.orders.realised_manual)}">₹${fmt(s.orders.realised_manual,0)}</b>`+
       (s.orders.open.some(p=>p.source==='manual')?' <button class="cl" data-all="1">Close all my orders</button>':''):''):'';
   const O=s.orders, ACT=['ENTRY','CANCEL_ENTRY','OPEN','EXITING'];
   const line=(l,t)=>{ const p=l.pos; let a='';
@@ -189,6 +190,7 @@ async function today(){
     if(!confirm(q)) return; b.disabled=true; b.textContent='sending…';
     const r=await j('/api/order/take',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({trade_id:+d.t,leg:d.k})});
     toast(r.msg,r.ok); today();});
+  document.querySelectorAll('button.rs').forEach(b=>b.onclick=resumeAuto);
   document.querySelectorAll('button.cl').forEach(b=>b.onclick=async()=>{const all=!!b.dataset.all;
     if(!confirm(all?'Close ALL your open orders now (sell at the bid)?':'Close this order now (cancel its stop, sell at the bid)?')) return; b.disabled=true;
     const r=await j('/api/order/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(all?{all:1}:{id:+b.dataset.id})});
@@ -279,6 +281,7 @@ async function scalp(){
 }
 async function auto(){
   const a=await j('/api/auto');
+  $('#auresume').style.display=a.can_resume?'inline-block':'none';
   $('#aumode').textContent=a.mode.toUpperCase()+(a.halted?' · HALTED':''); $('#aumode').className='pill '+(a.mode==='live'?(a.halted?'dn':'up'):'');
   const ipok=a.mode!=='live'?'':(a.ip_now?(a.ip_now===a.static_ip?' · IP ✔ '+a.ip_now:' · ⚠️ this PC is on '+a.ip_now+', registered '+(a.static_ip||'none')):'');
   $('#austat').innerHTML=(a.engine===false?'<span class="mut">Live engine not running (view only).</span> ':'')+
@@ -291,6 +294,8 @@ async function auto(){
     :'<tr><td class="mut">No automatic trades today.</td></tr>';
   $('#auord').innerHTML=a.orders.map(o=>`<tr><td>${o.ts.slice(11)}</td><td>${o.mode}</td><td>${esc(o.action)}</td><td class="small">${esc(o.order_id||'')}</td><td class="small mut">${esc(o.detail||'')}</td></tr>`).join('')||'<tr><td class="mut">No orders today.</td></tr>';
 }
+async function resumeAuto(){const r=await j('/api/auto/resume',{method:'POST'});toast(r.msg,r.ok);if($('#aumsg'))$('#aumsg').textContent=r.msg;load();}
+$('#auresume').onclick=resumeAuto;
 $('#aukill').onclick=async()=>{if(!confirm('Stop automatic trading for today and close the open auto position?'))return;const r=await j('/api/auto/stop',{method:'POST'});$('#aumsg').textContent=r.msg;auto();};
 $('#a_save').onclick=async()=>{if($('#a_mode').value==='live'&&!$('#a_ip').value.trim()){alert('Enter the static IP registered in the Kite developer console first.');return;}
   if($('#a_mode').value==='live'&&!confirm('LIVE mode places REAL orders (1 lot) from the next start. Continue?'))return;
@@ -309,6 +314,8 @@ async function stocks(){
   $('#sfeed').innerHTML=s.messages.map(m=>`<div><span class="mut">${m.time}</span> ${m.live?'':'<span class="pill">paper</span> '}${esc(m.text)}</div>`).join('')||'<div class="mut">No stock messages yet.</div>';
 }
 function load(){if(mode==='stocks') return stocks(); if(mode==='scalp') return scalp(); ({today,strategies,backtest,chart,settings})[tab]();}
+let VER=null; setInterval(async()=>{try{const v=(await j('/api/version')).v; if(VER&&v!==VER){location.reload();return;} VER=v;}catch(e){}},20000);
+j('/api/version').then(r=>VER=r.v).catch(()=>{});
 load(); setInterval(()=>{if(mode==='stocks')return stocks(); if(mode==='scalp')return scalp(); if(tab==='today')today(); if(tab==='chart')chart();},4000);
 </script>
 </body>

@@ -100,6 +100,11 @@ On the Today tab, every real index alert lists each option on its own line: ATM,
   - by hand with **Close order**, or **Close all my orders**.
 - **Same mode as scalps:** in `shadow` the buttons simulate; in `live` they place real orders (static IP needed).
 - **A rejected order** (e.g. not enough funds) only shows a message. Nothing else stops.
+- **🎯 ₹200–320 line** (like the Finest platform): the alert's own index, nearest expiry *including the same day* on expiry days,
+  the strike nearest ATM priced ₹200–320. Sized for ₹30–50k: SENSEX 5 lots, NIFTY 2 lots. It's tracked with the alert's own
+  stop and trail. Settings key `sweet`.
+- **STOP AUTO-TRADING** can be undone with **▶ Resume** the same day. A stop for the loss limit or a Kite rejection can't be
+  undone that way.
 
 ## Other files
 

@@ -43,6 +43,9 @@ def save_settings(patch):
     return s
 
 
+STARTED = int(__import__('time').time())
+
+
 def create_app(engine=None, strategies=None):
     app = Flask(__name__, static_folder=os.path.join(HERE, "static"))
     app.config["JSON_SORT_KEYS"] = False
@@ -116,7 +119,8 @@ def create_app(engine=None, strategies=None):
                        "side": "CALL" if t.direction > 0 else "PUT", "label": t.label, "reason": t.reason, "time": f"{t.signal_time:%H:%M}",
                        "spot": _num(t.spot, 1), "level": _num(t.level, 1), "best": _num(t.best if t.best > -1e8 else 0, 1),
                        "legs": [leg(l, t) for l in t.legs.values()] + [
-                           {"key": f"B:{b.label}", "label": f"💰 {b.label}" + (" (open)" if b.status == "open" and t.status != "open" else ""),
+                           {"key": f"B:{b.label}", "label": (b.label if b.label.startswith("🎯") else f"💰 {b.label}") + (f" ({getattr(b, 'lots', 1)} lots)" if getattr(b, 'lots', 1) > 1 else "")
+                            + (" (open)" if b.status == "open" and t.status != "open" else ""),
                             "symbol": b.leg.symbol.split(":")[1], "entry": _num(b.leg.entry), "now": _num(b.leg.last), "exit": _num(b.leg.exit),
                             "pnl": _num(b.pnl(b.leg.exit if b.status != "open" else None), 1), "lot": b.leg.lot, "budget_open": b.status == "open",
                             "pos": lines.get(f"{t.id}|B:{b.label}")} for b in getattr(t, "budget", [])],
@@ -226,6 +230,19 @@ def create_app(engine=None, strategies=None):
             n = a.manual_close_all(); return jsonify({"ok": True, "msg": f"Closing {n} order(s)."})
         ok, msg = a.manual_close(int(b.get("id", -1)))
         return jsonify({"ok": ok, "msg": msg})
+
+    @app.route("/api/auto/resume", methods=["POST"])
+    def auto_resume():
+        a = getattr(engine, "auto", None) if engine is not None else None
+        if a is None: return jsonify({"ok": False, "msg": "The live engine is not running."})
+        ok, msg = a.resume()
+        return jsonify({"ok": ok, "msg": msg})
+
+    @app.route("/api/version")
+    def version():
+        """Changes when the app restarts or its page is updated - open tabs reload themselves."""
+        page = os.path.join(os.path.dirname(__file__), "static", "index.html")
+        return jsonify({"v": f"{STARTED}-{int(os.path.getmtime(page))}"})
 
     @app.route("/api/auto/stop", methods=["POST"])
     def auto_stop():

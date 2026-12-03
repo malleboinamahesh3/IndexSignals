@@ -134,5 +134,14 @@ check("M14 restart resumes the position", p is not None and p.state == "OPEN" an
 a._ip = (AT.time.time(), "1.2.3.4"); P[ITM] = 235.0; a.tick(CLOCK["t"])
 check("M14 resumed position trails", p.sl_trigger > 168, f"stop {p.sl_trigger}")
 
+
+# M15 Resume after STOP button; no resume after a safety stop
+a, br = make(); a.kill(); ok, msg = a.manual_take(alert(30), "ATM", CLOCK["t"])
+check("M15 STOP blocks", not ok)
+ok, msg = a.resume(); ok2, _ = a.manual_take(alert(30), "ATM", CLOCK["t"])
+check("M15 Resume re-enables", ok and ok2 and a.halted is None, msg)
+a.halted = "daily loss limit ₹2,000 reached"; ok, msg = a.resume()
+check("M15 safety stop cannot be resumed", not ok and a.halted.startswith("daily"), msg)
+
 print(f"\n{'ALL PASSED' if not check.failed else str(check.failed) + ' FAILED'}")
 sys.exit(1 if check.failed else 0)
