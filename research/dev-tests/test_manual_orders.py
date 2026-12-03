@@ -54,7 +54,8 @@ check("M2 double click refused", not ok and "already" in msg, msg)
 
 # M3 trail follows each line's own fill; Close order on one line
 P[ATM] = 211.0; run(a, 1)
-check("M3 ATM stop trailed to +4%", abs(ps["ATM"].sl_trigger - round(ps["ATM"].fill * 1.04 / 0.05) * 0.05) < 0.06, f"{ps['ATM'].sl_trigger}")
+check("M3 quick trail: +10% best -> stop +8%", abs(ps["ATM"].sl_trigger - round(ps["ATM"].fill * 1.08 / 0.05) * 0.05) < 0.06, f"{ps['ATM'].sl_trigger}")
+check("M3 your order keeps the alert's stop -20% / budget -30%, trail 5/2", ps["ITM"].stop == 20 and ps["B:₹100–150"].stop == 30 and ps["ATM"].step == 5 and ps["ATM"].gap == 2)
 ok, msg = a.manual_close(ps["ATM"].id); run(a, 4)
 check("M3 Close order closes only that line", ps["ATM"].state == "CLOSED" and ps["ATM"].exit_reason == "closed by you"
       and ps["ITM"].state == "OPEN", f"{ps['ATM'].exit_price}")

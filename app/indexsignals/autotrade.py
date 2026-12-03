@@ -51,6 +51,7 @@ DEFAULTS = {
     "static_ip": "",                  # the IP registered in the Kite developer console (live mode only)
     "telegram_live": True,            # live mode: every order step also to Telegram
     "manual_lots": 1,                 # lots per "Take order" click (index alerts)
+    "manual_trail": [5, 2],           # your orders: at +5% move the stop to +3%, then every +5% (5 yrs: 76% won, ~22 min hold)
     "manual_warn_move_pct": 10,       # dashboard asks again when the option moved this much since the alert
 }
 ACTIVE = ("ENTRY", "CANCEL_ENTRY", "OPEN", "EXITING")
@@ -667,6 +668,8 @@ class AutoTrader:
                 if leg is None: return False, "Unknown option line."
                 stop, step, gap = t.stop, t.step, t.gap
                 base_lots = 1
+            tr = self.cfg.get("manual_trail") or [step, gap]     # quick trail for your orders; the stop stays the alert's
+            step, gap = float(tr[0]), float(tr[1])
             ltp, bid, ask = self.quote(leg.symbol)
             ref = ask or ltp
             if not ref: return False, "No live price for this option right now."

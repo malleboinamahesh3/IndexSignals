@@ -174,3 +174,9 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - Also 03-Dec: Resume button (undoes only the STOP button), open tabs reload themselves after app restart/update,
   all Kite requests over IPv4 (whitelist the IPv4 static IP 223.230.2.93 once Airtel confirms it is static).
 - User to send the Finest order list daily in December -> research\finest\DATE.csv.
+
+## 03-Dec evening: stop/trail test (research\scripts\stop_test.py, 5 yrs, real-alert strategies, ~5,700 trades)
+- now (stop -20%, trail 8/5 etc.): 69% won, Rs321/trade, 39 min hold.  stop -10%: 56% won, Rs193 (-40% profit) -> REJECTED.
+  stop -15%: 65%, Rs277.  stop -10% + quick trail 5/2: 63%, Rs156.  stop -20% + quick trail 5/2: 76% won, Rs282, 22 min.
+- User decision: quick trail 5/2 ONLY for "Take order" positions (setting auto.manual_trail = [5, 2]); the stop stays the
+  alert's (-20% / budget -30%). Alerts, scalps and scalp auto-trades keep their tested rules.
