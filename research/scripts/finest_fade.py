@@ -57,8 +57,24 @@ SIGNALS = {   # name -> fn(c) returning +1 (market went UP) / -1 events; 'fade' 
     "2m EMA5/20 cross": lambda c: cross_events(c, 2, 5, 20),
     "2m RSI 60/40": lambda c: rsi_events(c, 2),
 }
+def trend_pullback_events(c, h, l, tf=5, a=9, b=21, lo=35, hi=60):
+    """Finest hypothesis 2: trend from the tf-minute EMA a/b (state, last CLOSED candle), entry on a 1-minute pullback:
+    up-trend and 1-min RSI turns up from below `lo` -> event -1 (fade buys a CALL); down-trend and RSI turns down from
+    above `hi` -> +1 (fade buys a PUT). So run it in 'fade' mode."""
+    r = rsi(c); ev = np.zeros(len(c), int); state = np.zeros(len(c))
+    k = np.arange(tf - 1, len(c), tf); s = np.sign(ema(c[k], a) - ema(c[k], b))
+    for i, kk in enumerate(k): state[kk + 1:] = s[i]
+    for t in range(2, len(c)):
+        if state[t] > 0 and r[t-1] < lo and r[t] > r[t-1]: ev[t] = -1
+        if state[t] < 0 and r[t-1] > hi and r[t] < r[t-1]: ev[t] = 1
+    return ev
+
+
 SIGNALS_HLC = {"stretch RSI30/70+2ATR from VWAP": lambda c, h, l: stretch_events(c, h, l),
-               "stretch RSI35/65+1ATR from VWAP": lambda c, h, l: stretch_events(c, h, l, 35, 65, 1.0)}
+               "stretch RSI35/65+1ATR from VWAP": lambda c, h, l: stretch_events(c, h, l, 35, 65, 1.0),
+               "5m trend + 1m pullback RSI35/60": lambda c, h, l: trend_pullback_events(c, h, l),
+               "5m trend + 1m pullback RSI30/65": lambda c, h, l: trend_pullback_events(c, h, l, 5, 9, 21, 30, 65),
+               "15m trend + 1m pullback RSI35/60": lambda c, h, l: trend_pullback_events(c, h, l, 15)}
 
 
 def pick_strike(sym, day, k, spot, vx, call):
