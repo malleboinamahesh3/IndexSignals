@@ -180,3 +180,6 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   stop -15%: 65%, Rs277.  stop -10% + quick trail 5/2: 63%, Rs156.  stop -20% + quick trail 5/2: 76% won, Rs282, 22 min.
 - User decision: quick trail 5/2 ONLY for "Take order" positions (setting auto.manual_trail = [5, 2]); the stop stays the
   alert's (-20% / budget -30%). Alerts, scalps and scalp auto-trades keep their tested rules.
+- 03-Dec night: live orders accept 2 registered IPs (Kite whitelist: 122.175.38.165 = static per Airtel, 223.230.2.93 = current;
+  remove 223 once Airtel confirms). Settings Save applies immediately (mode off/shadow/live without restart; mode can't change
+  while a position is open). Resume undoes STOP.

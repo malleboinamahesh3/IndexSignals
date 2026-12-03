@@ -65,7 +65,7 @@ button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8
         <label>Max auto trades / day</label><input id="a_max" type="number">
         <label>Max premium per lot ₹</label><input id="a_prem" type="number">
         <label>Lots per "Take order" click</label><input id="a_lots" type="number" min="1" max="10">
-        <span></span><button id="a_save">Save (applies at next start)</button>
+        <span></span><button id="a_save">Save (applies immediately)</button>
       </div></details>
   </div>
   <div class="card scroll"><table id="aupos"></table></div>
@@ -298,9 +298,9 @@ async function resumeAuto(){const r=await j('/api/auto/resume',{method:'POST'});
 $('#auresume').onclick=resumeAuto;
 $('#aukill').onclick=async()=>{if(!confirm('Stop automatic trading for today and close the open auto position?'))return;const r=await j('/api/auto/stop',{method:'POST'});$('#aumsg').textContent=r.msg;auto();};
 $('#a_save').onclick=async()=>{if($('#a_mode').value==='live'&&!$('#a_ip').value.trim()){alert('Enter the static IP registered in the Kite developer console first.');return;}
-  if($('#a_mode').value==='live'&&!confirm('LIVE mode places REAL orders (1 lot) from the next start. Continue?'))return;
+  if($('#a_mode').value==='live'&&!confirm('LIVE mode places REAL orders (1 lot) from now on. Continue?'))return;
   const r=await j('/api/auto/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('#a_mode').value,static_ip:$('#a_ip').value,strategies:$('#a_str').value,max_daily_loss:$('#a_loss').value,max_trades:$('#a_max').value,max_premium_per_lot:$('#a_prem').value,manual_lots:$('#a_lots').value})});
-  $('#aumsg').textContent=r.msg;};
+  $('#aumsg').textContent=r.msg; toast(r.msg,r.ok); $('#a_mode').dataset.f=''; auto();};
 async function stocks(){
   const s=await j('/api/stocks'); $('#clock').textContent=s.now+' IST'+(s.engine?'':' · stock section not running');
   $('#sbr').textContent=s.breadth==null?'–':fmt(s.breadth,0)+'%'; $('#sbrg').style.left=(s.breadth??50)+'%'; $('#sbud').textContent=s.budget?'₹'+fmt(s.budget,0):'₹20,000';

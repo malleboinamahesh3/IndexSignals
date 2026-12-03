@@ -260,8 +260,15 @@ def create_app(engine=None, strategies=None):
             if k in b: out[k] = float(b[k]) if k != "max_trades" else int(b[k])
         if "manual_lots" in b: out["manual_lots"] = max(1, min(int(b["manual_lots"]), 10))
         if "strategies" in b: out["strategies"] = [x.strip().upper() for x in str(b["strategies"]).split(",") if x.strip()]
+        a = getattr(engine, "auto", None) if engine is not None else None
+        if a is not None:
+            ok, msg = a.apply(out)
+            if not ok and "mode" in out and a.mode != out["mode"]:
+                out.pop("mode")                              # keep the running mode in the saved settings too
+            save_settings({"auto": out})
+            return jsonify({"ok": ok, "msg": msg})
         save_settings({"auto": out})
-        return jsonify({"ok": True, "msg": "Saved. Takes effect at the next start of IndexSignals (tomorrow's auto start, or restart now)."})
+        return jsonify({"ok": True, "msg": "Saved. The live engine isn't running - it will use these settings at its next start."})
 
     @app.route("/api/stocks")
     def stocks_api():

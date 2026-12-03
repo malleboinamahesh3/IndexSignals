@@ -203,6 +203,7 @@ class AutoTrader:
         self.positions = []
         self._ip = (0.0, None)
         self.lock = threading.RLock()
+        self.kite = kite
         if broker is not None:
             self.broker = broker
         elif self.mode == "live" and kite is not None:
@@ -596,6 +597,40 @@ class AutoTrader:
         """Dashboard STOP button (any thread): handled on the next tick."""
         self.kill_requested = True
         if not self.active(): self.halt("STOP button pressed")
+
+    def apply(self, new):
+        """Dashboard Save: settings take effect at once (no restart). A mode change waits until no position is open."""
+        with self.lock:
+            mode = new.get("mode", self.mode)
+            if mode != self.mode and self.active():
+                return False, "Close the open position(s) first - the mode can't change while a trade is running."
+            old_mode = self.mode
+            self.cfg.update({k: v for k, v in new.items() if k != "mode"}); self.cfg["lots"] = 1
+            if mode != old_mode:
+                if mode == "live":
+                    if self.kite is None: return False, "Live needs the running engine with a Kite login."
+                    self.broker = KiteBroker(self.kite)
+                elif not isinstance(self.broker, SimBroker):
+                    self.broker = SimBroker(self.price)
+                self.mode = mode
+                self.realised = self._today_sum("pnl_rs"); self.realised_manual = self._today_sum("pnl_rs", "manual")
+                self.entries = self._today_count()
+                if self.halted and self.halted.startswith("static IP not set"): self.halted = None
+            if self.mode == "live":
+                if not self.allowed_ips():
+                    self.halted = "static IP not set in Settings (auto.static_ip) - live orders are blocked"
+                    return False, "Saved, but LIVE is blocked: enter the registered static IP(s) first."
+                if self.halted and self.halted.startswith("static IP not set"): self.halted = None
+                self._ip = (0.0, None)
+                ipok = self._ip_ok()
+                if mode != old_mode: self._recover()
+                msg = (f"LIVE now: real orders, 1 lot. This PC's IP {self._ip[1]} is registered ✔" if ipok else
+                       f"LIVE now, but this PC is on IP {self._ip[1]} which is not registered - orders will be blocked until it is.")
+            else:
+                msg = f"Saved - mode {self.mode.upper()} is active now."
+        if mode != old_mode:
+            self.notify_fn(f"🤖 Auto-trading mode changed: {old_mode.upper()} → {self.mode.upper()}", True)
+        return True, msg
 
     def resume(self):
         """Undo the STOP button for today (a stop for the loss limit or a Kite rejection stays)."""

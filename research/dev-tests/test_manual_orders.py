@@ -144,5 +144,25 @@ check("M15 Resume re-enables", ok and ok2 and a.halted is None, msg)
 a.halted = "daily loss limit ₹2,000 reached"; ok, msg = a.resume()
 check("M15 safety stop cannot be resumed", not ok and a.halted.startswith("daily"), msg)
 
+
+# M16 settings apply at once: shadow -> live -> shadow without restart; mode can't change with a position open
+class FK:                      # minimal Kite for KiteBroker
+    def orders(self): return []
+    def positions(self): return {"net": []}
+a, br = make(); a.kite = FK()
+a.manual_take(alert(40), "ATM", CLOCK["t"]); run(a, 1)
+ok, msg = a.apply({"mode": "live", "static_ip": "122.175.38.165, 223.230.2.93"})
+check("M16 no mode change while a position is open", not ok and a.mode == "shadow", msg)
+a.manual_close_all(); run(a, 4)
+AT.requests.get = lambda *x, **k: types.SimpleNamespace(text="223.230.2.93")
+ok, msg = a.apply({"mode": "live", "static_ip": "122.175.38.165, 223.230.2.93"})
+check("M16 shadow -> live at once, IP checked", ok and a.mode == "live" and isinstance(a.broker, AT.KiteBroker) and "registered" in msg, msg)
+ok, msg = a.apply({"mode": "shadow"})
+check("M16 live -> shadow at once", ok and a.mode == "shadow" and isinstance(a.broker, SimBroker), msg)
+ok, msg = a.apply({"mode": "live", "static_ip": ""})
+check("M16 live without IP blocked", not ok and a.halted and "static IP" in a.halted, msg)
+ok, msg = a.apply({"mode": "off"}); okt, _ = a.manual_take(alert(41), "ATM", CLOCK["t"])
+check("M16 off at once: buttons refuse", ok and a.mode == "off" and not okt, msg)
+
 print(f"\n{'ALL PASSED' if not check.failed else str(check.failed) + ' FAILED'}")
 sys.exit(1 if check.failed else 0)
