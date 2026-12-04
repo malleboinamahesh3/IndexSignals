@@ -1,0 +1,84 @@
+NIFTY 5EMA (PoS: PUT 5m / CALL 15m)    tgt5    3.96/day hold  22m win  67.3% (old 66.1/new 69.0) Rs/lot  -316 (old  -323/new  -305) avg -2.97% yrs+ 0/6
+NIFTY 5EMA (PoS: PUT 5m / CALL 15m)    ladder  3.83/day hold  28m win  60.2% (old 58.9/new 62.1) Rs/lot  -220 (old  -241/new  -190) avg -1.86% yrs+ 0/6
+NIFTY 5EMA both sides 5m               tgt5    5.24/day hold  21m win  67.5% (old 66.5/new 68.9) Rs/lot  -326 (old  -329/new  -321) avg -3.05% yrs+ 0/6
+NIFTY 5EMA both sides 5m               ladder  4.96/day hold  26m win  60.2% (old 59.4/new 61.4) Rs/lot  -238 (old  -238/new  -238) avg -2.07% yrs+ 0/6
+NIFTY Holy Grail 5m ADX>30             tgt5    0.04/day hold  21m win  57.8% (old 56.0/new 60.0) Rs/lot  -462 (old  -481/new  -438) avg -5.52% yrs+ 1/6
+NIFTY Holy Grail 5m ADX>30             ladder  0.04/day hold  26m win  53.3% (old 56.0/new 50.0) Rs/lot  -346 (old  -375/new  -309) avg -4.15% yrs+ 2/6
+NIFTY Holy Grail 3m ADX>25             tgt5    0.14/day hold  21m win  68.6% (old 73.8/new 63.6) Rs/lot  -190 (old   -66/new  -309) avg -1.98% yrs+ 1/6
+NIFTY Holy Grail 3m ADX>25             ladder  0.14/day hold  27m win  66.1% (old 69.9/new 62.4) Rs/lot   -65 (old    70/new  -196) avg -0.63% yrs+ 2/6
+NIFTY RSI(2) 5m with EMA50 trend       tgt5    1.80/day hold  19m win  70.7% (old 71.1/new 70.1) Rs/lot  -261 (old  -240/new  -291) avg -2.07% yrs+ 0/6
+NIFTY RSI(2) 5m with EMA50 trend       ladder  1.79/day hold  28m win  64.4% (old 64.0/new 65.0) Rs/lot  -175 (old  -164/new  -191) avg -1.07% yrs+ 0/6
+NIFTY RSI(2) 3m 5/95 with trend        tgt5    1.28/day hold  21m win  70.5% (old 68.3/new 73.3) Rs/lot  -247 (old  -292/new  -189) avg -2.00% yrs+ 0/6
+NIFTY RSI(2) 3m 5/95 with trend        ladder  1.28/day hold  30m win  65.5% (old 63.8/new 67.7) Rs/lot  -140 (old  -195/new   -69) avg -0.93% yrs+ 1/6
+NIFTY VWAP bounce 1m (30 min one side) tgt5    0.81/day hold  24m win  69.5% (old 70.4/new 68.2) Rs/lot  -258 (old  -211/new  -322) avg -2.15% yrs+ 0/6
+NIFTY VWAP bounce 1m (30 min one side) ladder  0.81/day hold  31m win  64.1% (old 64.2/new 64.0) Rs/lot  -192 (old  -160/new  -235) avg -1.41% yrs+ 0/6
+NIFTY ORB 15-min, 5m close             tgt5    0.98/day hold  17m win  70.3% (old 70.4/new 70.0) Rs/lot  -295 (old  -279/new  -320) avg -2.71% yrs+ 0/6
+NIFTY ORB 15-min, 5m close             ladder  0.98/day hold  24m win  64.2% (old 64.2/new 64.0) Rs/lot  -230 (old  -206/new  -267) avg -2.01% yrs+ 1/6
+NIFTY Bollinger squeeze breakout 5m    tgt5    0.66/day hold  26m win  67.4% (old 68.0/new 66.5) Rs/lot  -234 (old  -237/new  -229) avg -2.18% yrs+ 0/6
+NIFTY Bollinger squeeze breakout 5m    ladder  0.65/day hold  34m win  60.9% (old 61.2/new 60.5) Rs/lot  -197 (old  -184/new  -218) avg -1.75% yrs+ 0/6
+NIFTY Supertrend 3m + VWAP side        tgt5    1.52/day hold  20m win  69.2% (old 70.2/new 67.9) Rs/lot  -252 (old  -214/new  -306) avg -2.32% yrs+ 1/6
+NIFTY Supertrend 3m + VWAP side        ladder  1.52/day hold  27m win  62.0% (old 62.4/new 61.5) Rs/lot  -140 (old  -126/new  -161) avg -1.05% yrs+ 0/6
+NIFTY Inside bar breakout 5m with tren tgt5    2.58/day hold  23m win  70.2% (old 70.8/new 69.3) Rs/lot  -235 (old  -221/new  -256) avg -2.09% yrs+ 0/6
+NIFTY Inside bar breakout 5m with tren ladder  2.54/day hold  29m win  63.5% (old 63.8/new 63.0) Rs/lot  -141 (old  -130/new  -157) avg -1.02% yrs+ 1/6
+NIFTY SC3 baseline                     tgt5    4.36/day hold  21m win  67.9% (old 67.2/new 68.9) Rs/lot  -308 (old  -314/new  -300) avg -2.88% yrs+ 0/6
+NIFTY SC3 baseline                     ladder  4.35/day hold  27m win  61.6% (old 61.0/new 62.5) Rs/lot  -207 (old  -217/new  -193) avg -1.66% yrs+ 0/6
+NIFTY SC3 + VWAP side                  tgt5    3.42/day hold  22m win  69.0% (old 69.1/new 68.7) Rs/lot  -270 (old  -253/new  -296) avg -2.57% yrs+ 0/6
+NIFTY SC3 + VWAP side                  ladder  3.42/day hold  28m win  63.0% (old 62.7/new 63.4) Rs/lot  -170 (old  -162/new  -181) avg -1.37% yrs+ 0/6
+NIFTY SC3 + 15m EMA20 slope            tgt5    3.04/day hold  23m win  69.3% (old 69.7/new 68.8) Rs/lot  -269 (old  -255/new  -289) avg -2.45% yrs+ 0/6
+NIFTY SC3 + 15m EMA20 slope            ladder  3.04/day hold  30m win  63.1% (old 63.1/new 63.0) Rs/lot  -171 (old  -172/new  -170) avg -1.31% yrs+ 0/6
+NIFTY SC3 + VWAP + 15m slope           tgt5    2.68/day hold  23m win  69.1% (old 69.3/new 68.8) Rs/lot  -265 (old  -254/new  -280) avg -2.40% yrs+ 0/6
+NIFTY SC3 + VWAP + 15m slope           ladder  2.67/day hold  31m win  62.9% (old 62.7/new 63.1) Rs/lot  -166 (old  -168/new  -164) avg -1.24% yrs+ 0/6
+SENSEX 5EMA (PoS: PUT 5m / CALL 15m)    tgt5   4.14/day hold  20m win  67.3% (old 66.4/new 68.6) Rs/lot  -318 (old  -328/new  -304) avg -3.07% yrs+ 0/6
+SENSEX 5EMA (PoS: PUT 5m / CALL 15m)    ladder 4.01/day hold  26m win  59.9% (old 59.1/new 61.1) Rs/lot  -229 (old  -235/new  -220) avg -1.92% yrs+ 0/6
+SENSEX 5EMA both sides 5m               tgt5   5.54/day hold  19m win  67.9% (old 66.9/new 69.3) Rs/lot  -313 (old  -318/new  -306) avg -3.01% yrs+ 0/6
+SENSEX 5EMA both sides 5m               ladder 5.21/day hold  25m win  60.6% (old 59.7/new 62.0) Rs/lot  -214 (old  -226/new  -197) avg -1.78% yrs+ 0/6
+SENSEX Holy Grail 5m ADX>30             tgt5   0.03/day hold  18m win  76.7% (old 81.0/new 72.7) Rs/lot   -62 (old    48/new  -168) avg -0.21% yrs+ 3/6
+SENSEX Holy Grail 5m ADX>30             ladder 0.03/day hold  32m win  69.8% (old 71.4/new 68.2) Rs/lot   192 (old   102/new   278) avg +1.90% yrs+ 4/6
+SENSEX Holy Grail 3m ADX>25             tgt5   0.14/day hold  16m win  71.0% (old 66.3/new 76.2) Rs/lot  -162 (old  -231/new   -87) avg -1.19% yrs+ 0/6
+SENSEX Holy Grail 3m ADX>25             ladder 0.14/day hold  23m win  61.9% (old 58.7/new 65.5) Rs/lot    -3 (old    -1/new    -5) avg +0.75% yrs+ 4/6
+SENSEX RSI(2) 5m with EMA50 trend       tgt5   1.83/day hold  18m win  73.4% (old 72.4/new 74.8) Rs/lot  -197 (old  -219/new  -167) avg -1.54% yrs+ 0/6
+SENSEX RSI(2) 5m with EMA50 trend       ladder 1.82/day hold  26m win  66.2% (old 65.3/new 67.3) Rs/lot   -95 (old  -145/new   -31) avg -0.34% yrs+ 1/6
+SENSEX RSI(2) 3m 5/95 with trend        tgt5   1.29/day hold  18m win  73.5% (old 72.9/new 74.1) Rs/lot  -199 (old  -216/new  -176) avg -1.47% yrs+ 0/6
+SENSEX RSI(2) 3m 5/95 with trend        ladder 1.29/day hold  27m win  67.5% (old 67.3/new 67.9) Rs/lot   -92 (old  -137/new   -33) avg -0.31% yrs+ 1/6
+SENSEX VWAP bounce 1m (30 min one side) tgt5   0.68/day hold  21m win  69.8% (old 69.1/new 70.6) Rs/lot  -244 (old  -253/new  -231) avg -2.16% yrs+ 0/6
+SENSEX VWAP bounce 1m (30 min one side) ladder 0.68/day hold  30m win  62.3% (old 62.7/new 61.7) Rs/lot  -165 (old  -187/new  -133) avg -1.08% yrs+ 0/6
+SENSEX ORB 15-min, 5m close             tgt5   0.97/day hold  16m win  71.1% (old 71.6/new 70.4) Rs/lot  -285 (old  -255/new  -329) avg -2.58% yrs+ 0/6
+SENSEX ORB 15-min, 5m close             ladder 0.97/day hold  22m win  62.8% (old 62.8/new 62.7) Rs/lot  -199 (old  -178/new  -231) avg -1.52% yrs+ 0/6
+SENSEX Bollinger squeeze breakout 5m    tgt5   0.65/day hold  27m win  67.0% (old 68.2/new 65.3) Rs/lot  -261 (old  -239/new  -295) avg -2.35% yrs+ 0/6
+SENSEX Bollinger squeeze breakout 5m    ladder 0.64/day hold  33m win  60.8% (old 62.8/new 57.7) Rs/lot  -208 (old  -187/new  -240) avg -1.65% yrs+ 0/6
+SENSEX Supertrend 3m + VWAP side        tgt5   1.56/day hold  21m win  67.9% (old 67.9/new 68.0) Rs/lot  -319 (old  -314/new  -325) avg -2.77% yrs+ 0/6
+SENSEX Supertrend 3m + VWAP side        ladder 1.56/day hold  27m win  61.3% (old 61.0/new 61.7) Rs/lot  -199 (old  -212/new  -182) avg -1.37% yrs+ 0/6
+SENSEX Inside bar breakout 5m with tren tgt5   2.63/day hold  21m win  69.8% (old 70.2/new 69.2) Rs/lot  -256 (old  -239/new  -281) avg -2.33% yrs+ 0/6
+SENSEX Inside bar breakout 5m with tren ladder 2.57/day hold  27m win  63.4% (old 63.4/new 63.4) Rs/lot  -143 (old  -125/new  -170) avg -0.96% yrs+ 0/6
+SENSEX SC3 baseline                     tgt5   4.52/day hold  20m win  68.6% (old 68.7/new 68.5) Rs/lot  -288 (old  -277/new  -303) avg -2.80% yrs+ 0/6
+SENSEX SC3 baseline                     ladder 4.51/day hold  25m win  61.1% (old 60.9/new 61.3) Rs/lot  -192 (old  -182/new  -207) avg -1.62% yrs+ 0/6
+SENSEX SC3 + VWAP side                  tgt5   3.51/day hold  20m win  70.4% (old 70.4/new 70.5) Rs/lot  -248 (old  -244/new  -253) avg -2.23% yrs+ 0/6
+SENSEX SC3 + VWAP side                  ladder 3.50/day hold  26m win  63.5% (old 63.0/new 64.2) Rs/lot  -139 (old  -141/new  -135) avg -0.92% yrs+ 0/6
+SENSEX SC3 + 15m EMA20 slope            tgt5   3.15/day hold  21m win  69.6% (old 69.6/new 69.6) Rs/lot  -264 (old  -265/new  -262) avg -2.46% yrs+ 0/6
+SENSEX SC3 + 15m EMA20 slope            ladder 3.14/day hold  27m win  62.7% (old 62.2/new 63.3) Rs/lot  -172 (old  -183/new  -158) avg -1.36% yrs+ 0/6
+SENSEX SC3 + VWAP + 15m slope           tgt5   2.77/day hold  21m win  69.7% (old 69.4/new 70.1) Rs/lot  -258 (old  -269/new  -242) avg -2.37% yrs+ 0/6
+SENSEX SC3 + VWAP + 15m slope           ladder 2.76/day hold  28m win  62.9% (old 62.2/new 64.0) Rs/lot  -158 (old  -178/new  -130) avg -1.17% yrs+ 0/6
+NIFTY R2: RSI(2) 5m trend + VWAP side  tgt5    1.06/day hold  18m win  71.8% (old 73.0/new 70.2) Rs/lot  -194 (old  -155/new  -245) avg -1.47% yrs+ 0/6
+NIFTY R2: RSI(2) 5m trend + VWAP side  ladder  1.05/day hold  28m win  65.4% (old 66.0/new 64.7) Rs/lot   -99 (old   -56/new  -155) avg -0.34% yrs+ 0/6
+NIFTY R2: RSI(2) 3m 5/95 + VWAP side   tgt5    0.85/day hold  22m win  71.1% (old 69.4/new 73.1) Rs/lot  -216 (old  -244/new  -183) avg -1.64% yrs+ 0/6
+NIFTY R2: RSI(2) 3m 5/95 + VWAP side   ladder  0.85/day hold  31m win  66.3% (old 64.6/new 68.2) Rs/lot   -92 (old  -131/new   -45) avg -0.41% yrs+ 0/6
+NIFTY R2: RSI(2) 5m trend + 1m turn    tgt5    1.26/day hold  23m win  69.2% (old 70.3/new 67.7) Rs/lot  -284 (old  -263/new  -311) avg -2.28% yrs+ 0/6
+NIFTY R2: RSI(2) 5m trend + 1m turn    ladder  1.26/day hold  31m win  63.4% (old 63.7/new 63.0) Rs/lot  -197 (old  -203/new  -189) avg -1.27% yrs+ 0/6
+NIFTY R2: RSI(2) 5m 5/95 trend         tgt5    0.79/day hold  22m win  68.6% (old 68.4/new 68.9) Rs/lot  -298 (old  -288/new  -313) avg -2.56% yrs+ 0/6
+NIFTY R2: RSI(2) 5m 5/95 trend         ladder  0.79/day hold  31m win  62.7% (old 61.6/new 64.2) Rs/lot  -230 (old  -239/new  -218) avg -1.77% yrs+ 0/6
+NIFTY R2: Inside bar 5m + VWAP side    tgt5    2.45/day hold  23m win  70.5% (old 71.1/new 69.7) Rs/lot  -225 (old  -212/new  -244) avg -2.02% yrs+ 0/6
+NIFTY R2: Inside bar 5m + VWAP side    ladder  2.40/day hold  30m win  64.0% (old 64.3/new 63.5) Rs/lot  -129 (old  -119/new  -143) avg -0.95% yrs+ 1/6
+NIFTY R2: SC3 + VWAP + 1m turn         tgt5    2.45/day hold  23m win  69.6% (old 69.5/new 69.7) Rs/lot  -243 (old  -232/new  -258) avg -2.29% yrs+ 0/6
+NIFTY R2: SC3 + VWAP + 1m turn         ladder  2.44/day hold  30m win  63.3% (old 63.3/new 63.4) Rs/lot  -153 (old  -147/new  -160) avg -1.23% yrs+ 0/6
+SENSEX R2: RSI(2) 5m trend + VWAP side  tgt5   1.05/day hold  18m win  73.7% (old 73.9/new 73.4) Rs/lot  -169 (old  -163/new  -177) avg -1.20% yrs+ 0/6
+SENSEX R2: RSI(2) 5m trend + VWAP side  ladder 1.04/day hold  26m win  65.8% (old 66.9/new 64.3) Rs/lot   -72 (old   -87/new   -53) avg -0.00% yrs+ 1/6
+SENSEX R2: RSI(2) 3m 5/95 + VWAP side   tgt5   0.85/day hold  19m win  74.5% (old 75.5/new 73.3) Rs/lot  -152 (old  -147/new  -158) avg -0.96% yrs+ 0/6
+SENSEX R2: RSI(2) 3m 5/95 + VWAP side   ladder 0.85/day hold  29m win  68.7% (old 69.7/new 67.5) Rs/lot   -32 (old   -46/new   -15) avg +0.33% yrs+ 2/6
+SENSEX R2: RSI(2) 5m trend + 1m turn    tgt5   1.24/day hold  20m win  73.1% (old 72.3/new 74.2) Rs/lot  -189 (old  -211/new  -161) avg -1.49% yrs+ 0/6
+SENSEX R2: RSI(2) 5m trend + 1m turn    ladder 1.24/day hold  28m win  66.8% (old 66.2/new 67.6) Rs/lot   -97 (old  -145/new   -35) avg -0.42% yrs+ 1/6
+SENSEX R2: RSI(2) 5m 5/95 trend         tgt5   0.82/day hold  19m win  72.1% (old 71.3/new 73.3) Rs/lot  -222 (old  -247/new  -188) avg -1.85% yrs+ 0/6
+SENSEX R2: RSI(2) 5m 5/95 trend         ladder 0.82/day hold  28m win  65.3% (old 65.1/new 65.5) Rs/lot  -128 (old  -188/new   -47) avg -0.73% yrs+ 0/6
+SENSEX R2: Inside bar 5m + VWAP side    tgt5   2.50/day hold  21m win  70.3% (old 70.6/new 69.9) Rs/lot  -244 (old  -230/new  -264) avg -2.19% yrs+ 0/6
+SENSEX R2: Inside bar 5m + VWAP side    ladder 2.44/day hold  27m win  63.7% (old 63.6/new 63.9) Rs/lot  -127 (old  -115/new  -144) avg -0.78% yrs+ 0/6
+SENSEX R2: SC3 + VWAP + 1m turn         tgt5   2.48/day hold  21m win  70.2% (old 69.7/new 71.0) Rs/lot  -252 (old  -265/new  -234) avg -2.23% yrs+ 0/6
+SENSEX R2: SC3 + VWAP + 1m turn         ladder 2.47/day hold  28m win  64.2% (old 63.5/new 65.2) Rs/lot  -160 (old  -180/new  -130) avg -1.09% yrs+ 0/6
