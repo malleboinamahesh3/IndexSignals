@@ -204,8 +204,8 @@ def create_app(engine=None, strategies=None):
             con.close()
         except Exception:
             pos = orders = allp = pd.DataFrame()
-        st["positions"] = pos.where(pd.notna(pos), None).to_dict("records") if len(pos) else []
-        st["orders"] = orders.where(pd.notna(orders), None).to_dict("records") if len(orders) else []
+        st["positions"] = pos.astype(object).where(pd.notna(pos), None).to_dict("records") if len(pos) else []
+        st["orders"] = orders.astype(object).where(pd.notna(orders), None).to_dict("records") if len(orders) else []
         st["totals"] = [{"mode": m, "trades": int(len(x)), "won": int((x.pnl_rs > 0).sum()), "rs": round(float(x.pnl_rs.sum()), 0)}
                         for m, x in allp.groupby("mode")] if len(allp) else []
         return jsonify(st)

@@ -186,3 +186,7 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - 04-Dec fix: a daily-loss stop from SHADOW trades blocked LIVE after switching mode (and a higher limit didn't re-check it) -
   now re-checked on Save. STOP without an open position no longer latches. Laptop IPv4 changed 223.230.2.93 -> 223.230.2.104
   overnight = DYNAMIC: stay in shadow until Airtel's static 122.175.38.165 is active on the line.
+- 04-Dec 11:37 FIRST LIVE ORDER reached Kite (BUY 65 NIFTY 25750PE @136.10 = Rs8,847, SC3) - IP/API path works. Rejected:
+  "margin required 23,049, available 15,012" (~14k already used elsewhere in the account). Fixes: free-funds check from Kite
+  before every order (skip with message), funds rejection no longer halts the day (Resume allowed), dashboard auto panel
+  broke on a NaN (missed order without price) -> fixed.

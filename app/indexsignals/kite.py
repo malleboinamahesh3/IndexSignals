@@ -136,3 +136,6 @@ class KiteClient:
 
     def positions(self):
         return self._get("portfolio/positions")
+
+    def margins(self, segment="equity"):
+        return self._get(f"user/margins/{segment}")

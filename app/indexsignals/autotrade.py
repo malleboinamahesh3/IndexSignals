@@ -77,6 +77,11 @@ class KiteBroker:
     def orders(self): return {o["order_id"]: o for o in self.kite.orders()}
     def positions(self): return self.kite.positions().get("net", [])
 
+    def funds(self):
+        """Money free for a new F&O order right now (Kite 'net' equity margin)."""
+        m = self.kite.margins("equity")
+        return float(m.get("net") if m.get("net") is not None else (m.get("available") or {}).get("live_balance") or 0)
+
 
 class SimBroker:
     """Simulated exchange on live (or replayed) last prices. Mimics Kite's order fields and statuses.
@@ -329,6 +334,10 @@ class AutoTrader:
             self.notify_fn(f"🤖 skipped {t.strategy.id}: no price for {leg.symbol}", False); return
         price = rnd(ref * (1 + c["entry_buffer_pct"] / 100), up=True)
         qty = leg.lot * c["lots"]
+        cash = self._funds()
+        if cash is not None and price * qty > cash:
+            self.notify_fn(f"🤖 skipped {t.strategy.id} {leg.symbol.split(':')[1]}: needs ₹{price * qty:,.0f}, only ₹{cash:,.0f} free in Kite", True)
+            return
         if price * qty > c["max_premium_per_lot"]:
             self.notify_fn(f"🤖 skipped {t.strategy.id} {leg.symbol.split(':')[1]}: 1 lot costs ₹{price * qty:,.0f} "
                            f"(limit ₹{c['max_premium_per_lot']:,.0f})", False); return
@@ -367,7 +376,7 @@ class AutoTrader:
                 except KiteError:
                     pass
             self._olog(p, f"place {side} {otype} FAILED", None, str(ex))
-            if p is not None and p.source == "manual" and side == "BUY":
+            if p is not None and side == "BUY" and (p.source == "manual" or "insufficient funds" in str(ex).lower()):
                 self.say(p, f"⚠️ order not accepted by Kite: {ex.message or ex}", important=True)
             else:
                 self.halt(f"order rejected by Kite: {ex.message or ex}", p)
@@ -435,7 +444,10 @@ class AutoTrader:
         if o["status"] in ("REJECTED", "CANCELLED"):
             if o["filled_quantity"]: return self._filled(p, o)
             p.state = "MISSED"; self._save(p, status="missed", reason=o.get("status_message") or o["status"])
-            if o["status"] == "REJECTED" and p.source == "auto": self.halt(f"entry rejected: {o.get('status_message')}", p)
+            funds = "insufficient funds" in str(o.get("status_message") or "").lower()
+            if o["status"] == "REJECTED" and p.source == "auto" and not funds: self.halt(f"entry rejected: {o.get('status_message')}", p)
+            elif funds: self.say(p, f"⚠️ not enough money in Kite for this order - skipped ({o.get('status_message')}). Next signals will be tried.",
+                                 important=True)
             else: self.say(p, f"buy order {o['status'].lower()}{': ' + o['status_message'] if o.get('status_message') else ''} - no position",
                            important=p.source == "manual")
             return
@@ -642,7 +654,7 @@ class AutoTrader:
         """Undo the STOP button for today (a stop for the loss limit or a Kite rejection stays)."""
         with self.lock:
             if self.halted is None: return True, "Auto-trading is already running."
-            if self.halted != "STOP button pressed":
+            if self.halted != "STOP button pressed" and "insufficient funds" not in self.halted.lower():
                 return False, f"Can't resume: stopped for a safety reason ({self.halted}). It starts fresh tomorrow."
             self.halted = None; self.kill_requested = False
         self.notify_fn("▶️ Auto-trading resumed (STOP undone) - order buttons and scalp auto-trades are on again.", self.mode == "live")
@@ -693,6 +705,14 @@ class AutoTrader:
             if p.trade_id == trade_id and p.leg == leg: return p
         return None
 
+    def _funds(self):
+        """Free money in Kite (live only); None when unknown - then Kite itself decides."""
+        if self.mode != "live" or not hasattr(self.broker, "funds"): return None
+        try:
+            return self.broker.funds()
+        except Exception as ex:
+            print(f"[auto] funds check: {ex}"); return None
+
     def manual_take(self, t, leg_key, now):
         """'Take order' on one option line of an alert. Returns (ok, message)."""
         with self.lock:
@@ -720,6 +740,9 @@ class AutoTrader:
             lots = max(1, min(int(self.cfg.get("manual_lots", 1) or 1), 10))
             qty = leg.lot * lots
             price = rnd(ref * (1 + self.cfg["entry_buffer_pct"] / 100), up=True)
+            cash = self._funds()
+            if cash is not None and price * qty > cash:
+                return False, f"Not enough money in Kite: this order needs about ₹{price * qty:,.0f}, ₹{cash:,.0f} is free."
             p = Position(0, t.id, t.strategy.id, t.index, leg.symbol, qty, stop, step, gap, getattr(t.strategy, "premium_target", None),
                          source="manual", leg=leg_key)
             p.id = self._new_row(p)
@@ -769,6 +792,6 @@ class AutoTrader:
         return {"mode": self.mode, "halted": self.halted, "strategies": self.cfg["strategies"], "indices": self.cfg["indices"],
                 "max_daily_loss": self.cfg["max_daily_loss"], "max_trades": self.cfg["max_trades"], "entries": self.entries,
                 "realised": round(self.realised, 2), "realised_manual": round(self.realised_manual, 2), "static_ip": self.cfg["static_ip"], "allowed_ips": self.allowed_ips(),
-                "manual_lots": self.cfg.get("manual_lots", 1), "can_take": self.can_take(), "can_resume": self.halted == "STOP button pressed", "warn_move": self.cfg.get("manual_warn_move_pct", 10),
+                "manual_lots": self.cfg.get("manual_lots", 1), "can_take": self.can_take(), "can_resume": bool(self.halted) and (self.halted == "STOP button pressed" or "insufficient funds" in self.halted.lower()), "warn_move": self.cfg.get("manual_warn_move_pct", 10),
                 "ip_now": self._ip[1], "open": [{"id": p.id, "source": p.source, "symbol": p.tsym, "state": p.state, "fill": p.fill, "stop": p.sl_trigger,
                                                   "level": p.level, "best": p.best} for p in self.active()]}

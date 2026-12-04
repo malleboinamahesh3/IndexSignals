@@ -82,7 +82,7 @@ sells = [o for o in br.book.values() if o["transaction_type"] == "SELL" and o["f
 check("5 race: closed once, only one sell filled", p.state == "CLOSED" and len(sells) == 1, f"{p.exit_reason}")
 
 # 6. entry rejected -> halted, next alert skipped
-PX["p"] = 100; a, br = make(); br.fail_next["place"] = KiteError(400, "InputException", "Insufficient funds")
+PX["p"] = 100; a, br = make(); br.fail_next["place"] = KiteError(400, "InputException", "Order price is out of the allowed range")
 a.on_signal(trade(), CLOCK["t"]); a.on_signal(trade(2), CLOCK["t"])
 check("6 rejection halts the day", a.halted and len(a.positions) == 1 and a.positions[0].state == "ERROR", a.halted)
 

@@ -176,5 +176,35 @@ check("M17 higher limit re-checks the stop", a.halted is None, msg)
 a, br = make(); m = a.kill(); a.resume(); a.manual_take(alert(50), "ATM", CLOCK["t"]); run(a, 2)
 check("M17 STOP without a position does not close the next one", a.positions[-1].state == "OPEN" and "no open position" in m, m)
 
+
+# M18 (04-Dec) money checks: skip when Kite has too little; a funds rejection doesn't stop the day; Resume allowed after it
+class LiveFunds(SimBroker):
+    live = True
+    cash = 5000.0
+    def funds(self): return self.cash
+    def positions(self): return []
+br = LiveFunds(lambda sym: P.get(sym)); P[ATM] = 190.0
+a, _ = make({"mode": "live", "static_ip": "1.2.3.4"}, broker=br); a._ip = (AT.time.time() + 1e6, "1.2.3.4")
+ok, msg = a.manual_take(alert(60), "ATM", CLOCK["t"])
+check("M18 button refuses when Kite money is short", not ok and "Not enough money" in msg, msg)
+sc = types.SimpleNamespace(id=61, strategy=types.SimpleNamespace(id="SC1", premium_target=None), index="NIFTY",
+                           legs={"ATM": types.SimpleNamespace(symbol=ATM, lot=65)}, ref=None, stop=20, step=10, gap=6)
+a.on_signal(sc, CLOCK["t"])
+check("M18 auto skips (no order sent, not halted)", not a.positions and a.halted is None)
+br.cash = 1e9
+br.fail_next["place"] = KiteError(400, "InputException", "Insufficient funds. Margin required: 23049.00. Margin available: 15012.00.")
+a.on_signal(sc, CLOCK["t"])
+check("M18 funds rejection on place: not halted", a.halted is None)
+orig = br.place
+def place_rej(**prm):
+    oid = orig(**prm); br.book[oid].update(status="REJECTED", filled_quantity=0, average_price=0.0, status_message="Insufficient funds. Margin required: 23049.00."); return oid
+br.place = place_rej; sc.id = 62
+a.on_signal(sc, CLOCK["t"]); run(a, 1)
+check("M18 funds rejection in order book: not halted", a.halted is None and a.positions[-1].state == "MISSED",
+      f"halted={a.halted} states={[x.state for x in a.positions]} n={len(a.positions)}")
+a.halted = "entry rejected: Insufficient funds. Margin required: 23049.00."
+ok, msg = a.resume()
+check("M18 Resume allowed after a funds stop (old halts)", ok and a.halted is None, msg)
+
 print(f"\n{'ALL PASSED' if not check.failed else str(check.failed) + ' FAILED'}")
 sys.exit(1 if check.failed else 0)
