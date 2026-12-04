@@ -8,6 +8,9 @@ SC3   Platform benchmark (Finest 'EMA crossover with RSI'): 1-minute EMA 9/21 cr
 SC3M  Same cross with RSI used as momentum: calls only when RSI > 70, puts when RSI < 30.
 SC4   Finest-style fade (03-Dec platform trades): buy against a fresh 3-min EMA 9/15 cross, same-day expiry on expiry days,
       stop -10%, tight trail 4/2.                                        5 yrs (model): ~49-61% won, about -1%/trade
+SC5   Finest 'MACD' (published rules, added to the account 04-Dec): 1-min MACD(12,26,9) crosses its signal line.
+      SC3's exits (+5% target, -20% stop) so only the entry differs.     5 yrs (model): ~60% won, about -1%/trade
+SC6   Finest 'MACD + Supertrend': the same cross, only when Supertrend(10,3) agrees.  5 yrs (model): ~61%, about -1%
 """
 import numpy as np
 import pandas as pd
@@ -128,3 +131,46 @@ class SC4(_Scalp):
         if s[-1] < 0 and s[-2] >= 0:
             return [Signal(1, "fade: 3-min EMA 9 crossed BELOW 15 - buying a CALL against it (Finest-style)")]
         return []
+
+
+def _supertrend(h, l, c, n=10, m=3.0):
+    """Supertrend direction (+1 / -1) per candle, ATR as Wilder's RMA (TradingView default)."""
+    pc = np.r_[c[0], c[:-1]]; tr = np.maximum(h - l, np.maximum(abs(h - pc), abs(l - pc)))
+    atr = pd.Series(tr).ewm(alpha=1 / n, adjust=False).mean().values
+    hl = (h + l) / 2; ub = hl + m * atr; lb = hl - m * atr; fu = ub.copy(); fl = lb.copy(); d = np.ones(len(c))
+    for i in range(1, len(c)):
+        fu[i] = ub[i] if (ub[i] < fu[i - 1] or c[i - 1] > fu[i - 1]) else fu[i - 1]
+        fl[i] = lb[i] if (lb[i] > fl[i - 1] or c[i - 1] < fl[i - 1]) else fl[i - 1]
+        d[i] = 1 if c[i] > fu[i - 1] else (-1 if c[i] < fl[i - 1] else d[i - 1])
+    return d
+
+
+class SC5(_Scalp):
+    """Finest 'MACD' strategy as they publish it: MACD(12,26,9) line crosses the signal line -> CALL (up) / PUT (down),
+    one trade at a time, 09:15-15:00. Timeframe not published; 1-minute like SC3. Exits copied from SC3 (+5% / -20%).
+    5 yrs (model, research/scripts/macd_study.py): 1-min ~60-62% won, about -1% per trade, follow or fade."""
+    id = "SC5"; name = "Scalp test: Finest MACD (1-min MACD 12/26/9 cross)"
+    source = "Finest 'MACD' strategy (published rules, 04-Dec-2026); 5 yrs (model): ~60% won, about -1%/trade"
+    exits = {"NIFTY": (20, 0, 0), "SENSEX": (20, 0, 0)}
+    premium_target = 5.0
+    first_min = 40                                  # MACD needs ~35 candles of today's data
+    use_st = False
+
+    def minute_entries(self, f, d, k):
+        x = self._data(f, d, k)
+        if x is None: return []
+        o, h, l, c = x
+        m = _ema(c, 12) - _ema(c, 26); s = np.sign(m - _ema(m, 9))
+        if s[-1] == 0 or s[-1] == s[-2]: return []
+        if self.use_st:
+            st = _supertrend(h, l, c)[-1]
+            if st != s[-1]: return []
+        tag = " and Supertrend(10,3) agrees" if self.use_st else ""
+        if s[-1] > 0: return [Signal(1, f"1-min MACD crossed ABOVE its signal line{tag}")]
+        return [Signal(-1, f"1-min MACD crossed BELOW its signal line{tag}")]
+
+
+class SC6(SC5):
+    id = "SC6"; name = "Scalp test: Finest MACD + Supertrend (1-min)"
+    source = "Finest 'MACD + Supertrend' strategy (published rules, 04-Dec-2026); 5 yrs (model): ~61% won, about -1%/trade"
+    use_st = True

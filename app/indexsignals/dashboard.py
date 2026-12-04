@@ -167,7 +167,9 @@ def create_app(engine=None, strategies=None):
                 "SC2": "5 yrs (model): NIFTY 62.3% ₹291, SENSEX 62.2% ₹215; strict fills ~57%",
                 "SC3": "5 yrs (model): 67.8% won but −₹308 to −₹327/trade, 0 of 6 years profitable (benchmark)",
                 "SC3M": "momentum variant of SC3 - measuring on real prices",
-                "SC4": "5 yrs (model): Finest-style fade, ~49-61% won, about -1%/trade - measuring on real prices"}
+                "SC4": "5 yrs (model): Finest-style fade, ~49-61% won, about -1%/trade - measuring on real prices",
+                "SC5": "5 yrs (model): Finest MACD, 1-min ~60% won, about -1%/trade - measuring on real prices",
+                "SC6": "5 yrs (model): Finest MACD+Supertrend, 1-min ~61% won, about -1%/trade - measuring on real prices"}
 
     @app.route("/api/scalp")
     def scalp_api():

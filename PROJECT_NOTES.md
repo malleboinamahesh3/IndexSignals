@@ -202,3 +202,15 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   Live 12:37 loss was the ENTRY: paper 185.80, live 188.25 (ask+0.5%, 2 s later) -> +5% target missed by < Rs1, then -20%.
   Fixes: buy limit at the ask (entry_buffer_pct 0), target counted from the signal price (never below fill +2.5%),
   auto-trades on NIFTY + SENSEX (SC3 SENSEX 8/8), SC4 row in the results table.
+- 04-Dec evening: Finest account got 2 new strategies - 'MACD' (MACD 12/26/9 line x signal, no reversal, 09:15-15:00)
+  and 'MACD + Supertrend' (same, Supertrend 10/3 must agree). Also listed: Golden Crossover SMA, EMA crossover with RSI (=SC3).
+  5-yr model (research/scripts/macd_study.py, ATM next-expiry): every variant 1/3/5-min, follow/fade, 3 exit sets loses
+  ~-0.1% to -1.9%/trade; win% 25-30 with opposite-cross exit, 59-63 with our -20%/trail 5/2, 50-53 with -10%.
+  Finest 04-Dec: 6 NIFTY 08DEC PEs (next expiry, ATM-1 ITM, Rs117-145, 4-5 lots), 4 won, -Rs6,529; 10:37 trade -27%
+  (-Rs12,220) -> no tight stop. Entries land within ~0-6 min of 1-min MACD crosses, but on 04-Dec AGAINST the cross
+  (PE after up-crosses, after +30-40 pt spikes), on 03-Dec WITH it -> mixed; probably several strategies/option charts.
+  Our SC4 13:15 25750PE = Finest 13:13 25750PE (same set-up).
+  Added SC5 (1-min MACD) and SC6 (MACD+Supertrend) as PAPER scalps with SC3's exits (+5% / -20%) - signal-only comparison.
+  Scoreboard 30-Nov..04-Dec (real prices, 1 lot ATM): scalps 43 trades 60% won -Rs5.7k (SC3 21: 76% +6.5k; SC4 12: 42% -3.1k);
+  index 98 trades 47% -Rs89k (A1/A3/A5/B1/IX 16 trades all won +16.4k; P3 35 trades 46% -26k; N3/N7 0/8; N2R/N6/P1/A2 <40%).
+  Finest 03+04 Dec: 14 trades, 64% won, +Rs8.1k at 4-5 lots.
