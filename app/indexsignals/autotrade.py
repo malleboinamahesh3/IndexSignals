@@ -52,6 +52,7 @@ DEFAULTS = {
     "telegram_live": True,            # live mode: every order step also to Telegram
     "manual_lots": 1,                 # lots per "Take order" click (index alerts)
     "manual_trail": [5, 2],           # your orders: at +5% move the stop to +3%, then every +5% (5 yrs: 76% won, ~22 min hold)
+    "auto_trail": [5, 2],             # scalp auto-trades: same trail, never tighter (04-Dec: SC4's 4/2 sold at +2% before a +8% run)
     "manual_warn_move_pct": 10,       # dashboard asks again when the option moved this much since the alert
 }
 ACTIVE = ("ENTRY", "CANCEL_ENTRY", "OPEN", "EXITING")
@@ -342,6 +343,9 @@ class AutoTrader:
             self.notify_fn(f"🤖 skipped {t.strategy.id} {leg.symbol.split(':')[1]}: 1 lot costs ₹{price * qty:,.0f} "
                            f"(limit ₹{c['max_premium_per_lot']:,.0f})", False); return
         stop, step, gap = t.stop, t.step, t.gap
+        tr = c.get("auto_trail")
+        if tr and (not step or step < float(tr[0])):           # a strategy trail tighter than this is widened to it
+            step, gap = float(tr[0]), float(tr[1])
         p = Position(0, t.id, t.strategy.id, t.index, leg.symbol, qty, stop, step, gap, getattr(t.strategy, "premium_target", None))
         p.id = self._new_row(p)
         self.positions.append(p); self.entries += 1
@@ -484,10 +488,37 @@ class AutoTrader:
             self.say(p, f"✅ BOUGHT {p.filled} @ ₹{p.fill:.2f}{part}. Stop-loss at the exchange: trigger ₹{p.sl_trigger:.2f} (−{p.stop:.0f}%)",
                      important=True)
 
+    def _kite_qty(self, p, fresh=False):
+        """Live only: open quantity of this option in Kite right now (None if unknown). Lets you close a position from the
+        Kite app: the app sees it and stops managing it instead of sending another sell."""
+        if self.mode != "live" or not getattr(self.broker, "live", False): return None
+        if not fresh and time.time() - getattr(p, "t_pos", 0) < 8: return getattr(p, "kite_qty", None)
+        p.t_pos = time.time()
+        try:
+            for pos in self.broker.positions():
+                if pos.get("tradingsymbol") == p.tsym and pos.get("product") == "MIS":
+                    p.kite_qty = int(pos.get("quantity") or 0); p.kite_pos = pos
+                    return p.kite_qty
+            p.kite_qty = 0; p.kite_pos = {}
+            return 0
+        except Exception as ex:
+            print(f"[auto] positions: {ex}"); return None
+
+    def _closed_outside(self, p, book):
+        """The position is already flat in Kite (you exited it there): cancel our stop if still pending, record, stop managing."""
+        sl = book.get(p.sl_id) if p.sl_id else None
+        if sl is not None and sl["status"] in ("OPEN", "TRIGGER PENDING"): self._cancel(p, p.sl_id)
+        pos = getattr(p, "kite_pos", {}) or {}
+        px = float(pos.get("sell_price") or 0) or float(self.price(p.symbol) or p.fill)
+        self._closed(p, px, "closed by you in Kite")
+
     def _st_open(self, p, book, now):
         sl = book.get(p.sl_id) if p.sl_id else None
         if sl is not None and sl["status"] == "COMPLETE":
             return self._closed(p, float(sl["average_price"]), "stop hit" if p.level < 0 else f"trailing stop (+{p.level:.0f}% locked)")
+        q = self._kite_qty(p, fresh=sl is not None and sl["status"] in ("CANCELLED", "REJECTED"))
+        if q == 0:
+            return self._closed_outside(p, book)
         if sl is not None and sl["status"] in ("CANCELLED", "REJECTED"):
             self.say(p, f"⚠️ stop order {sl['status'].lower()} ({sl.get('status_message') or ''}) - closing the position", important=True)
             p.sl_id = None
@@ -538,6 +569,8 @@ class AutoTrader:
                 self._cancel(p, p.sl_id); p.sl_cancel_sent = True; p.t_state = time.time()
             return              # wait until the stop is really cancelled (also through 'CANCEL PENDING'): never sell twice
         sold = int(sl["filled_quantity"]) if sl is not None else 0
+        if p.exit_id is None and self._kite_qty(p, fresh=True) == 0 and sold == 0:
+            return self._closed_outside(p, book)            # already sold in Kite: never send a second sell
         left = p.filled - sold
         if p.exit_id is None:
             if left <= 0: return self._closed(p, float(sl["average_price"]) if sl else p.fill, p.exit_reason)
@@ -794,4 +827,6 @@ class AutoTrader:
                 "realised": round(self.realised, 2), "realised_manual": round(self.realised_manual, 2), "static_ip": self.cfg["static_ip"], "allowed_ips": self.allowed_ips(),
                 "manual_lots": self.cfg.get("manual_lots", 1), "can_take": self.can_take(), "can_resume": bool(self.halted) and (self.halted == "STOP button pressed" or "insufficient funds" in self.halted.lower()), "warn_move": self.cfg.get("manual_warn_move_pct", 10),
                 "ip_now": self._ip[1], "open": [{"id": p.id, "source": p.source, "symbol": p.tsym, "state": p.state, "fill": p.fill, "stop": p.sl_trigger,
+                                                  "now": self.price(p.symbol), "pnl_pct": round(((self.price(p.symbol) or p.fill) / p.fill - 1) * 100, 1) if p.fill else None,
+                                                  "pnl_rs": round(((self.price(p.symbol) or p.fill) - p.fill) * p.filled, 0) if p.fill else None,
                                                   "level": p.level, "best": p.best} for p in self.active()]}

@@ -206,5 +206,37 @@ a.halted = "entry rejected: Insufficient funds. Margin required: 23049.00."
 ok, msg = a.resume()
 check("M18 Resume allowed after a funds stop (old halts)", ok and a.halted is None, msg)
 
+
+# M19 (04-Dec) you close the position in the Kite app -> the app notices, cancels its stop, never sends another sell
+class LivePos(SimBroker):
+    live = True
+    qty = 65
+    def funds(self): return 1e9
+    def positions(self): return [{"tradingsymbol": ATM.split(":")[1], "product": "MIS", "quantity": self.qty, "sell_price": 205.0 if self.qty == 0 else 0}]
+br = LivePos(lambda sym: P.get(sym)); P[ATM] = 190.0
+a, _ = make({"mode": "live", "static_ip": "1.2.3.4"}, broker=br); a._ip = (AT.time.time() + 1e6, "1.2.3.4")
+ok, msg = a.manual_take(alert(70), "ATM", CLOCK["t"]); run(a, 1); p = a.positions[-1]
+check("M19 open with exchange stop", p.state == "OPEN" and br.book[p.sl_id]["status"] == "TRIGGER PENDING")
+br.qty = 0; p.t_pos = 0; run(a, 2)                     # you exited in Kite (e.g. modified the stop to market / cancelled + sold)
+sells = [o for o in br.book.values() if o["transaction_type"] == "SELL" and o["order_type"] != "SL"]
+check("M19 closed outside: stop cancelled, no extra sell", p.state == "CLOSED" and p.exit_reason == "closed by you in Kite"
+      and br.book[p.sl_id]["status"] == "CANCELLED" and not sells, f"{p.state} {p.exit_reason} price {p.exit_price}")
+# you cancel only the stop in Kite (position still open) -> app protects: places an exit (position still there)
+br2 = LivePos(lambda sym: P.get(sym)); a, _ = make({"mode": "live", "static_ip": "1.2.3.4"}, broker=br2); a._ip = (AT.time.time() + 1e6, "1.2.3.4")
+a.manual_take(alert(71), "ATM", CLOCK["t"]); run(a, 1); p = a.positions[-1]
+br2.book[p.sl_id]["status"] = "CANCELLED"; run(a, 3)
+check("M19 stop cancelled in Kite, position open: app closes it safely", p.state == "CLOSED", p.exit_reason)
+
+
+# M20 auto-trade trail: SC4 (4/2) widened to 5/2; SC1 (10/6) kept
+a, br = make({"strategies": ["SC1", "SC4"]})
+for sid, st, sp, gp in (("SC4", 10, 4, 2), ("SC1", 20, 10, 6)):
+    t = types.SimpleNamespace(id=80 if sid == "SC4" else 81, strategy=types.SimpleNamespace(id=sid, premium_target=None), index="NIFTY",
+                              legs={"ATM": types.SimpleNamespace(symbol=ATM, lot=65)}, ref=None, stop=st, step=sp, gap=gp)
+    a.on_signal(t, CLOCK["t"]); run(a, 1)
+    p = a.positions[-1]
+    check(f"M20 {sid} trail", (p.step, p.gap) == ((5.0, 2.0) if sid == "SC4" else (10, 6)) and p.stop == st, f"{p.step}/{p.gap} stop {p.stop}")
+    a.manual_close(p.id); p.state = "CLOSED"
+
 print(f"\n{'ALL PASSED' if not check.failed else str(check.failed) + ' FAILED'}")
 sys.exit(1 if check.failed else 0)

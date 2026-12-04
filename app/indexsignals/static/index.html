@@ -289,8 +289,12 @@ async function auto(){
     (a.halted?`<br><b class="dn">Stopped for today: ${esc(a.halted)}</b>`:'')+
     (a.totals.length?'<br><span class="mut">All days: '+a.totals.map(t=>`${t.mode} ${t.trades} trades, ${t.won} won, ₹${fmt(t.rs,0)}`).join(' · ')+'</span>':'');
   const sv=a.saved; if(!$('#a_mode').dataset.f){$('#a_mode').value=sv.mode;$('#a_ip').value=sv.static_ip||'';$('#a_str').value=sv.strategies.join(',');$('#a_loss').value=sv.max_daily_loss;$('#a_max').value=sv.max_trades;$('#a_prem').value=sv.max_premium_per_lot;$('#a_lots').value=sv.manual_lots||1;$('#a_mode').dataset.f=1;}
-  $('#aupos').innerHTML=a.positions.length?'<tr><th>In</th><th>Out</th><th>Mode</th><th>Strategy</th><th>Option</th><th class="n">Qty</th><th class="n">Bought</th><th class="n">Sold</th><th class="n">%</th><th class="n">₹</th><th>Status</th></tr>'+
-    a.positions.slice().reverse().map(p=>`<tr><td>${p.entry_time||''}</td><td>${p.exit_time||''}</td><td>${p.mode}</td><td>${p.strategy}</td><td class="small">${esc((p.symbol||'').split(':')[1]||'')}</td><td class="n">${p.qty??''}</td><td class="n">${fmt(p.entry)}</td><td class="n">${fmt(p.exit)}</td><td class="n ${cls(p.pnl_pct)}">${fmt(p.pnl_pct,1)}</td><td class="n ${cls(p.pnl_rs)}">${fmt(p.pnl_rs,0)}</td><td class="small">${p.status}${p.reason?' · '+esc(p.reason):''}</td></tr>`).join('')
+  const live={}; (a.open||[]).forEach(o=>live[o.id]=o);
+  $('#aupos').innerHTML=a.positions.length?'<tr><th>In</th><th>Out</th><th>Mode</th><th>Strategy</th><th>Option</th><th class="n">Qty</th><th class="n">Bought</th><th class="n">Now</th><th class="n">Stop</th><th class="n">Sold</th><th class="n">%</th><th class="n">₹</th><th>Status</th></tr>'+
+    a.positions.slice().reverse().map(p=>{const o=live[p.id]; const pct=o?o.pnl_pct:p.pnl_pct, rs=o?o.pnl_rs:p.pnl_rs;
+      return `<tr${o?' style="background:rgba(26,115,232,.07)"':''}><td>${p.entry_time||''}</td><td>${p.exit_time||''}</td><td>${p.mode}</td><td>${p.strategy}${p.source==='manual'?' 🖐':''}</td><td class="small">${esc((p.symbol||'').split(':')[1]||'')}</td><td class="n">${p.qty??''}</td><td class="n">${fmt(p.entry)}</td>`+
+      `<td class="n"><b>${o?fmt(o.now):''}</b></td><td class="n">${o?fmt(o.stop):''}</td><td class="n">${fmt(p.exit)}</td><td class="n ${cls(pct)}">${fmt(pct,1)}</td><td class="n ${cls(rs)}">${fmt(rs,0)}${o?' <span class="mut">live</span>':''}</td>`+
+      `<td class="small">${o?'🟢 '+o.state.toLowerCase():p.status}${p.reason?' · '+esc(p.reason):''}</td></tr>`}).join('')
     :'<tr><td class="mut">No automatic trades today.</td></tr>';
   $('#auord').innerHTML=a.orders.map(o=>`<tr><td>${o.ts.slice(11)}</td><td>${o.mode}</td><td>${esc(o.action)}</td><td class="small">${esc(o.order_id||'')}</td><td class="small mut">${esc(o.detail||'')}</td></tr>`).join('')||'<tr><td class="mut">No orders today.</td></tr>';
 }

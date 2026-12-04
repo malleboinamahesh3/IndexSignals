@@ -190,3 +190,10 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   "margin required 23,049, available 15,012" (~14k already used elsewhere in the account). Fixes: free-funds check from Kite
   before every order (skip with message), funds rejection no longer halts the day (Resume allowed), dashboard auto panel
   broke on a NaN (missed order without price) -> fixed.
+- 04-Dec afternoon (first live day): 2 live auto trades - SC3 25700CE 188.25->150.55 stop (-Rs2,511), SC4 25750PE 130.25->132.55
+  (+Rs90, trail 4/2 sold at +1.8% before a run to 140). User could not exit from Kite: the app's pending SL SELL makes a second
+  SELL look like a fresh short (Rs1.96L margin) -> app now detects a position closed in Kite (cancels its stop, stops managing,
+  never sends another sell); right way to exit in Kite = MODIFY the pending SL order (or the app's Close button).
+  Auto rows show Now / Stop / live P&L. Auto-trade trail never tighter than 5/2 (setting auto.auto_trail).
+  NOT done: widening the stop -20% -> -25% when "OI looks bullish" - widening stops after entry is a known loss-maker and OI can't be
+  back-tested here (no history); instead log OI/PCR at every stop-out and review after ~20 stop-outs.
