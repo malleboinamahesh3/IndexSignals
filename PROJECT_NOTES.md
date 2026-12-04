@@ -228,3 +228,9 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   a fast thread runs autotrade.tick every ~1 s and at once on an order update (main loop stops ticking auto while the
   stream is healthy; falls back automatically). Entry bid/ask from the stream when fresh, else quote API.
   Plan: Mon 07-Dec compare -> review in the evening -> switch to "on" for Tue if clean. Tests: research/dev-tests/test_ticker.py.
+- 04-Dec 23:15: Backup-Now failed "not currently on a branch": the 15:36 auto-backup's pull --rebase stopped on a conflict
+  (research/scripts/finest_fade.py edited on both sides), then Backup-Now committed on the detached HEAD.
+  backup.py now syncs safely: clears a half-finished rebase/merge without touching files, fetch, branch+index = GitHub,
+  then per changed file: records/ + research/finest/ + new files -> this PC's; code edited here after GitHub's last change
+  -> pushed; otherwise GitHub's copy replaces the old one here (updates arrive); conflict-marked files never committed.
+  Push retried up to 3x if GitHub moved on. Test: research/dev-tests/test_backup_sync.py (recreates the jam).

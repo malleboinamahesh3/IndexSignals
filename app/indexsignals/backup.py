@@ -60,6 +60,69 @@ def is_repo():
     return os.path.isdir(os.path.join(config.ROOT, ".git")) and shutil.which("git") is not None
 
 
+DATA_DIRS = ("records/", "research/finest/")          # always this PC's (daily records, Finest order lists)
+
+
+def _has_conflict_marks(path):
+    try:
+        with open(os.path.join(config.ROOT, path), encoding="utf-8", errors="ignore") as f:
+            return any(l.startswith(("<<<<<<< ", ">>>>>>> ")) for l in f)
+    except OSError:
+        return False
+
+
+def _repair():
+    """Undo a half-finished git operation (e.g. a stopped 'pull --rebase') WITHOUT touching any file on disk."""
+    g = os.path.join(config.ROOT, ".git")
+    if os.path.isdir(os.path.join(g, "rebase-merge")) or os.path.isdir(os.path.join(g, "rebase-apply")):
+        _git("rebase", "--quit"); print("Repaired: an unfinished sync from earlier was cleared (files kept).")
+    if os.path.exists(os.path.join(g, "MERGE_HEAD")):
+        _git("merge", "--quit")
+    if _git("symbolic-ref", "-q", "HEAD").returncode != 0:          # detached HEAD -> back on main, files untouched
+        _git("checkout", "-B", "main")
+
+
+def _sync():
+    """Make this folder = GitHub + this PC's own changes, then commit. Rules per changed file:
+    records / Finest lists / new files -> this PC's copy is kept; a code file changed here AFTER GitHub's last change to it
+    -> kept (pushed); otherwise GitHub's copy is newer -> it replaces the old copy here (that is how updates arrive).
+    Files with merge-conflict marks are never committed. Returns (ok, message)."""
+    _repair()
+    f = _git("fetch", "origin")
+    if f.returncode != 0: return False, f"fetch failed: {(f.stderr or f.stdout).strip()[:300]}"
+    _git("reset", "--mixed", "origin/main")                         # branch + index = GitHub; files on disk unchanged
+    st = _git("status", "--porcelain", "-z", "--untracked-files=all").stdout
+    add, take, skipped = [], [], []
+    for e in [x for x in st.split("\0") if x]:
+        code, path = e[:2], e[3:]
+        if code == "??" or path.startswith(DATA_DIRS):
+            if code[1] == "D": take.append(path); continue                # deleted here -> keep GitHub's copy
+            if _has_conflict_marks(path) and not path.startswith(DATA_DIRS): skipped.append(path); continue
+            add.append(path); continue
+        if code[1] == "D":                                         # missing here -> restore GitHub's copy
+            take.append(path); continue
+        try:
+            local_t = os.path.getmtime(os.path.join(config.ROOT, path))
+        except OSError:
+            take.append(path); continue
+        ct = _git("log", "-1", "--format=%ct", "origin/main", "--", path).stdout.strip()
+        remote_t = int(ct) if ct.isdigit() else 0
+        if local_t > remote_t + 60 and not _has_conflict_marks(path):
+            add.append(path)                                       # edited on this PC after GitHub's version
+        else:
+            take.append(path)                                      # GitHub's copy is newer (or this one is broken)
+    for i in range(0, len(take), 50):
+        _git("checkout", "origin/main", "--", *take[i:i + 50])
+    for i in range(0, len(add), 50):
+        _git("add", "-A", "--", *add[i:i + 50])
+    if take: print(f"Updated from GitHub: {len(take)} file(s)" + (f" (e.g. {take[0]})" if take else ""))
+    if skipped: print(f"Not uploaded (merge marks inside, GitHub copy kept): {', '.join(skipped)}")
+    for pth in skipped:
+        if _git("cat-file", "-e", f"origin/main:{pth}").returncode == 0:
+            _git("checkout", "origin/main", "--", pth)
+    return True, ""
+
+
 def run(day=None, push=False):
     day = day or config.now_ist().strftime("%Y-%m-%d")
     if not os.path.exists(config.DB_PATH):
@@ -69,14 +132,16 @@ def run(day=None, push=False):
     if not push: return True
     if not is_repo():
         print("Not pushed: this folder is not a git clone or Git is not installed (see README.md)."); return False
-    _git("add", "-A")                       # records + any code/setting changes; .gitignore keeps secrets out
-    r = _git("commit", "-m", f"Daily backup {day}")
-    if r.returncode != 0 and "nothing to commit" not in (r.stdout + r.stderr):
-        print(f"Commit failed: {(r.stderr or r.stdout).strip()[:300]}"); return False
-    p = _git("push")
-    if p.returncode != 0:                   # GitHub has newer commits (edited elsewhere): take them, then push again
-        _git("pull", "--rebase", "--autostash")
-        p = _git("push")
-    if p.returncode == 0:
-        print("Pushed to GitHub." if "Everything up-to-date" not in p.stderr else "Nothing new to push."); return True
+    for attempt in range(3):
+        ok, msg = _sync()
+        if not ok: print(f"Push failed: {msg}"); return False
+        r = _git("commit", "-m", f"Daily backup {day}")
+        if r.returncode != 0 and "nothing to commit" not in (r.stdout + r.stderr) and "nothing added" not in (r.stdout + r.stderr):
+            print(f"Commit failed: {(r.stderr or r.stdout).strip()[:300]}"); return False
+        p = _git("push", "origin", "HEAD:main")
+        if p.returncode == 0:
+            print("Pushed to GitHub." if "Everything up-to-date" not in p.stderr else "Nothing new to push - GitHub is up to date.")
+            return True
+        if "rejected" not in (p.stderr + p.stdout) and "fetch first" not in (p.stderr + p.stdout):
+            break                                                  # not a 'GitHub moved on' problem: report it
     print(f"Push failed: {(p.stderr or p.stdout).strip()[:300]}"); return False
