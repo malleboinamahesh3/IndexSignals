@@ -1,0 +1,246 @@
+ts,trade_id,kind,text
+2026-12-04 09:01:04,,auto,"🤖 SHADOW (no real order)
+⛔ Auto-trading stopped for today: STOP button pressed. Open positions are still closed safely."
+2026-12-04 09:01:08,,auto,▶️ Auto-trading resumed (STOP undone) - order buttons and scalp auto-trades are on again.
+2026-12-04 09:39:07,108.0,scalp_entry,"⚡ SCALP · 🔴 BUY PUT — NIFTY | SC3 Scalp benchmark: EMA 9/21 cross + RSI filter (platform style)
+Why: 1-min EMA 9 crossed below 21, RSI 43 above 30
+ATM: NIFTY26D0825600PE @ ₹152.30 → stop ₹121.84 (−20%)
+ITM: NIFTY26D0825650PE @ ₹174.95 → stop ₹139.96 (−20%)
+Target: +5% on the option (quick exit)
+NIFTY 25,602.4 at 09:39 · expiry 08-Dec · lot 65 · spread 0.3% · exit by 15:15"
+2026-12-04 09:39:07,,auto,"🤖 SHADOW (no real order) · SC3 NIFTY26D0825600PE
+BUY 65 @ limit ₹153.10 (ask ₹152.30) · MIS · after SC3 alert"
+2026-12-04 09:39:09,,auto,"🤖 SHADOW (no real order) · SC3 NIFTY26D0825600PE
+✅ BOUGHT 65 @ ₹152.55. Stop-loss at the exchange: trigger ₹122.00 (−20%)"
+2026-12-04 09:40:07,109.0,scalp_entry,"⚡ SCALP · 🔴 BUY PUT — SENSEX | SC3 Scalp benchmark: EMA 9/21 cross + RSI filter (platform style)
+Why: 1-min EMA 9 crossed below 21, RSI 43 above 30
+ATM: SENSEX26D1083400PE @ ₹663.10 → stop ₹530.48 (−20%)
+ITM: SENSEX26D1083500PE @ ₹709.00 → stop ₹567.20 (−20%)
+Target: +5% on the option (quick exit)
+SENSEX 83,410.7 at 09:40 · expiry 10-Dec · lot 25 · spread 0.3% · exit by 15:15"
+2026-12-04 09:55:48,,auto,"🤖 SHADOW (no real order) · SC3 NIFTY26D0825600PE
+⛔ CLOSED (stop hit): 65 × ₹152.55 → ₹121.65 (-20.3%, ₹-2,069 after ~₹60 costs). Today auto: ₹-2,069"
+2026-12-04 09:55:48,,auto,"🤖 SHADOW (no real order)
+⛔ Auto-trading stopped for today: daily loss limit ₹2,000 reached. Open positions are still closed safely."
+2026-12-04 10:02:10,108.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — NIFTY SC3 (PUT): stop hit
+ATM NIFTY26D0825600PE: ₹152.30 → ₹117.20 (-23.0%, ₹-2,342/lot)
+ITM NIFTY26D0825650PE: ₹174.95 → ₹136.05 (-22.2%, ₹-2,588/lot)"
+2026-12-04 10:03:11,109.0,scalp_exit,"⚡ SCALP · ✅ EXIT — SENSEX SC3 (PUT): target +5% reached
+ATM SENSEX26D1083400PE: ₹663.10 → ₹696.60 (+5.1%, ₹+778/lot)
+ITM SENSEX26D1083500PE: ₹709.00 → ₹746.30 (+5.3%, ₹+872/lot)"
+2026-12-04 10:04:07,110.0,entry,"🔷 INDEX · 🔴 BUY PUT — NIFTY | IX Breadth thrust
+Why: only 21% of F&O stocks up and NIFTY -0.26% since 09:15
+ATM: NIFTY26D0825500PE @ ₹149.25 → stop ₹111.94 (−25%)
+ITM: NIFTY26D0825550PE @ ₹171.70 → stop ₹128.77 (−25%)
+Trail: at +10% move stop to +4%, then every +10%
+🎯 ₹200–320: NIFTY26D0825650PE @ ₹222.15 · 2 lots = 130 qty ≈ ₹28,880 → stop ₹166.61 (−25%), same trail as above
+💰 Budget ₹100–150: NIFTY26D0825500PE @ ₹149.75 (₹9,734/lot) → stop ₹104.82 (−30%)
+💰 Budget ₹50–100: NIFTY26D0825350PE @ ₹94.95 (₹6,172/lot) → stop ₹66.47 (−30%)
+Budget trail: at +10% move stop to +4%, then every +10%
+NIFTY 25,525.0 at 10:04 · expiry 08-Dec · lot 65 · spread 0.2% · exit by 15:15"
+2026-12-04 10:04:09,111.0,scalp_entry,"⚡ SCALP · 🔴 BUY PUT — NIFTY | SC3 Scalp benchmark: EMA 9/21 cross + RSI filter (platform style)
+Why: 1-min EMA 9 crossed below 21, RSI 30 above 30
+ATM: NIFTY26D0825500PE @ ₹157.50 → stop ₹126.00 (−20%)
+ITM: NIFTY26D0825550PE @ ₹173.95 → stop ₹139.16 (−20%)
+Target: +5% on the option (quick exit)
+NIFTY 25,525.0 at 10:04 · expiry 08-Dec · lot 65 · spread 0.3% · exit by 15:15"
+2026-12-04 10:04:09,,auto,"🤖 SHADOW · skipped SC3 NIFTY26D0825500PE: auto-trading halted (daily loss limit ₹2,000 reached)"
+2026-12-04 10:04:11,112.0,entry,"🔷 INDEX · 🔴 BUY PUT — SENSEX | IX Breadth thrust
+Why: only 21% of F&O stocks up and SENSEX -0.22% since 09:15
+ATM: SENSEX26D1083200PE @ ₹738.00 → stop ₹590.40 (−20%)
+ITM: SENSEX26D1083300PE @ ₹789.00 → stop ₹631.20 (−20%)
+Trail: at +8% move stop to +3%, then every +8%
+💰 Budget: already running from NIFTY IX at 10:04 (no new budget trade)
+SENSEX 83,170.9 at 10:04 · expiry 10-Dec · lot 25 · spread 0.4% · exit by 15:15"
+2026-12-04 10:04:13,113.0,scalp_entry,"⚡ SCALP · 🔴 BUY PUT — SENSEX | SC3 Scalp benchmark: EMA 9/21 cross + RSI filter (platform style)
+Why: 1-min EMA 9 crossed below 21, RSI 31 above 30
+ATM: SENSEX26D1083200PE @ ₹738.25 → stop ₹590.60 (−20%)
+ITM: SENSEX26D1083300PE @ ₹784.05 → stop ₹627.24 (−20%)
+Target: +5% on the option (quick exit)
+SENSEX 83,170.9 at 10:04 · expiry 10-Dec · lot 25 · spread 0.4% · exit by 15:15"
+2026-12-04 10:05:12,111.0,scalp_exit,"⚡ SCALP · ✅ EXIT — NIFTY SC3 (PUT): target +5% reached
+ATM NIFTY26D0825500PE: ₹157.50 → ₹156.80 (-0.4%, ₹-105/lot)
+ITM NIFTY26D0825550PE: ₹173.95 → ₹184.60 (+6.1%, ₹+632/lot)"
+2026-12-04 10:05:21,110.0,move,"🔼 MOVE STOP — NIFTY IX (PUT)
+Profit reached +11%. New stop = entry +4%:
+ATM NIFTY26D0825500PE: stop ₹155.22 (now ₹164.55)
+ITM NIFTY26D0825550PE: stop ₹178.57 (now ₹189.85)"
+2026-12-04 10:05:21,113.0,scalp_exit,"⚡ SCALP · ✅ EXIT — SENSEX SC3 (PUT): target +5% reached
+ATM SENSEX26D1083200PE: ₹738.25 → ₹768.45 (+4.1%, ₹+695/lot)
+ITM SENSEX26D1083300PE: ₹784.05 → ₹823.80 (+5.1%, ₹+934/lot)"
+2026-12-04 10:05:21,110.0,move,"🔼 MOVE STOP — 🎯 ₹200–320 NIFTY26D0825650PE (NIFTY IX)
+Profit reached +10%. New stop ₹231.04 (entry +4%, now ₹245.15)"
+2026-12-04 10:05:24,110.0,move,"🔼 MOVE STOP — Budget ₹100–150 NIFTY26D0825500PE (NIFTY IX)
+Profit reached +14%. New stop ₹155.74 (entry +4%, now ₹170.90)"
+2026-12-04 10:05:25,110.0,move,"🔼 MOVE STOP — Budget ₹50–100 NIFTY26D0825350PE (NIFTY IX)
+Profit reached +15%. New stop ₹98.75 (entry +4%, now ₹109.65)"
+2026-12-04 10:05:28,110.0,fib,"🧪 paper test — NIFTY IX: Fib 1.272 target 25,474.6 reached at +17%; test stop now keeps 85% of the best profit"
+2026-12-04 10:05:28,112.0,move,"🔼 MOVE STOP — SENSEX IX (PUT)
+Profit reached +9%. New stop = entry +3%:
+ATM SENSEX26D1083200PE: stop ₹760.14 (now ₹810.30)
+ITM SENSEX26D1083300PE: stop ₹812.67 (now ₹862.20)"
+2026-12-04 10:05:29,112.0,fib,"🧪 paper test — SENSEX IX: Fib 1.272 target 82,999.8 reached at +9%; test stop now keeps 85% of the best profit"
+2026-12-04 10:05:31,110.0,move,"🔼 MOVE STOP — Budget ₹50–100 NIFTY26D0825350PE (NIFTY IX)
+Profit reached +20%. New stop ₹108.24 (entry +14%, now ₹114.10)"
+2026-12-04 10:05:36,110.0,fib,"🧪 paper test — NIFTY IX: test exit at +14.0% (real trade still open, its own trail continues)"
+2026-12-04 10:05:36,112.0,fib,"🧪 paper test — SENSEX IX: test exit at +7.1% (real trade still open, its own trail continues)"
+2026-12-04 10:05:57,110.0,exit,"✅ EXIT — Budget ₹50–100 NIFTY26D0825350PE (NIFTY IX): trailing stop (+14% locked)
+₹94.95 → ₹105.55 (+11.2%, ₹+629/lot)"
+2026-12-04 10:06:05,114.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — NIFTY | SC4 Scalp test: Finest-style fade (against the 3-min EMA 9/15 cross)
+Why: fade: 3-min EMA 9 crossed BELOW 15 - buying a CALL against it (Finest-style)
+ATM: NIFTY26D0825500CE @ ₹178.90 → stop ₹161.01 (−10%)
+ITM: NIFTY26D0825450CE @ ₹206.05 → stop ₹185.45 (−10%)
+Trail: at +4% move stop to +2%, then every +4%
+NIFTY 25,489.2 at 10:06 · expiry 08-Dec · lot 65 · spread 0.3% · exit by 15:15"
+2026-12-04 10:06:05,,auto,"🤖 SHADOW · skipped SC4 NIFTY26D0825500CE: auto-trading halted (daily loss limit ₹2,000 reached)"
+2026-12-04 10:06:06,115.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — SENSEX | SC4 Scalp test: Finest-style fade (against the 3-min EMA 9/15 cross)
+Why: fade: 3-min EMA 9 crossed BELOW 15 - buying a CALL against it (Finest-style)
+ATM: SENSEX26D1083000CE @ ₹834.55 → stop ₹751.10 (−10%)
+ITM: SENSEX26D1082900CE @ ₹889.70 → stop ₹800.73 (−10%)
+Trail: at +4% move stop to +2%, then every +4%
+SENSEX 83,022.5 at 10:06 · expiry 10-Dec · lot 25 · spread 0.9% · exit by 15:15"
+2026-12-04 10:06:12,112.0,exit,"✅ EXIT — SENSEX IX (PUT): trailing stop (+3% locked)
+ATM SENSEX26D1083200PE: ₹738.00 → ₹746.30 (+1.1%, ₹+147/lot)
+ITM SENSEX26D1083300PE: ₹789.00 → ₹799.95 (+1.4%, ₹+214/lot)"
+2026-12-04 10:06:15,110.0,exit,"✅ EXIT — NIFTY IX (PUT): trailing stop (+4% locked)
+ATM NIFTY26D0825500PE: ₹149.25 → ₹152.15 (+1.9%, ₹+129/lot)
+ITM NIFTY26D0825550PE: ₹171.70 → ₹175.05 (+2.0%, ₹+158/lot)"
+2026-12-04 10:06:16,114.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC4 (CALL)
+Profit reached +7%. New stop = entry +2%:
+ATM NIFTY26D0825500CE: stop ₹182.48 (now ₹190.80)
+ITM NIFTY26D0825450CE: stop ₹210.17 (now ₹220.95)"
+2026-12-04 10:06:16,110.0,exit,"✅ EXIT — 🎯 ₹200–320 NIFTY26D0825650PE (NIFTY IX): trailing stop (+4% locked)
+₹222.15 → ₹229.50 (+3.3%, ₹+835 for 2 lots)"
+2026-12-04 10:06:17,110.0,exit,"✅ EXIT — Budget ₹100–150 NIFTY26D0825500PE (NIFTY IX): trailing stop (+4% locked)
+₹149.75 → ₹152.15 (+1.6%, ₹+96/lot)"
+2026-12-04 10:06:20,114.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC4 (CALL)
+Profit reached +12%. New stop = entry +10%:
+ATM NIFTY26D0825500CE: stop ₹196.79 (now ₹201.70)
+ITM NIFTY26D0825450CE: stop ₹226.66 (now ₹230.90)"
+2026-12-04 10:06:20,115.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — SENSEX SC4 (CALL)
+Profit reached +6%. New stop = entry +2%:
+ATM SENSEX26D1083000CE: stop ₹851.24 (now ₹888.20)
+ITM SENSEX26D1082900CE: stop ₹907.49 (now ₹941.25)"
+2026-12-04 10:06:22,114.0,scalp_fib,"⚡ SCALP · 🧪 paper test — NIFTY SC4: Fib 1.272 target 25,521.3 reached at +12%; test stop now keeps 85% of the best profit"
+2026-12-04 10:06:26,115.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — SENSEX SC4 (CALL)
+Profit reached +10%. New stop = entry +6%:
+ATM SENSEX26D1083000CE: stop ₹884.62 (now ₹919.65)
+ITM SENSEX26D1082900CE: stop ₹943.08 (now ₹976.85)"
+2026-12-04 10:06:26,115.0,scalp_fib,"⚡ SCALP · 🧪 paper test — SENSEX SC4: Fib 1.272 target 83,168.9 reached at +10%; test stop now keeps 85% of the best profit"
+2026-12-04 10:06:28,114.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC4 (CALL)
+Profit reached +18%. New stop = entry +14%:
+ATM NIFTY26D0825500CE: stop ₹203.95 (now ₹212.20)
+ITM NIFTY26D0825450CE: stop ₹234.90 (now ₹243.20)"
+2026-12-04 10:06:31,115.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — SENSEX SC4 (CALL)
+Profit reached +12%. New stop = entry +10%:
+ATM SENSEX26D1083000CE: stop ₹918.00 (now ₹926.35)
+ITM SENSEX26D1082900CE: stop ₹978.67 (now ₹998.65)"
+2026-12-04 10:06:35,114.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC4 (CALL)
+Profit reached +20%. New stop = entry +18%:
+ATM NIFTY26D0825500CE: stop ₹211.10 (now ₹216.90)
+ITM NIFTY26D0825450CE: stop ₹243.14 (now ₹247.90)"
+2026-12-04 10:06:48,114.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC4 (CALL)
+Profit reached +26%. New stop = entry +22%:
+ATM NIFTY26D0825500CE: stop ₹218.26 (now ₹229.10)
+ITM NIFTY26D0825450CE: stop ₹251.38 (now ₹258.60)"
+2026-12-04 10:06:48,115.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — SENSEX SC4 (CALL)
+Profit reached +16%. New stop = entry +14%:
+ATM SENSEX26D1083000CE: stop ₹951.39 (now ₹993.60)
+ITM SENSEX26D1082900CE: stop ₹1014.26 (now ₹1033.45)"
+2026-12-04 10:06:54,114.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC4 (CALL)
+Profit reached +29%. New stop = entry +26%:
+ATM NIFTY26D0825500CE: stop ₹225.41 (now ₹232.35)
+ITM NIFTY26D0825450CE: stop ₹259.62 (now ₹265.00)"
+2026-12-04 10:06:54,115.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — SENSEX SC4 (CALL)
+Profit reached +20%. New stop = entry +18%:
+ATM SENSEX26D1083000CE: stop ₹984.77 (now ₹1000.00)
+ITM SENSEX26D1082900CE: stop ₹1049.85 (now ₹1067.95)"
+2026-12-04 10:07:03,115.0,scalp_fib,"⚡ SCALP · 🧪 paper test — SENSEX SC4: test exit at +16.9% (real trade still open, its own trail continues)"
+2026-12-04 10:07:03,115.0,scalp_exit,"⚡ SCALP · ✅ EXIT — SENSEX SC4 (CALL): trailing stop (+18% locked)
+ATM SENSEX26D1083000CE: ₹834.55 → ₹982.30 (+17.7%, ₹+3,634/lot)
+ITM SENSEX26D1082900CE: ₹889.70 → ₹1040.25 (+16.9%, ₹+3,704/lot)"
+2026-12-04 10:07:06,114.0,scalp_fib,"⚡ SCALP · 🧪 paper test — NIFTY SC4: test exit at +21.0% (real trade still open, its own trail continues)"
+2026-12-04 10:07:06,114.0,scalp_exit,"⚡ SCALP · ✅ EXIT — NIFTY SC4 (CALL): trailing stop (+26% locked)
+ATM NIFTY26D0825500CE: ₹178.90 → ₹220.00 (+23.0%, ₹+2,611/lot)
+ITM NIFTY26D0825450CE: ₹206.05 → ₹249.25 (+21.0%, ₹+2,748/lot)"
+2026-12-04 10:10:05,116.0,entry,"🔷 INDEX · 🟢 BUY CALL — NIFTY | B1 Camarilla H3/L3 reversal
+Why: Bounced at Camarilla L3
+ATM: NIFTY26D0825700CE @ ₹167.25 → stop ₹133.80 (−20%)
+ITM: NIFTY26D0825650CE @ ₹196.10 → stop ₹156.88 (−20%)
+Trail: at +8% move stop to +3%, then every +8%
+Idea fails if NIFTY below 25,427.1
+NIFTY 25,680.0 at 10:10 · expiry 08-Dec · lot 65 · spread 0.3% · exit by 15:15"
+2026-12-04 10:10:06,117.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — SENSEX | SC3 Scalp benchmark: EMA 9/21 cross + RSI filter (platform style)
+Why: 1-min EMA 9 crossed above 21, RSI 61 below 70
+ATM: SENSEX26D1083700CE @ ₹784.75 → stop ₹627.80 (−20%)
+ITM: SENSEX26D1083600CE @ ₹844.25 → stop ₹675.40 (−20%)
+Target: +5% on the option (quick exit)
+SENSEX 83,717.4 at 10:10 · expiry 10-Dec · lot 25 · spread 0.5% · exit by 15:15"
+2026-12-04 10:11:06,118.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — NIFTY | SC3 Scalp benchmark: EMA 9/21 cross + RSI filter (platform style)
+Why: 1-min EMA 9 crossed above 21, RSI 59 below 70
+ATM: NIFTY26D0825650CE @ ₹186.20 → stop ₹148.96 (−20%)
+ITM: NIFTY26D0825600CE @ ₹215.70 → stop ₹172.56 (−20%)
+Target: +5% on the option (quick exit)
+NIFTY 25,659.6 at 10:11 · expiry 08-Dec · lot 65 · spread 0.3% · exit by 15:15"
+2026-12-04 10:11:06,,auto,"🤖 SHADOW · skipped SC3 NIFTY26D0825650CE: auto-trading halted (daily loss limit ₹2,000 reached)"
+2026-12-04 10:12:06,119.0,scalp_entry,"⚡ SCALP · 🔴 BUY PUT — SENSEX | SC4 Scalp test: Finest-style fade (against the 3-min EMA 9/15 cross)
+Why: fade: 3-min EMA 9 crossed ABOVE 15 - buying a PUT against it (Finest-style)
+ATM: SENSEX26D1083500PE @ ₹660.35 → stop ₹594.32 (−10%)
+ITM: SENSEX26D1083600PE @ ₹711.25 → stop ₹640.12 (−10%)
+Trail: at +4% move stop to +2%, then every +4%
+SENSEX 83,536.0 at 10:12 · expiry 10-Dec · lot 25 · spread 0.5% · exit by 15:15"
+2026-12-04 10:13:26,119.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — SENSEX SC4 (PUT): stop hit
+ATM SENSEX26D1083500PE: ₹660.35 → ₹585.90 (-11.3%, ₹-1,921/lot)
+ITM SENSEX26D1083600PE: ₹711.25 → ₹631.10 (-11.3%, ₹-2,064/lot)"
+2026-12-04 10:15:06,120.0,scalp_entry,"⚡ SCALP · 🔴 BUY PUT — NIFTY | SC4 Scalp test: Finest-style fade (against the 3-min EMA 9/15 cross)
+Why: fade: 3-min EMA 9 crossed ABOVE 15 - buying a PUT against it (Finest-style)
+ATM: NIFTY26D0825700PE @ ₹162.80 → stop ₹146.52 (−10%)
+ITM: NIFTY26D0825750PE @ ₹189.65 → stop ₹170.69 (−10%)
+Trail: at +4% move stop to +2%, then every +4%
+NIFTY 25,675.3 at 10:15 · expiry 08-Dec · lot 65 · spread 0.3% · exit by 15:15"
+2026-12-04 10:15:06,,auto,"🤖 SHADOW · skipped SC4 NIFTY26D0825700PE: auto-trading halted (daily loss limit ₹2,000 reached)"
+2026-12-04 10:15:34,118.0,scalp_exit,"⚡ SCALP · ✅ EXIT — NIFTY SC3 (CALL): target +5% reached
+ATM NIFTY26D0825650CE: ₹186.20 → ₹197.55 (+6.1%, ₹+678/lot)
+ITM NIFTY26D0825600CE: ₹215.70 → ₹229.30 (+6.3%, ₹+824/lot)"
+2026-12-04 10:16:07,117.0,scalp_exit,"⚡ SCALP · ✅ EXIT — SENSEX SC3 (CALL): target +5% reached
+ATM SENSEX26D1083700CE: ₹784.75 → ₹831.70 (+6.0%, ₹+1,114/lot)
+ITM SENSEX26D1083600CE: ₹844.25 → ₹887.45 (+5.1%, ₹+1,020/lot)"
+2026-12-04 10:19:57,116.0,move,"🔼 MOVE STOP — NIFTY B1 (CALL)
+Profit reached +12%. New stop = entry +3%:
+ATM NIFTY26D0825700CE: stop ₹172.27 (now ₹188.30)
+ITM NIFTY26D0825650CE: stop ₹201.98 (now ₹218.95)"
+2026-12-04 10:19:57,120.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — NIFTY SC4 (PUT): stop hit
+ATM NIFTY26D0825700PE: ₹162.80 → ₹144.50 (-11.2%, ₹-1,250/lot)
+ITM NIFTY26D0825750PE: ₹189.65 → ₹166.85 (-12.0%, ₹-1,542/lot)"
+2026-12-04 10:20:05,116.0,exit,"✅ EXIT — NIFTY B1 (CALL): index target 25,706.9
+ATM NIFTY26D0825700CE: ₹167.25 → ₹195.35 (+16.8%, ₹+1,766/lot)
+ITM NIFTY26D0825650CE: ₹196.10 → ₹225.00 (+14.7%, ₹+1,819/lot)"
+2026-12-04 10:20:06,121.0,entry,"🔷 INDEX · 🟢 BUY CALL — NIFTY | P3 Your EMA-RSI-SAR-MACD (Heikin Ashi)
+Why: EMA 9>20, SAR below, MACD+, RSI>50
+ATM: NIFTY26D0825700CE @ ₹193.00 → stop ₹154.40 (−20%)
+ITM: NIFTY26D0825650CE @ ₹224.40 → stop ₹179.52 (−20%)
+Trail: at +8% move stop to +3%, then every +8%
+NIFTY 25,720.2 at 10:20 · expiry 08-Dec · lot 65 · spread 0.3% · exit by 15:15"
+2026-12-04 10:26:41,121.0,exit,"⛔ EXIT — NIFTY P3 (CALL): stop hit
+ATM NIFTY26D0825700CE: ₹193.00 → ₹153.30 (-20.6%, ₹-2,640/lot)
+ITM NIFTY26D0825650CE: ₹224.40 → ₹179.20 (-20.1%, ₹-2,998/lot)"
+2026-12-04 10:33:59,,auto,🤖 Auto-trading mode changed: SHADOW → LIVE
+2026-12-04 10:35:42,,auto,🤖 Auto-trading mode changed: LIVE → SHADOW
+2026-12-04 10:43:44,122.0,entry,"🔷 INDEX · 🟢 BUY CALL — NIFTY | A3 Gap play (ATM option +50% from 09:20)
+Why: 25600 CE rose 51% from its 09:20 price 193.7
+ATM: NIFTY26D0825600CE @ ₹294.15 → stop ₹220.61 (−25%)
+ITM: NIFTY26D0825550CE @ ₹330.10 → stop ₹247.58 (−25%)
+Trail: at +10% move stop to +4%, then every +10%
+🎯 ₹200–320: NIFTY26D0825700CE @ ₹224.70 · 2 lots = 130 qty ≈ ₹29,211 → stop ₹168.52 (−25%), same trail as above
+💰 Budget ₹100–150: NIFTY26D0825850CE @ ₹139.80 (₹9,087/lot) → stop ₹97.86 (−30%)
+💰 Budget ₹50–100: NIFTY26D0825950CE @ ₹96.55 (₹6,276/lot) → stop ₹67.58 (−30%)
+Budget trail: at +10% move stop to +4%, then every +10%
+NIFTY 25,768.1 at 10:43 · expiry 08-Dec · lot 65 · spread 0.2% · exit by 15:15"
+2026-12-04 10:55:19,,auto,🤖 Auto-trading mode changed: SHADOW → LIVE
+2026-12-04 11:06:05,123.0,scalp_entry,"⚡ SCALP · 🔴 BUY PUT — NIFTY | SC3 Scalp benchmark: EMA 9/21 cross + RSI filter (platform style)
+Why: 1-min EMA 9 crossed below 21, RSI 45 above 30
+ATM: NIFTY26D0825750PE @ ₹148.40 → stop ₹118.72 (−20%)
+ITM: NIFTY26D0825800PE @ ₹172.55 → stop ₹138.04 (−20%)
+Target: +5% on the option (quick exit)
+NIFTY 25,745.5 at 11:06 · expiry 08-Dec · lot 65 · spread 0.3% · exit by 15:15"
+2026-12-04 11:06:05,,auto,"🤖 AUTO · skipped SC3 NIFTY26D0825750PE: auto-trading halted (daily loss limit ₹2,000 reached)"
