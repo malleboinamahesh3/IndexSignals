@@ -37,13 +37,15 @@ TICK = 0.05
 DEFAULTS = {
     "mode": "shadow",                 # off | shadow | live
     "strategies": ["SC1", "SC2"],
-    "indices": ["NIFTY"],
+    "indices": ["NIFTY", "SENSEX"],
     "leg": "ATM",                     # which strike of the alert to trade
     "lots": 1,                        # hard-capped to 1 in this test
     "max_daily_loss": 2000,           # rupees, realised; then no new trades today
     "max_trades": 6,                  # entries per day
     "max_premium_per_lot": 15000,     # rupees (price x lot size)
-    "entry_buffer_pct": 0.5,          # buy limit = ask + this %
+    "entry_buffer_pct": 0.0,          # buy limit = ask + this % (04-Dec: +0.5% bought 1.3% above the paper price -> missed +5%)
+    "target_from_signal": True,       # a +X% target counts from the signal price (where the paper trade buys), never below fill +2.5%
+    "target_min_pct": 2.5,
     "entry_wait_s": 10,
     "exit_wait_s": 6,
     "sl_limit_buffer_pct": 5.0,       # stop-loss limit price this % below its trigger
@@ -184,6 +186,8 @@ class Position:
     sl_cancel_sent: bool = False
     t_trig: float = 0.0
     mod_fail: int = 0
+    sig_ref: float = 0.0        # option price at the signal (the paper trade's buy price)
+    target_px: float = None     # exit price for a +X% target
     source: str = "auto"        # auto (scalp rule) | manual (Take order button)
     leg: str = ""               # ATM / ITM / B:₹100–150 ...
     errors: int = 0
@@ -347,6 +351,7 @@ class AutoTrader:
         if tr and (not step or step < float(tr[0])):           # a strategy trail tighter than this is widened to it
             step, gap = float(tr[0]), float(tr[1])
         p = Position(0, t.id, t.strategy.id, t.index, leg.symbol, qty, stop, step, gap, getattr(t.strategy, "premium_target", None))
+        p.sig_ref = float(getattr(leg, "entry", 0) or ref)
         p.id = self._new_row(p)
         self.positions.append(p); self.entries += 1
         oid = self._place(p, "BUY", "LIMIT", price, tag="E1")
@@ -479,13 +484,19 @@ class AutoTrader:
     def _filled(self, p, o):
         p.fill, p.filled = float(o["average_price"]), int(o["filled_quantity"])
         p.level, p.best = -p.stop, 0.0
+        if p.target is not None:
+            tp = p.fill * (1 + p.target / 100)
+            if self.cfg.get("target_from_signal", True) and p.sig_ref:
+                tp = max(p.sig_ref * (1 + p.target / 100), p.fill * (1 + self.cfg.get("target_min_pct", 2.5) / 100))
+            p.target_px = rnd(tp, up=True)
         p.state = "OPEN"; p.t_state = time.time()
         self._save(p, status="open", entry=p.fill, qty=p.filled, entry_time=self.clock().strftime("%H:%M:%S"))
         part = "" if p.filled == p.qty else f" (partial: {p.filled} of {p.qty})"
         if o["status"] == "OPEN" or (o["status"] != "COMPLETE" and p.filled < p.qty):
             self._cancel(p, p.buy_id)
         if self._place_sl(p):
-            self.say(p, f"✅ BOUGHT {p.filled} @ ₹{p.fill:.2f}{part}. Stop-loss at the exchange: trigger ₹{p.sl_trigger:.2f} (−{p.stop:.0f}%)",
+            self.say(p, f"✅ BOUGHT {p.filled} @ ₹{p.fill:.2f}{part}. Stop-loss at the exchange: trigger ₹{p.sl_trigger:.2f} (−{p.stop:.0f}%)"
+                        + (f" · target ₹{p.target_px:.2f}" if p.target_px else ""),
                      important=True)
 
     def _kite_qty(self, p, fresh=False):
@@ -532,8 +543,8 @@ class AutoTrader:
         if not ltp: return
         pct = (ltp - p.fill) / p.fill * 100
         p.best = max(p.best, pct)
-        if p.target is not None and pct >= p.target:
-            return self._start_exit(p, f"target +{p.target:.0f}% reached")
+        if p.target_px is not None and ltp >= p.target_px:
+            return self._start_exit(p, f"target ₹{p.target_px:.2f} reached ({pct:+.1f}% from fill, signal +{p.target:.0f}%)")
         if now.hour * 60 + now.minute >= 15 * 60 + 15:
             return self._start_exit(p, "15:15 time exit")
         new = (int(p.best // p.step) * p.step - p.gap) if (p.step and p.best >= p.step) else -p.stop

@@ -141,7 +141,7 @@ check("14 live blocked without static IP", a.halted and "static IP" in a.halted)
 
 # 15. only allowed strategy/index
 PX["p"] = 100; a, br = make(); t = trade(sid="N7"); a.on_signal(t, CLOCK["t"]); t2 = trade(); t2.index = "SENSEX"; a.on_signal(t2, CLOCK["t"])
-check("15 other strategies / SENSEX ignored", not a.positions)
+check("15 other strategies ignored", not any(p.strategy == "N7" for p in a.positions))
 
 # 16. after 15:05 no entries; 15:15 closes
 PX["p"] = 100; a, br = make(); a.on_signal(trade(), CLOCK["t"]); run(a, 1); p = a.positions[0]
@@ -179,6 +179,23 @@ ok = []
 for ip in ("223.230.2.93", "122.175.38.165", "49.1.1.1"):
     a._ip = (ATM.time.time(), ip); ok.append(a._ip_ok())
 check("19 either of two IPs allowed, others blocked", ok == [True, True, False] and a.halted is None, str(ok))
+
+
+# 20. (04-Dec 12:37 case) SC3 target counts from the signal price: paper bought 185.80, live fills higher -> sells at 195.09
+PX["p"] = 187.75; a, br = make({"strategies": ["SC3"], "indices": ["NIFTY", "SENSEX"]})
+t = trade(sid="SC3", target=5); t.legs["ATM"].entry = 185.80
+a.on_signal(t, CLOCK["t"]); run(a, 1); p = a.positions[-1]
+check("20 buy limit at the ask (no +0.5%)", br.book[p.buy_id]["price"] == 188.25, str(br.book[p.buy_id]["price"]))
+check("20 target price from signal 185.80 x 1.05", p.target_px == 195.1, f"fill {p.fill} target {p.target_px}")
+PX["p"] = 196.80; run(a, 4)
+check("20 sold at the paper target level", p.state == "CLOSED" and p.exit_price >= 195.0 and "target" in p.exit_reason, f"{p.exit_price} {p.exit_reason}")
+# 21. fill far above the signal: target never below fill +2.5%
+PX["p"] = 199.0; a, br = make({"strategies": ["SC3"]}); t = trade(sid="SC3", target=5); t.legs["ATM"].entry = 185.80
+a.on_signal(t, CLOCK["t"]); run(a, 1); p = a.positions[-1]
+check("21 target floor fill +2.5%", abs(p.target_px - round(p.fill * 1.025 / 0.05 + 0.4999) * 0.05) < 0.06, f"fill {p.fill} target {p.target_px}")
+# 22. SENSEX now allowed by default
+a, br = make({"strategies": ["SC1"]}); t = trade(sid="SC1"); t.index = "SENSEX"; a.on_signal(t, CLOCK["t"])
+check("22 SENSEX auto-trades allowed", len(a.positions) == 1)
 
 print(f"\n{'ALL PASSED' if not check.failed else str(check.failed) + ' FAILED'}")
 sys.exit(1 if check.failed else 0)

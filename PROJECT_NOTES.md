@@ -197,3 +197,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   Auto rows show Now / Stop / live P&L. Auto-trade trail never tighter than 5/2 (setting auto.auto_trail).
   NOT done: widening the stop -20% -> -25% when "OI looks bullish" - widening stops after entry is a known loss-maker and OI can't be
   back-tested here (no history); instead log OI/PCR at every stop-out and review after ~20 stop-outs.
+- 04-Dec 14:35 (user's data check): on REAL prices 3-4 Dec, SC3 19 trades 17 won +Rs9,256/lot; SC1 -4,426, SC2 -5,670, SC4 +11.
+  SC3 needs >= ~80-83% wins (+5% target vs -20% stop); live 89% vs model 68% -> keep measuring (40-trade rule).
+  Live 12:37 loss was the ENTRY: paper 185.80, live 188.25 (ask+0.5%, 2 s later) -> +5% target missed by < Rs1, then -20%.
+  Fixes: buy limit at the ask (entry_buffer_pct 0), target counted from the signal price (never below fill +2.5%),
+  auto-trades on NIFTY + SENSEX (SC3 SENSEX 8/8), SC4 row in the results table.
