@@ -219,3 +219,12 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   paper engine AND autotrade). SC1/SC2/SC4/SC5/SC6 on the ladder (stop -20%, SC4 -10%). SC3 (and SC3M) keep the +5% target
   with NO trail in paper and live (auto no longer adds 5/2 to SC3). New paper SC3T = SC3 entries + ladder, to compare exits.
   auto_trail setting now only widens old-style step trails. Tests M20-M22 cover it.
+- 04-Dec night: LIVE PRICE STREAM (app/indexsignals/ticker.py) - Kite WebSocket, standard library only (no install),
+  ported from TradeAlerts KiteTicker.cs/TickParser.cs: full mode (price + best bid/ask), order postbacks, auto-reconnect
+  with back-off and re-subscribe, 15 s watchdog. Tokens come from Kite's own ltp/quote replies (kite.tokens).
+  settings "ticker": {"mode": "compare"} (default) - stream runs beside the normal calls and is MEASURED only
+  (events kind 'ticker' every 30 min + day end: same-price %, stream age; 'ws_order' = each order update with its second).
+  "on": streamed prices used when < 3 s old, normal ltp call only every 5 s as backup (or when a price is missing/stale);
+  a fast thread runs autotrade.tick every ~1 s and at once on an order update (main loop stops ticking auto while the
+  stream is healthy; falls back automatically). Entry bid/ask from the stream when fresh, else quote API.
+  Plan: Mon 07-Dec compare -> review in the evening -> switch to "on" for Tue if clean. Tests: research/dev-tests/test_ticker.py.

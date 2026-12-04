@@ -37,6 +37,7 @@ class KiteClient:
         self.http = requests.Session()
         self._hist_lock = threading.Lock()
         self._hist_last = 0.0
+        self.tokens = {}            # 'NFO:NIFTY26D0825700PE' -> instrument token (from price replies; used by the live stream)
 
     # ---------- plumbing
     def _headers(self):
@@ -83,11 +84,16 @@ class KiteClient:
     def ltp(self, instruments):
         """instruments: list like ['NSE:NIFTY 50', 'BSE:SENSEX'] -> {name: last_price}"""
         data = self._get("quote/ltp", params=[("i", i) for i in instruments])
+        for k, v in data.items():
+            if v.get("instrument_token"): self.tokens[k] = v["instrument_token"]
         return {k: v["last_price"] for k, v in data.items()}
 
     def quote(self, instruments):
         """Full quotes (bid/ask depth, OI) - used for option prices."""
-        return self._get("quote", params=[("i", i) for i in instruments])
+        data = self._get("quote", params=[("i", i) for i in instruments])
+        for k, v in (data or {}).items():
+            if isinstance(v, dict) and v.get("instrument_token"): self.tokens[k] = v["instrument_token"]
+        return data
 
     def historical(self, token, interval, start, end, oi=False):
         """Candles [(datetime, o, h, l, c, v)]; interval 'minute', '5minute', 'day' ... Kite allows ~3 calls/sec."""

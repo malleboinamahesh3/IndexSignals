@@ -44,6 +44,7 @@ DEFAULTS = {
         "candle_fetch_delay_seconds": 3,  # wait after a minute closes before asking Kite for that candle
         "warmup_days": 15,             # 1-minute history loaded at start for indicators
     },
+    "ticker": {"mode": "compare"},     # live price stream: off | compare (measure only) | on (use it; normal calls as backup)
 }
 
 

@@ -194,6 +194,9 @@ class Engine:
         self.options = None
         self.today = None
         self.quote_pause = 1.0
+        self.ticker = None                                    # live price stream (ticker.py), started in start()
+        self.ticker_mode = str(self.settings.get("ticker", {}).get("mode", "compare")).lower()
+        self._t_rest = 0.0; self._t_auto = 0.0; self._cmp = {"n": 0, "diffs": [], "ages": [], "missing": 0, "t_report": time.time()}
         self.auto = None
         try:                                                  # automatic orders (off / shadow / live) - never breaks the alerts
             from .autotrade import AutoTrader
@@ -224,10 +227,90 @@ class Engine:
                 except Exception as ex:
                     print(f"[stocks] start failed: {type(ex).__name__}: {ex}", flush=True); self.stocks.ready = False
             threading.Thread(target=_start_stocks, daemon=True, name="stocks-start").start()
+        self._start_ticker()
         live = sorted({f"{s.id}" for s in self.strategies for i in s.indices if s.tier(i) == "live"})
         paper = sorted({f"{s.id}" for s in self.strategies for i in s.indices if s.tier(i) == "paper"})
         print(f"Strategies - real alerts: {', '.join(live)} | paper: {', '.join(paper)}")
         self._notify(None, f"▶️ IndexSignals started {self.clock():%d-%b %H:%M}. Real alerts: {', '.join(live)}.", live=True, kind="info")
+
+    # ------------------------------------------------------------------ live price stream
+    def _start_ticker(self):
+        if self.ticker_mode not in ("compare", "on"): return
+        tok = getattr(self.kite, "access_token", None)
+        if not tok: return
+        try:
+            from .ticker import KiteTicker
+            self.ticker = KiteTicker(self.kite.api_key, tok, log=lambda m: print(m, flush=True), on_order=self._on_order_update).start()
+            idx = {config.INDICES[s]["quote"]: config.INDICES[s]["token"] for s in config.INDICES}
+            idx[config.VIX["quote"]] = config.VIX["token"]
+            self.ticker.want(idx)
+            print(f"[ticker] live price stream: {self.ticker_mode} mode", flush=True)
+            if self.ticker_mode == "on":
+                threading.Thread(target=self._fast_loop, daemon=True, name="fast-orders").start()
+        except Exception as ex:
+            print(f"[ticker] not started: {type(ex).__name__}: {ex}", flush=True); self.ticker = None
+
+    def _streaming(self):
+        return self.ticker is not None and self.ticker_mode == "on" and self.ticker.healthy()
+
+    def _on_order_update(self, d, received):
+        """Kite order update (postback) - logged with the second it arrived, so it can be compared with the order book."""
+        try:
+            self.ledger.event(self.clock(), None, "ws_order",
+                              f"{d.get('order_id')} {d.get('status')} {d.get('tradingsymbol')} filled {d.get('filled_quantity')} "
+                              f"avg {d.get('average_price')} at {time.strftime('%H:%M:%S', time.localtime(received))}")
+        except Exception:
+            pass
+
+    def _fast_loop(self):
+        """'on' mode: real orders are managed every ~0.5 s with streamed prices, and at once when Kite reports an order update."""
+        tk = self.ticker
+        while True:
+            hit = tk.order_event.wait(0.5)
+            if hit: tk.order_event.clear()
+            try:
+                now = self.clock(); mins = now.hour * 60 + now.minute
+                if mins < OPEN_MIN or mins > 15 * 60 + 31 or self.auto is None or not self.auto.active() or not tk.healthy():
+                    continue
+                for s in self.auto.symbols():
+                    px = tk.price(s)
+                    if px: self.option_ltp[s] = px
+                if hit or time.time() - self._t_auto >= 1.0:
+                    self._t_auto = time.time()
+                    self._auto("tick", now)
+            except Exception as ex:
+                print(f"[fast] {type(ex).__name__}: {ex}", flush=True); time.sleep(2)
+
+    def _compare_prices(self, prices, now):
+        """'compare' mode: how fresh and how close the streamed prices are to the normal price calls."""
+        c = self._cmp
+        for name, px in prices.items():
+            t = self.ticker.last.get(name)
+            if not t or not px:
+                c["missing"] += 1; continue
+            c["n"] += 1
+            c["diffs"].append(abs(t["ltp"] - px) / px * 100); c["ages"].append(time.time() - t["received"])
+        c["diffs"] = c["diffs"][-5000:]; c["ages"] = c["ages"][-5000:]
+        if time.time() - c["t_report"] >= 1800:
+            c["t_report"] = time.time(); self._ticker_report(now)
+
+    def ticker_summary(self):
+        if self.ticker is None: return "live price stream: off"
+        s = self.ticker.status(); c = self._cmp
+        txt = (f"live price stream ({self.ticker_mode}): {'connected' if s['connected'] else 'NOT connected'}, {s['symbols']} symbols, "
+               f"{s['ticks']} prices, {s['order_updates']} order updates, {s['reconnects']} reconnects")
+        if c["n"]:
+            d = np.array(c["diffs"]); a = np.array(c["ages"])
+            txt += (f"; vs normal calls: same price {np.mean(d < 0.05) * 100:.0f}%, median diff {np.median(d):.2f}%, "
+                    f"stream age median {np.median(a):.1f}s (max {a.max():.1f}s), {c['missing']} without stream price")
+        if s["error"] and not s["connected"]: txt += f"; last problem: {s['error']}"
+        return txt
+
+    def _ticker_report(self, now):
+        try:
+            txt = self.ticker_summary(); print(f"[ticker] {txt}", flush=True); self.ledger.event(now, None, "ticker", txt)
+        except Exception as ex:
+            print(f"[ticker] report: {ex}", flush=True)
 
     # ------------------------------------------------------------------ messages
     def _notify(self, trade, text, live, kind):
@@ -264,6 +347,8 @@ class Engine:
                                                                + (f" - HALTED: {a.halted}" if a.halted else ""))
             else:
                 ok.append(f"auto orders: {a.mode}")
+        if self.ticker is not None:
+            (ok if self.ticker.connected or self.ticker_mode != "on" else bad).append(self.ticker_summary())
         txt = ("✅ Morning check OK" if not bad else "⚠️ Morning check: PROBLEM") + f" {now:%H:%M}\n" + \
               "\n".join([f"⚠️ {x}" for x in bad] + [f"✔ {x}" for x in ok])
         self._notify(None, txt, live=True, kind="info")
@@ -280,10 +365,20 @@ class Engine:
             self.telegram.send(text)
 
     def _auto_price(self, symbol):
+        if self._streaming():
+            px = self.ticker.price(symbol)
+            if px: return px
         return self.option_ltp.get(symbol)
 
     def _auto_quote(self, symbol):
+        if self._streaming():
+            t = self.ticker.get(symbol, 2.0)
+            if t and t["bid"] > 0 and t["ask"] > 0:
+                self.option_ltp[symbol] = t["ltp"]
+                return t["ltp"], t["bid"], t["ask"]
         q = self.kite.quote([symbol]).get(symbol, {})
+        if self.ticker is not None and q.get("instrument_token"):
+            self.ticker.want({symbol: q["instrument_token"]})
         depth = q.get("depth", {})
         bid = float((depth.get("buy") or [{}])[0].get("price") or 0); ask = float((depth.get("sell") or [{}])[0].get("price") or 0)
         ltp = float(q.get("last_price") or 0)
@@ -335,14 +430,29 @@ class Engine:
             opts |= self.auto.symbols()
         for m in self.gap_marks.values():
             opts |= {m["CE"][0], m["PE"][0]}
-        prices = self.kite.ltp(names + sorted(opts))
+        allnames = names + sorted(opts)
+        tk = self.ticker
+        if tk is not None:
+            toks = getattr(self.kite, "tokens", {})
+            tk.want({n: toks.get(n) for n in allnames if toks.get(n)})
+        streaming = self._streaming()
+        if not streaming or time.time() - self._t_rest >= 5 or any(tk.price(n) is None for n in allnames):
+            prices = self.kite.ltp(allnames); self._t_rest = time.time()      # normal price call (backup when streaming)
+            if tk is not None and self.ticker_mode == "compare":
+                self._compare_prices(prices, now)
+        else:
+            prices = {}
+        if streaming:
+            for n in allnames:
+                px = tk.price(n)
+                if px: prices[n] = px                                         # fresher than the normal call
         for s in self.market.SYMS:
             q = self.market.quote_name(s)
             if q in prices: self.market.ltp[s] = (prices[q], now)
         for o in opts:
             if o in prices: self.option_ltp[o] = prices[o]
         self._manage_premiums(now)
-        self._auto("tick", now)
+        if not streaming: self._auto("tick", now)                             # streaming: the fast loop manages orders
         self._manage_budget(now)
         self._gap_marking(now)
         if self.stocks is not None and self.stocks.ready:
@@ -783,6 +893,8 @@ class Engine:
             for b in t.budget:
                 self._budget_exit(t, b, self.clock(), "end of day")
         self._auto("finish")
+        if self.ticker is not None:
+            self._ticker_report(self.clock()); self.ticker.stop()
         live = [t for t in self.trades if t.tier == "live"]
         if live:
             wins = sum(1 for t in live if t.pnl(t.ref, t.ref.exit) > 0)
