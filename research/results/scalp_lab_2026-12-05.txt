@@ -82,3 +82,19 @@ SENSEX R2: Inside bar 5m + VWAP side    tgt5   2.50/day hold  21m win  70.3% (ol
 SENSEX R2: Inside bar 5m + VWAP side    ladder 2.44/day hold  27m win  63.7% (old 63.6/new 63.9) Rs/lot  -127 (old  -115/new  -144) avg -0.78% yrs+ 0/6
 SENSEX R2: SC3 + VWAP + 1m turn         tgt5   2.48/day hold  21m win  70.2% (old 69.7/new 71.0) Rs/lot  -252 (old  -265/new  -234) avg -2.23% yrs+ 0/6
 SENSEX R2: SC3 + VWAP + 1m turn         ladder 2.47/day hold  28m win  64.2% (old 63.5/new 65.2) Rs/lot  -160 (old  -180/new  -130) avg -1.09% yrs+ 0/6
+NIFTY R3 PULLBACK: RSI2 dip in trend + tgt5    0.85/day hold  22m win  71.1% (old 69.4/new 73.1) Rs/lot  -216 (old  -244/new  -183) avg -1.64% yrs+ 0/6
+NIFTY R3 PULLBACK: RSI2 dip in trend + ladder  0.85/day hold  31m win  66.3% (old 64.6/new 68.2) Rs/lot   -92 (old  -131/new   -45) avg -0.41% yrs+ 0/6
+NIFTY R3 MOMENTUM: RSI2 strength in tr tgt5    4.68/day hold  18m win  71.2% (old 71.8/new 70.3) Rs/lot  -231 (old  -211/new  -261) avg -2.08% yrs+ 0/6
+NIFTY R3 MOMENTUM: RSI2 strength in tr ladder  3.58/day hold  25m win  62.7% (old 62.8/new 62.7) Rs/lot  -146 (old  -144/new  -150) avg -1.01% yrs+ 0/6
+NIFTY R3 MOMENTUM: new 20-bar high in  tgt5    5.20/day hold  19m win  70.8% (old 71.2/new 70.2) Rs/lot  -239 (old  -229/new  -253) avg -2.18% yrs+ 0/6
+NIFTY R3 MOMENTUM: new 20-bar high in  ladder  3.80/day hold  26m win  62.9% (old 63.4/new 62.2) Rs/lot  -149 (old  -144/new  -157) avg -1.07% yrs+ 0/6
+NIFTY R3 AGAINST: fade RSI2 strength v tgt5    4.20/day hold  19m win  68.0% (old 67.7/new 68.5) Rs/lot  -323 (old  -313/new  -338) avg -2.92% yrs+ 0/6
+NIFTY R3 AGAINST: fade RSI2 strength v ladder  3.86/day hold  26m win  60.9% (old 60.2/new 61.9) Rs/lot  -221 (old  -232/new  -205) avg -1.79% yrs+ 0/6
+SENSEX R3 PULLBACK: RSI2 dip in trend + tgt5   0.85/day hold  19m win  74.5% (old 75.5/new 73.3) Rs/lot  -152 (old  -147/new  -158) avg -0.96% yrs+ 0/6
+SENSEX R3 PULLBACK: RSI2 dip in trend + ladder 0.85/day hold  29m win  68.7% (old 69.7/new 67.5) Rs/lot   -32 (old   -46/new   -15) avg +0.33% yrs+ 2/6
+SENSEX R3 MOMENTUM: RSI2 strength in tr tgt5   4.78/day hold  18m win  70.7% (old 71.3/new 69.7) Rs/lot  -258 (old  -240/new  -284) avg -2.30% yrs+ 0/6
+SENSEX R3 MOMENTUM: RSI2 strength in tr ladder 3.64/day hold  24m win  62.3% (old 62.3/new 62.3) Rs/lot  -154 (old  -154/new  -154) avg -1.12% yrs+ 0/6
+SENSEX R3 MOMENTUM: new 20-bar high in  tgt5   5.44/day hold  18m win  70.5% (old 71.2/new 69.5) Rs/lot  -248 (old  -230/new  -276) avg -2.36% yrs+ 0/6
+SENSEX R3 MOMENTUM: new 20-bar high in  ladder 3.92/day hold  24m win  62.2% (old 63.0/new 61.0) Rs/lot  -160 (old  -150/new  -176) avg -1.22% yrs+ 0/6
+SENSEX R3 AGAINST: fade RSI2 strength v tgt5   4.45/day hold  17m win  69.4% (old 69.5/new 69.1) Rs/lot  -288 (old  -271/new  -313) avg -2.64% yrs+ 0/6
+SENSEX R3 AGAINST: fade RSI2 strength v ladder 4.06/day hold  23m win  61.3% (old 61.2/new 61.6) Rs/lot  -205 (old  -195/new  -218) avg -1.62% yrs+ 0/6

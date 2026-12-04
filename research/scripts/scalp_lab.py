@@ -299,6 +299,46 @@ SIGNALS.update({
 })
 
 
+
+# ------------------------------------------------------------------ round 3: same filters, buying WITH the short move
+def sig_rsi2_mom(D, tf=3, lo=5, hi=95, trend=50):
+    """Momentum twin of the RSI(2) dip: in an up-trend buy a CALL when RSI(2) > hi (strength), PUT when < lo in a down-trend."""
+    O, H, L, C, own = D.bars(tf); r = rsi(C, 2); e = ema(C, trend); ev = {}
+    for i in range(trend, len(C)):
+        d, k = own[i]
+        if C[i] > e[i] and r[i] > hi: add(ev, d, k, 1)
+        if C[i] < e[i] and r[i] < lo: add(ev, d, k, -1)
+    return ev
+
+
+def sig_rsi2_against(D, tf=3, lo=5, hi=95, trend=50):
+    """Counter-trend: in an up-trend buy a PUT when RSI(2) > hi (fade strength) - pure 'against the trend'."""
+    O, H, L, C, own = D.bars(tf); r = rsi(C, 2); e = ema(C, trend); ev = {}
+    for i in range(trend, len(C)):
+        d, k = own[i]
+        if C[i] > e[i] and r[i] > hi: add(ev, d, k, -1)
+        if C[i] < e[i] and r[i] < lo: add(ev, d, k, 1)
+    return ev
+
+
+def sig_breakout_new_high(D, tf=3, look=20, trend=50):
+    """Momentum: 3-min close at a new 20-bar high in an up-trend (EMA50) -> CALL; mirror -> PUT."""
+    O, H, L, C, own = D.bars(tf); e = ema(C, trend); ev = {}
+    for i in range(max(look, trend), len(C)):
+        d, k = own[i]
+        if C[i] > e[i] and C[i] > H[i-look:i].max(): add(ev, d, k, 1)
+        if C[i] < e[i] and C[i] < L[i-look:i].min(): add(ev, d, k, -1)
+    return ev
+
+
+SIGNALS.update({
+    "R3 PULLBACK: RSI2 dip in trend + VWAP": lambda D: _vwap_ok(D, sig_rsi2(D, 3, 5, 95)),
+    "R3 MOMENTUM: RSI2 strength in trend + VWAP": lambda D: _vwap_ok(D, sig_rsi2_mom(D)),
+    "R3 MOMENTUM: new 20-bar high in trend + VWAP": lambda D: _vwap_ok(D, sig_breakout_new_high(D)),
+    "R3 AGAINST: fade RSI2 strength vs trend": lambda D: sig_rsi2_against(D),
+})
+
+
 if __name__ == "__main__":
     only = sys.argv[1:] or list(SIGNALS)
     for sym in ("NIFTY", "SENSEX"):
