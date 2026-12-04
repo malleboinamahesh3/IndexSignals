@@ -595,8 +595,12 @@ class AutoTrader:
 
     def kill(self):
         """Dashboard STOP button (any thread): handled on the next tick."""
-        self.kill_requested = True
-        if not self.active(): self.halt("STOP button pressed")
+        with self.lock:
+            if self.active():
+                self.kill_requested = True
+                return "Stopping: the open auto position is being closed, no new auto trades today."
+            self.halt("STOP button pressed")
+            return "Stopped: no open position, no new auto trades today. ▶ Resume undoes this."
 
     def apply(self, new):
         """Dashboard Save: settings take effect at once (no restart). A mode change waits until no position is open."""
@@ -616,6 +620,8 @@ class AutoTrader:
                 self.realised = self._today_sum("pnl_rs"); self.realised_manual = self._today_sum("pnl_rs", "manual")
                 self.entries = self._today_count()
                 if self.halted and self.halted.startswith("static IP not set"): self.halted = None
+            if self.halted and self.halted.startswith("daily loss limit") and self.realised > -abs(self.cfg["max_daily_loss"]):
+                self.halted = None              # the stop came from the other mode's trades or an older, lower limit
             if self.mode == "live":
                 if not self.allowed_ips():
                     self.halted = "static IP not set in Settings (auto.static_ip) - live orders are blocked"

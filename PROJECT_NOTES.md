@@ -183,3 +183,6 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - 03-Dec night: live orders accept 2 registered IPs (Kite whitelist: 122.175.38.165 = static per Airtel, 223.230.2.93 = current;
   remove 223 once Airtel confirms). Settings Save applies immediately (mode off/shadow/live without restart; mode can't change
   while a position is open). Resume undoes STOP.
+- 04-Dec fix: a daily-loss stop from SHADOW trades blocked LIVE after switching mode (and a higher limit didn't re-check it) -
+  now re-checked on Save. STOP without an open position no longer latches. Laptop IPv4 changed 223.230.2.93 -> 223.230.2.104
+  overnight = DYNAMIC: stay in shadow until Airtel's static 122.175.38.165 is active on the line.

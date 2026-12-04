@@ -248,8 +248,7 @@ def create_app(engine=None, strategies=None):
     def auto_stop():
         a = getattr(engine, "auto", None) if engine is not None else None
         if a is None: return jsonify({"ok": False, "msg": "the live engine is not running"})
-        a.kill()
-        return jsonify({"ok": True, "msg": "Stopping: open auto position is being closed, no new auto trades today."})
+        return jsonify({"ok": True, "msg": a.kill()})
 
     @app.route("/api/auto/settings", methods=["POST"])
     def auto_settings():

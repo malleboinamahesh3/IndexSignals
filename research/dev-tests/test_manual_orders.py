@@ -164,5 +164,17 @@ check("M16 live without IP blocked", not ok and a.halted and "static IP" in a.ha
 ok, msg = a.apply({"mode": "off"}); okt, _ = a.manual_take(alert(41), "ATM", CLOCK["t"])
 check("M16 off at once: buttons refuse", ok and a.mode == "off" and not okt, msg)
 
+
+# M17 (04-Dec bug) a loss-limit stop from SHADOW must not block LIVE; raising the limit re-checks it; STOP without a position doesn't latch
+a, br = make({"max_daily_loss": 2000}); a.kite = FK()
+a.realised = -2069; a.halt("daily loss limit ₹2,000 reached")
+ok, msg = a.apply({"mode": "live", "static_ip": "223.230.2.93"})
+check("M17 shadow loss stop cleared when switching to live", ok and a.mode == "live" and a.halted is None, f"{a.halted} / {msg}")
+a, br = make({"max_daily_loss": 2000}); a.realised = -2069; a.halt("daily loss limit ₹2,000 reached")
+ok, msg = a.apply({"max_daily_loss": 5000})
+check("M17 higher limit re-checks the stop", a.halted is None, msg)
+a, br = make(); m = a.kill(); a.resume(); a.manual_take(alert(50), "ATM", CLOCK["t"]); run(a, 2)
+check("M17 STOP without a position does not close the next one", a.positions[-1].state == "OPEN" and "no open position" in m, m)
+
 print(f"\n{'ALL PASSED' if not check.failed else str(check.failed) + ' FAILED'}")
 sys.exit(1 if check.failed else 0)

@@ -296,7 +296,7 @@ async function auto(){
 }
 async function resumeAuto(){const r=await j('/api/auto/resume',{method:'POST'});toast(r.msg,r.ok);if($('#aumsg'))$('#aumsg').textContent=r.msg;load();}
 $('#auresume').onclick=resumeAuto;
-$('#aukill').onclick=async()=>{if(!confirm('Stop automatic trading for today and close the open auto position?'))return;const r=await j('/api/auto/stop',{method:'POST'});$('#aumsg').textContent=r.msg;auto();};
+$('#aukill').onclick=async()=>{if(!confirm('Stop automatic trading for today and close the open auto position?'))return;const r=await j('/api/auto/stop',{method:'POST'});toast(r.msg,r.ok);$('#aumsg').textContent='';auto();};
 $('#a_save').onclick=async()=>{if($('#a_mode').value==='live'&&!$('#a_ip').value.trim()){alert('Enter the static IP registered in the Kite developer console first.');return;}
   if($('#a_mode').value==='live'&&!confirm('LIVE mode places REAL orders (1 lot) from now on. Continue?'))return;
   const r=await j('/api/auto/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('#a_mode').value,static_ip:$('#a_ip').value,strategies:$('#a_str').value,max_daily_loss:$('#a_loss').value,max_trades:$('#a_max').value,max_premium_per_lot:$('#a_prem').value,manual_lots:$('#a_lots').value})});
