@@ -7,15 +7,19 @@ SC3   Platform benchmark (Finest 'EMA crossover with RSI'): 1-minute EMA 9/21 cr
       above 30 for puts, +5% target, -20% stop, one trade at a time.     5 yrs (model): ~68% won but -Rs 290-330/trade
 SC3M  Same cross with RSI used as momentum: calls only when RSI > 70, puts when RSI < 30.
 SC4   Finest-style fade (03-Dec platform trades): buy against a fresh 3-min EMA 9/15 cross, same-day expiry on expiry days,
-      stop -10%, tight trail 4/2.                                        5 yrs (model): ~49-61% won, about -1%/trade
+      stop -10%, ladder trail (was 4/2 until 04-Dec).                    5 yrs (model): ~49-61% won, about -1%/trade
 SC5   Finest 'MACD' (published rules, added to the account 04-Dec): 1-min MACD(12,26,9) crosses its signal line.
-      SC3's exits (+5% target, -20% stop) so only the entry differs.     5 yrs (model): ~60% won, about -1%/trade
+      -20% stop, ladder trail.                                            5 yrs (model): ~60% won, about -1%/trade
 SC6   Finest 'MACD + Supertrend': the same cross, only when Supertrend(10,3) agrees.  5 yrs (model): ~61%, about -1%
+SC3T  SC3's entries with the ladder trail instead of the +5% target (05-Dec): which exit earns more on real prices.
+
+EXITS (from 05-Dec, the same for paper alerts and real orders): no fixed target except SC3/SC3M; stop -20% (SC4 -10%);
+ladder trail +5->+3, +8->+5, +10->+8, +15->+13, +20->+18, then every +5% locks that level -2%.
 """
 import numpy as np
 import pandas as pd
 
-from .base import Strategy, Signal
+from .base import Strategy, Signal, SCALP_LADDER
 
 
 def _ema(x, n): return pd.Series(x).ewm(span=n, adjust=False).mean().values
@@ -33,7 +37,8 @@ class _Scalp(Strategy):
     section = "scalp"
     uses_minutes = True
     tiers = {"NIFTY": "paper", "SENSEX": "paper"}
-    exits = {"NIFTY": (20, 10, 6), "SENSEX": (20, 10, 6)}
+    exits = {"NIFTY": (20, 5, 2), "SENSEX": (20, 5, 2)}     # stop %, ladder step beyond +20% (5), gap (unused with ladder)
+    trail_ladder = SCALP_LADDER
     one_at_a_time = True
     first_min, last_min = 21, 345
 
@@ -81,6 +86,7 @@ class SC3(_Scalp):
     id = "SC3"; name = "Scalp benchmark: EMA 9/21 cross + RSI filter (platform style)"
     source = "Copy of the Finest 'EMA crossover with RSI' idea; 5 yrs (model): ~68% won, -Rs290-330/trade"
     exits = {"NIFTY": (20, 0, 0), "SENSEX": (20, 0, 0)}
+    trail_ladder = None                             # fixed +5% target, no trail (SC3T tests the trail)
     premium_target = 5.0
     first_min = 15
     momentum = False
@@ -107,6 +113,14 @@ class SC3M(SC3):
     momentum = True
 
 
+class SC3T(SC3):
+    id = "SC3T"; name = "Scalp test: SC3 entries with the ladder trail (no fixed target)"
+    source = "SC3's EMA 9/21 + RSI entries; exit test against SC3's +5% target (from 05-Dec-2026)"
+    exits = {"NIFTY": (20, 5, 2), "SENSEX": (20, 5, 2)}
+    trail_ladder = SCALP_LADDER
+    premium_target = None
+
+
 class SC4(_Scalp):
     """Finest-style fade, from their 03-Dec trades: buy AGAINST a fresh 3-minute EMA 9/15 cross (calls after a down-cross,
     puts after an up-cross), same-day expiry options on expiry days (ATM/ITM, usually Rs200-320 there), stop -10%,
@@ -115,7 +129,7 @@ class SC4(_Scalp):
     model is weakest for same-day options; live prices decide."""
     id = "SC4"; name = "Scalp test: Finest-style fade (against the 3-min EMA 9/15 cross)"
     source = "Pattern of the Finest platform trades on 03-Dec-2026; 5 yrs (model): ~49-61% won, about -1%/trade"
-    exits = {"NIFTY": (10, 4, 2), "SENSEX": (10, 4, 2)}
+    exits = {"NIFTY": (10, 5, 2), "SENSEX": (10, 5, 2)}     # stop -10%, ladder trail
     next_week_on_expiry = False
     first_min = 15
 
@@ -147,12 +161,10 @@ def _supertrend(h, l, c, n=10, m=3.0):
 
 class SC5(_Scalp):
     """Finest 'MACD' strategy as they publish it: MACD(12,26,9) line crosses the signal line -> CALL (up) / PUT (down),
-    one trade at a time, 09:15-15:00. Timeframe not published; 1-minute like SC3. Exits copied from SC3 (+5% / -20%).
+    one trade at a time, 09:15-15:00. Timeframe not published; 1-minute like SC3. Exits: -20% stop, ladder trail.
     5 yrs (model, research/scripts/macd_study.py): 1-min ~60-62% won, about -1% per trade, follow or fade."""
     id = "SC5"; name = "Scalp test: Finest MACD (1-min MACD 12/26/9 cross)"
     source = "Finest 'MACD' strategy (published rules, 04-Dec-2026); 5 yrs (model): ~60% won, about -1%/trade"
-    exits = {"NIFTY": (20, 0, 0), "SENSEX": (20, 0, 0)}
-    premium_target = 5.0
     first_min = 40                                  # MACD needs ~35 candles of today's data
     use_st = False
 

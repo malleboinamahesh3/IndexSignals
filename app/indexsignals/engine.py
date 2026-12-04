@@ -24,6 +24,7 @@ from .frame import Frame
 from .instruments import Options, quote_name
 from .market import Market, OPEN_MIN
 from .strategies import load_all
+from .strategies.base import trail_level, trail_text
 
 ARROW = {1: "🟢 BUY CALL", -1: "🔴 BUY PUT"}
 
@@ -669,8 +670,9 @@ class Engine:
             if l:
                 lines.append(f"{lab_}: <b>{l.symbol.split(':')[1]}</b> @ ₹{l.entry:.2f} → stop ₹{l.entry * (1 - t.stop / 100):.2f} (−{t.stop:.0f}%)")
         tgt = getattr(t.strategy, "premium_target", None)
-        if t.step:
-            lines.append(f"Trail: at +{t.step:.0f}% move stop to +{t.step - t.gap:.0f}%, then every +{t.step:.0f}%")
+        lad = getattr(t.strategy, "trail_ladder", None)
+        if t.step or lad:
+            lines.append(trail_text(t.stop, t.step, t.gap, lad))
         if tgt is not None:
             lines.append(f"Target: +{tgt:.0f}% on the option (quick exit)")
         if t.index_stop is not None:
@@ -689,7 +691,7 @@ class Engine:
             tgt = getattr(t.strategy, "premium_target", None)
             if tgt is not None and pct >= tgt:
                 self._exit(t, now, f"target +{tgt:.0f}% reached"); continue
-            new_level = (np.floor(t.best / t.step) * t.step - t.gap) if (t.step and t.best >= t.step) else -t.stop
+            new_level = trail_level(t.best, t.stop, t.step, t.gap, getattr(t.strategy, "trail_ladder", None))
             if new_level > t.level:
                 t.level = new_level
                 txt = [f"🔼 <b>MOVE STOP</b> — {t.index} {t.strategy.id} ({'CALL' if t.direction > 0 else 'PUT'})",

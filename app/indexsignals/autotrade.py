@@ -32,6 +32,7 @@ import requests
 
 from . import config
 from .kite import KiteError
+from .strategies.base import trail_level
 
 TICK = 0.05
 DEFAULTS = {
@@ -189,6 +190,7 @@ class Position:
     sig_ref: float = 0.0        # option price at the signal (the paper trade's buy price)
     target_px: float = None     # exit price for a +X% target
     source: str = "auto"        # auto (scalp rule) | manual (Take order button)
+    ladder: tuple = None        # scalp trail ladder (same as the paper alert)
     leg: str = ""               # ATM / ITM / B:₹100–150 ...
     errors: int = 0
     log: list = field(default_factory=list)
@@ -347,10 +349,12 @@ class AutoTrader:
             self.notify_fn(f"🤖 skipped {t.strategy.id} {leg.symbol.split(':')[1]}: 1 lot costs ₹{price * qty:,.0f} "
                            f"(limit ₹{c['max_premium_per_lot']:,.0f})", False); return
         stop, step, gap = t.stop, t.step, t.gap
+        ladder = getattr(t.strategy, "trail_ladder", None)       # real orders use exactly the paper alert's exits
         tr = c.get("auto_trail")
-        if tr and (not step or step < float(tr[0])):           # a strategy trail tighter than this is widened to it
+        if tr and not ladder and step and step < float(tr[0]):   # an old-style trail tighter than this is widened to it
             step, gap = float(tr[0]), float(tr[1])
-        p = Position(0, t.id, t.strategy.id, t.index, leg.symbol, qty, stop, step, gap, getattr(t.strategy, "premium_target", None))
+        p = Position(0, t.id, t.strategy.id, t.index, leg.symbol, qty, stop, step, gap, getattr(t.strategy, "premium_target", None),
+                     ladder=ladder)
         p.sig_ref = float(getattr(leg, "entry", 0) or ref)
         p.id = self._new_row(p)
         self.positions.append(p); self.entries += 1
@@ -547,7 +551,7 @@ class AutoTrader:
             return self._start_exit(p, f"target ₹{p.target_px:.2f} reached ({pct:+.1f}% from fill, signal +{p.target:.0f}%)")
         if now.hour * 60 + now.minute >= 15 * 60 + 15:
             return self._start_exit(p, "15:15 time exit")
-        new = (int(p.best // p.step) * p.step - p.gap) if (p.step and p.best >= p.step) else -p.stop
+        new = trail_level(p.best, p.stop, p.step, p.gap, p.ladder)
         if new > p.level:
             old, p.level = p.level, new
             trig, lim = self._sl_prices(p, new)

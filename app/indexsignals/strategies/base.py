@@ -39,6 +39,7 @@ class Strategy:
     params = ()                       # attribute names that settings.json may override
     next_week_on_expiry = True        # on expiry day use next week's expiry (as tested)
     section = "index"                 # "index" or "scalp" (shown on its own dashboard tab)
+    trail_ladder = None               # ((at %, lock %), ...) - replaces the step trail when set (scalps)
     premium_target = None             # take profit at +X% on the option (None = no fixed target)
     one_at_a_time = False             # True -> no new entry while this strategy has an open trade on the index
 
@@ -62,3 +63,29 @@ class Strategy:
 def fresh(arr, i):
     """True if the condition is true at i and was false at i-1."""
     return bool(arr[i]) and not (i > 0 and bool(arr[i - 1]))
+
+
+SCALP_LADDER = ((5, 3), (8, 5), (10, 8), (15, 13), (20, 18))   # then every further +5% locks that level -2% (25->23 ...)
+
+
+def trail_level(best, stop, step, gap, ladder=None):
+    """Stop level in % from entry for the best % reached. Ladder: locks from the table, beyond its last row every +step%
+    (default 5) moves the lock up by the same amount. Without a ladder: the step trail (at +step move to +step-gap, every
+    +step). Below the first step: -stop."""
+    if ladder:
+        lv = -float(stop)
+        for at, lock in ladder:
+            if best >= at: lv = float(lock)
+        last_at, last_lock = ladder[-1]; ex = float(step or 5)
+        if best >= last_at + ex:
+            lv = float(last_lock) + int((best - last_at) // ex) * ex
+        return lv
+    if step and best >= step:
+        return float(int(best // step) * step - gap)
+    return -float(stop)
+
+
+def trail_text(stop, step, gap, ladder=None):
+    if ladder:
+        return "Trail: " + ", ".join(f"+{a}%→+{b}%" for a, b in ladder) + f", then every +{step or 5:.0f}% (no fixed target)"
+    return f"Trail: at +{step:.0f}% move stop to +{step - gap:.0f}%, then every +{step:.0f}%"

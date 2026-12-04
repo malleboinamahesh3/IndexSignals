@@ -228,15 +228,41 @@ br2.book[p.sl_id]["status"] = "CANCELLED"; run(a, 3)
 check("M19 stop cancelled in Kite, position open: app closes it safely", p.state == "CLOSED", p.exit_reason)
 
 
-# M20 auto-trade trail: SC4 (4/2) widened to 5/2; SC1 (10/6) kept
-a, br = make({"strategies": ["SC1", "SC4"]})
-for sid, st, sp, gp in (("SC4", 10, 4, 2), ("SC1", 20, 10, 6)):
-    t = types.SimpleNamespace(id=80 if sid == "SC4" else 81, strategy=types.SimpleNamespace(id=sid, premium_target=None), index="NIFTY",
-                              legs={"ATM": types.SimpleNamespace(symbol=ATM, lot=65)}, ref=None, stop=st, step=sp, gap=gp)
-    a.on_signal(t, CLOCK["t"]); run(a, 1)
-    p = a.positions[-1]
-    check(f"M20 {sid} trail", (p.step, p.gap) == ((5.0, 2.0) if sid == "SC4" else (10, 6)) and p.stop == st, f"{p.step}/{p.gap} stop {p.stop}")
+# M20 auto-trade exits = the paper alert's: scalps carry the ladder, SC3 keeps target and no trail, old 4/2 widened
+from indexsignals.strategies import scalp as SCM
+from indexsignals.strategies.base import trail_level, SCALP_LADDER
+a, br = make({"strategies": ["SC1", "SC4", "SC3", "OLD"]})
+for n, (cls, want) in enumerate(((SCM.SC4, (10, 5, 2, SCALP_LADDER, None)), (SCM.SC1, (20, 5, 2, SCALP_LADDER, None)),
+                                 (SCM.SC3, (20, 0, 0, None, 5.0)))):
+    s = cls(); st, sp, gp = s.exits["NIFTY"]
+    t = types.SimpleNamespace(id=80 + n, strategy=s, index="NIFTY", legs={"ATM": types.SimpleNamespace(symbol=ATM, lot=65)},
+                              ref=None, stop=st, step=sp, gap=gp)
+    a.on_signal(t, CLOCK["t"]); run(a, 1); p = a.positions[-1]
+    got = (p.stop, p.step, p.gap, p.ladder, p.target)
+    check(f"M20 {s.id} live exits = paper", got == want, str(got))
     a.manual_close(p.id); p.state = "CLOSED"
+t = types.SimpleNamespace(id=90, strategy=types.SimpleNamespace(id="OLD", premium_target=None), index="NIFTY",
+                          legs={"ATM": types.SimpleNamespace(symbol=ATM, lot=65)}, ref=None, stop=10, step=4, gap=2)
+a.on_signal(t, CLOCK["t"]); run(a, 1); p = a.positions[-1]
+check("M20 old 4/2 trail still widened to 5/2", (p.step, p.gap, p.ladder) == (5.0, 2.0, None), f"{p.step}/{p.gap}")
+a.manual_close(p.id); p.state = "CLOSED"
+
+# M21 ladder levels: +5->3, +8->5, +10->8, +15->13, +20->18, +25->23, +30->28; below +5 the stop
+L = [(0, -20), (4.9, -20), (5, 3), (7.9, 3), (8, 5), (9.99, 5), (10, 8), (14, 8), (15, 13), (19.9, 13), (20, 18), (24.9, 18),
+     (25, 23), (31, 28)]
+bad = [(b, w, trail_level(b, 20, 5, 2, SCALP_LADDER)) for b, w in L if trail_level(b, 20, 5, 2, SCALP_LADDER) != w]
+check("M21 ladder levels", not bad, str(bad))
+check("M21 SC4 stop -10 below +5", trail_level(3, 10, 5, 2, SCALP_LADDER) == -10)
+
+# M22 live ladder: price walks 100 -> 108.5 -> 106 : stop moved to +5% (Rs105), exit as trailing stop
+a, br = make({"strategies": ["SC1"]}); s = SCM.SC1()
+t = types.SimpleNamespace(id=95, strategy=s, index="NIFTY", legs={"ATM": types.SimpleNamespace(symbol=ATM, lot=65)}, ref=None,
+                          stop=20, step=5, gap=2)
+P[ATM] = 100.0; a.on_signal(t, CLOCK["t"]); run(a, 2); p = a.positions[-1]
+for px in (103, 105.5, 108.5): P[ATM] = px; run(a, 1)
+lv = p.level; P[ATM] = 104.0; run(a, 4)
+check("M22 ladder live: +8.5% -> stop at +5%, then exit", lv == 5 and p.state == "CLOSED" and "trailing" in p.exit_reason,
+      f"level {lv} state {p.state} {p.exit_reason}")
 
 print(f"\n{'ALL PASSED' if not check.failed else str(check.failed) + ' FAILED'}")
 sys.exit(1 if check.failed else 0)

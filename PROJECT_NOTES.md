@@ -214,3 +214,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   Scoreboard 30-Nov..04-Dec (real prices, 1 lot ATM): scalps 43 trades 60% won -Rs5.7k (SC3 21: 76% +6.5k; SC4 12: 42% -3.1k);
   index 98 trades 47% -Rs89k (A1/A3/A5/B1/IX 16 trades all won +16.4k; P3 35 trades 46% -26k; N3/N7 0/8; N2R/N6/P1/A2 <40%).
   Finest 03+04 Dec: 14 trades, 64% won, +Rs8.1k at 4-5 lots.
+- 04-Dec night (user): paper and live exits must be identical; scalps trail only, no fixed target. Ladder agreed:
+  +5->+3, +8->+5, +10->+8, +15->+13, +20->+18, then every +5% locks level-2 (strategies/base.py trail_level, used by the
+  paper engine AND autotrade). SC1/SC2/SC4/SC5/SC6 on the ladder (stop -20%, SC4 -10%). SC3 (and SC3M) keep the +5% target
+  with NO trail in paper and live (auto no longer adds 5/2 to SC3). New paper SC3T = SC3 entries + ladder, to compare exits.
+  auto_trail setting now only widens old-style step trails. Tests M20-M22 cover it.
