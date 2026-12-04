@@ -339,6 +339,26 @@ SIGNALS.update({
 })
 
 
+
+# ------------------------------------------------------------------ round 4: SC4 with the bigger-trend filter (Finest pattern)
+def sig_sc4(D, trend_filter=False):
+    """SC4: fade a fresh 3-min EMA 9/15 cross. trend_filter: only when the fade direction = 3-min EMA50 trend and VWAP side
+    (= buy the short dip inside the bigger trend)."""
+    O, H, L, C, own = D.bars(3); s = np.sign(ema(C, 9) - ema(C, 15)); e = ema(C, 50); ev = {}; vw = {}
+    for i in range(51, len(C)):
+        if s[i] == s[i-1] or s[i] == 0: continue
+        d, k = own[i]; fade = -int(s[i])
+        if trend_filter:
+            if d not in vw: o, h, l, c = D.m[d]; vw[d] = vwap_day(h, l, c)
+            if (fade > 0) != (C[i] > e[i]) or (fade > 0) != (C[i] > vw[d][k]): continue
+        add(ev, d, k, fade)
+    return ev
+
+
+SIGNALS.update({"R4 SC4 as is (fade 3m cross)": lambda D: sig_sc4(D),
+                "R4 SC4T: fade only with trend + VWAP": lambda D: sig_sc4(D, True)})
+
+
 if __name__ == "__main__":
     only = sys.argv[1:] or list(SIGNALS)
     for sym in ("NIFTY", "SENSEX"):

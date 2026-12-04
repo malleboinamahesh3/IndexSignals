@@ -234,3 +234,11 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   then per changed file: records/ + research/finest/ + new files -> this PC's; code edited here after GitHub's last change
   -> pushed; otherwise GitHub's copy replaces the old one here (updates arrive); conflict-marked files never committed.
   Push retried up to 3x if GitHub moved on. Test: research/dev-tests/test_backup_sync.py (recreates the jam).
+- 05-Dec night: SCALP LAB (research/scripts/scalp_lab.py, results research/results/scalp_lab_2026-12-05.txt): 25 public/book
+  rules (Power of Stocks 5EMA, Raschke/Connors Holy Grail, Connors RSI(2), VWAP bounce, ORB15, BB squeeze, ST+VWAP,
+  inside bar, SC3 filters, pullback vs momentum vs counter-trend). In the model (ATM next expiry) relative to SC3
+  (68% / -Rs300 target, 62% / -Rs200 ladder): pullback-with-trend best, momentum-with-trend OK, against-trend worst.
+  Finest pattern = against the last 1-3 min, WITH the bigger trend. Added PAPER scalps (ladder exits, SC4T -10% stop):
+  SC3V (SC3 + VWAP side), SC4T (SC4 + 3-min EMA50 trend + VWAP agree), SC7 (3-min RSI(2) <5 dip in EMA50 up-trend above
+  VWAP; best: 71-75% target / 66-69% ladder), SC7M (momentum twin), SC8 (5-min inside-bar breakout in trend, VWAP side).
+  App vs lab signals: 96-100% identical (SC4T 85%: SC4's today-only EMAs). Review after 2-3 weeks of real prices.

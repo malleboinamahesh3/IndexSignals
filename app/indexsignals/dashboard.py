@@ -169,6 +169,11 @@ def create_app(engine=None, strategies=None):
                 "SC3M": "momentum variant of SC3 - measuring on real prices",
                 "SC4": "5 yrs (model): Finest-style fade, ~49-61% won, about -1%/trade - measuring on real prices",
                 "SC3T": "SC3 entries with the ladder trail (no target) - exit test vs SC3, measuring on real prices",
+                "SC3V": "5 yrs (model): SC3 + VWAP side, +1-2 pts won, Rs40-50/trade less loss - measuring on real prices",
+                "SC4T": "5 yrs (model): SC4 only with the bigger trend + VWAP, +1 pt won - measuring on real prices",
+                "SC7": "5 yrs (model): trend dip RSI(2), 71-75% won (target) / 66-69% (trail), best of 25 rules - measuring",
+                "SC7M": "5 yrs (model): trend momentum RSI(2), 71% (target) / 62-63% (trail) - measuring on real prices",
+                "SC8": "5 yrs (model): inside-bar breakout in trend, 70-71% (target) / 64% (trail) - measuring on real prices",
                 "SC5": "5 yrs (model): Finest MACD, 1-min ~60% won, about -1%/trade - measuring on real prices",
                 "SC6": "5 yrs (model): Finest MACD+Supertrend, 1-min ~61% won, about -1%/trade - measuring on real prices"}
 

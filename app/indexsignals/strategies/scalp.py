@@ -12,6 +12,13 @@ SC5   Finest 'MACD' (published rules, added to the account 04-Dec): 1-min MACD(1
       -20% stop, ladder trail.                                            5 yrs (model): ~60% won, about -1%/trade
 SC6   Finest 'MACD + Supertrend': the same cross, only when Supertrend(10,3) agrees.  5 yrs (model): ~61%, about -1%
 SC3T  SC3's entries with the ladder trail instead of the +5% target (05-Dec): which exit earns more on real prices.
+SC3V  SC3 only on the matching side of the day's VWAP (calls above, puts below).  5 yrs (model): +1-2 pts won, Rs40-50 less loss.
+SC4T  SC4 only when the fade = the bigger trend (3-min EMA50 side) and the VWAP side - the Finest pattern in full.
+SC7   Trend dip (Connors RSI(2), Finest pattern): 3-min close above EMA50 and above VWAP with RSI(2) < 5 -> CALL (mirror PUT).
+      5 yrs (model, research/scripts/scalp_lab.py): 71-75% won (+5% target) / 66-69% (ladder), best of 25 rules tested.
+SC7M  Momentum twin of SC7: same trend + VWAP filter, RSI(2) > 95 -> CALL (buy strength).   71% / 62-63%, more trades.
+SC8   Inside-bar breakout in trend: 5-min inside bar, EMA20 sloping with the trend, VWAP side; buy the mother bar's break
+      within 2 bars.                                                       5 yrs (model): 70-71% / 64%, ~2.4 a day.
 
 EXITS (from 05-Dec, the same for paper alerts and real orders): no fixed target except SC3/SC3M; stop -20% (SC4 -10%);
 ladder trail +5->+3, +8->+5, +10->+8, +15->+13, +20->+18, then every +5% locks that level -2%.
@@ -186,3 +193,114 @@ class SC6(SC5):
     id = "SC6"; name = "Scalp test: Finest MACD + Supertrend (1-min)"
     source = "Finest 'MACD + Supertrend' strategy (published rules, 04-Dec-2026); 5 yrs (model): ~61% won, about -1%/trade"
     use_st = True
+
+
+# ---------------------------------------------------------------------------------------------- 05-Dec: Finest-pattern scalps
+_HIST = {}
+
+
+def _vwap(h, l, c):
+    """the day's VWAP from prices (index has no volume): running average of the typical price"""
+    tp = (h + l + c) / 3
+    return np.cumsum(tp) / np.arange(1, len(tp) + 1)
+
+
+def _bars_hist(f, d, k, tf, days=1):
+    """tf-minute H, L, C: the previous `days` sessions (cached) + today's COMPLETED candles up to minute k."""
+    H, L, C = [], [], []
+    for dd in range(max(0, d - days), d):
+        key = (getattr(f, "sym", ""), str(f.days[dd]), tf)
+        if key not in _HIST:
+            o, h, l, c, _ = f.minute_data(dd); n = len(c) // tf
+            _HIST[key] = ([h[j * tf:(j + 1) * tf].max() for j in range(n)], [l[j * tf:(j + 1) * tf].min() for j in range(n)],
+                          [c[(j + 1) * tf - 1] for j in range(n)])
+            if len(_HIST) > 200: _HIST.pop(next(iter(_HIST)))
+        a, b, cc = _HIST[key]; H += a; L += b; C += cc
+    o, h, l, c, _ = f.minute_data(d); n = (k + 1) // tf
+    for j in range(n):
+        H.append(h[j * tf:(j + 1) * tf].max()); L.append(l[j * tf:(j + 1) * tf].min()); C.append(c[(j + 1) * tf - 1])
+    return np.array(H, float), np.array(L, float), np.array(C, float), n
+
+
+class SC3V(SC3):
+    id = "SC3V"; name = "Scalp test: SC3 + VWAP side"
+    source = "SC3 filtered by the day's VWAP side; 5 yrs (model): +1-2 pts won, Rs40-50/trade less loss than SC3"
+
+    def minute_entries(self, f, d, k):
+        sig = super().minute_entries(f, d, k)
+        if not sig: return []
+        o, h, l, c, _ = f.minute_data(d); v = _vwap(h[:k + 1], l[:k + 1], c[:k + 1])[-1]
+        return [x for x in sig if (x.direction > 0) == (c[k] > v)]
+
+
+class SC4T(SC4):
+    id = "SC4T"; name = "Scalp test: SC4 fade only with the bigger trend + VWAP (Finest pattern)"
+    source = "SC4 + 3-min EMA50 trend and VWAP side must agree with the trade; 5 yrs (model): +1 pt won, Rs13-40 less loss"
+
+    def minute_entries(self, f, d, k):
+        sig = super().minute_entries(f, d, k)
+        if not sig: return []
+        H, L, C, _ = _bars_hist(f, d, k, 3)
+        if len(C) < 60: return []
+        e50 = _ema(C, 50)[-1]
+        o, h, l, c, _ = f.minute_data(d); v = _vwap(h[:k + 1], l[:k + 1], c[:k + 1])[-1]
+        return [x for x in sig if (x.direction > 0) == (C[-1] > e50) == (c[k] > v)]
+
+
+class SC7(_Scalp):
+    """Trend dip, Finest pattern with Connors' RSI(2): the bigger trend (3-min EMA50) and the day's VWAP agree, and the last
+    3-min candles dipped hard against it (RSI(2) < 5 in an up-trend) -> buy WITH the trend at the cheaper moment."""
+    id = "SC7"; name = "Scalp test: trend dip (3-min RSI(2) < 5 in an up-trend / > 95 in a down-trend, VWAP side)"
+    source = "Connors RSI(2) + EMA50 trend + VWAP; 5 yrs (model): 71-75% won (+5% target) / 66-69% (ladder), best of 25 rules"
+    first_min = 15
+    momentum = False
+
+    def minute_entries(self, f, d, k):
+        x = self._data(f, d, k)
+        if x is None or (k + 1) % 3 != 0: return []
+        H, L, C, n = _bars_hist(f, d, k, 3)
+        if len(C) < 60 or n < 1: return []
+        e50 = _ema(C, 50)[-1]; r = _rsi(C, 2)[-1]
+        o, h, l, c = x; v = _vwap(h, l, c)[-1]; px = C[-1]
+        up, dn = px > e50 and px > v, px < e50 and px < v
+        if self.momentum:
+            if up and r > 95: return [Signal(1, f"up-trend (3-min EMA50 {e50:,.0f}, above VWAP) and RSI(2) {r:.0f} > 95: buying strength")]
+            if dn and r < 5: return [Signal(-1, f"down-trend (3-min EMA50 {e50:,.0f}, below VWAP) and RSI(2) {r:.0f} < 5: buying weakness")]
+        else:
+            if up and r < 5: return [Signal(1, f"up-trend (3-min EMA50 {e50:,.0f}, above VWAP), short dip RSI(2) {r:.0f} < 5: buying the dip")]
+            if dn and r > 95: return [Signal(-1, f"down-trend (3-min EMA50 {e50:,.0f}, below VWAP), short bounce RSI(2) {r:.0f} > 95: buying the bounce")]
+        return []
+
+
+class SC7M(SC7):
+    id = "SC7M"; name = "Scalp test: trend momentum (3-min RSI(2) > 95 in an up-trend, VWAP side)"
+    source = "Momentum twin of SC7 (same filters, buys strength); 5 yrs (model): 71% won (+5% target) / 62-63% (ladder)"
+    momentum = True
+
+
+class SC8(_Scalp):
+    """5-min inside bar (inside the previous bar's range) while the 5-min EMA20 slopes with the trend and price is on that
+    side of it and of VWAP; buy when a 1-min candle breaks the mother bar's high (low for a put) within the next 2 bars."""
+    id = "SC8"; name = "Scalp test: inside-bar breakout in trend (5-min, VWAP side)"
+    source = "Inside-bar breakout + EMA20 slope + VWAP; 5 yrs (model): 70-71% won (+5% target) / 64% (ladder), ~2.4 a day"
+    first_min = 15
+
+    def minute_entries(self, f, d, k):
+        x = self._data(f, d, k)
+        if x is None: return []
+        o, h, l, c = x
+        H, L, C, n = _bars_hist(f, d, k - 1, 5)                # 5-min candles completed BEFORE this minute
+        if n < 3 or len(C) < 25: return []
+        e = _ema(C, 20); off = len(C) - n                     # today's first 5-min candle in the arrays
+        v = _vwap(h, l, c)[-1]
+        for j in (len(C) - 1, len(C) - 2):                    # the inside bar = one of the last 2 completed candles
+            if j - 1 < off or j - 3 < 0: continue
+            if not (H[j] < H[j - 1] and L[j] > L[j - 1]): continue
+            k_in = (j - off + 1) * 5 - 1                       # minute the inside bar closed
+            if not (k_in < k <= k_in + 10): continue
+            seg_h, seg_l = h[k_in + 1:k], l[k_in + 1:k]
+            if e[j] > e[j - 3] and C[j] > e[j] and h[k] > H[j - 1] and (len(seg_h) == 0 or seg_h.max() <= H[j - 1]) and c[k] > v:
+                return [Signal(1, f"5-min inside bar in an up-trend; broke the mother bar's high {H[j - 1]:,.1f} (above VWAP)")]
+            if e[j] < e[j - 3] and C[j] < e[j] and l[k] < L[j - 1] and (len(seg_l) == 0 or seg_l.min() >= L[j - 1]) and c[k] < v:
+                return [Signal(-1, f"5-min inside bar in a down-trend; broke the mother bar's low {L[j - 1]:,.1f} (below VWAP)")]
+        return []
