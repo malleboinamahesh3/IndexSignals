@@ -249,3 +249,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   ~1 min (corr 0.125 vs 0.014) - verify with stream data; expiry/day-before effects = likely model artefact.
   Applied to the not-yet-started paper scalps: SC3V/SC4T/SC7/SC7M/SC8 last entry 13:44; SC7 range filter; SC3V VIX filter.
   SC3/SC4 unchanged. Data: user to take Dhan Data API (Rs499+GST/month, 5-yr minute + expired options with OI/IV).
+- 05-Dec 22:34 DECISION (user): take only the Dhan Data API (Rs499+GST); user may share details Mon 07-Dec. Plan: download
+  5 yrs NIFTY/SENSEX expired options (ATM+/-10, CE/PE, 1-min, OI, IV) -> rebuild back-tester on real prices -> new strategies
+  (OI build-up, gamma regime selector, IV filter, OI-anchored stops, re-entry after stop) -> 2-3 weeks live paper -> keep best.
+  OWN OI RECORDING: not now (Dhan covers history). Build it with a settings switch (default OFF) together with the Dhan
+  downloader; turn ON only when the Dhan subscription is stopped. Dhan keys go in settings.local.json (user adds them).
