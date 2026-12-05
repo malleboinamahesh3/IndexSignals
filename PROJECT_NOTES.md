@@ -242,3 +242,10 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   SC3V (SC3 + VWAP side), SC4T (SC4 + 3-min EMA50 trend + VWAP agree), SC7 (3-min RSI(2) <5 dip in EMA50 up-trend above
   VWAP; best: 71-75% target / 66-69% ladder), SC7M (momentum twin), SC8 (5-min inside-bar breakout in trend, VWAP side).
   App vs lab signals: 96-100% identical (SC4T 85%: SC4's today-only EMAs). Review after 2-3 weeks of real prices.
+- 05-Dec evening SESSION STUDY (research/scripts/session_study.py, results research/results/session_study_2026-12-05.txt):
+  entries after 13:45 win 6-8 pts less for every scalp (too little time before 15:15); SC7 on quiet days (range so far
+  < 50% of 10-day avg) 55-59% vs 69-72% -> filter (SC7 NIFTY 69.0%/-Rs38, SENSEX 71.7%/+Rs12 in the model);
+  SC3V +1.5 pts when VIX not falling; strong 15-min moves continue only 45-53% (no chase edge); NIFTY leads SENSEX
+  ~1 min (corr 0.125 vs 0.014) - verify with stream data; expiry/day-before effects = likely model artefact.
+  Applied to the not-yet-started paper scalps: SC3V/SC4T/SC7/SC7M/SC8 last entry 13:44; SC7 range filter; SC3V VIX filter.
+  SC3/SC4 unchanged. Data: user to take Dhan Data API (Rs499+GST/month, 5-yr minute + expired options with OI/IV).

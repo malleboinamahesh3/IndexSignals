@@ -14,7 +14,9 @@ SC6   Finest 'MACD + Supertrend': the same cross, only when Supertrend(10,3) agr
 SC3T  SC3's entries with the ladder trail instead of the +5% target (05-Dec): which exit earns more on real prices.
 SC3V  SC3 only on the matching side of the day's VWAP (calls above, puts below).  5 yrs (model): +1-2 pts won, Rs40-50 less loss.
 SC4T  SC4 only when the fade = the bigger trend (3-min EMA50 side) and the VWAP side - the Finest pattern in full.
-SC7   Trend dip (Connors RSI(2), Finest pattern): 3-min close above EMA50 and above VWAP with RSI(2) < 5 -> CALL (mirror PUT).
+SC7   Trend dip (Connors RSI(2), Finest pattern): 3-min close above EMA50 and above VWAP with RSI(2) < 5 -> CALL (mirror PUT);
+      only when today's range so far >= half the 10-day average (05-Dec session study: 69-72% won, ~break-even in model).
+      SC3V/SC4T/SC7/SC7M/SC8: no new entries after 13:45; SC3V also skips while VIX is falling (since 09:20).
       5 yrs (model, research/scripts/scalp_lab.py): 71-75% won (+5% target) / 66-69% (ladder), best of 25 rules tested.
 SC7M  Momentum twin of SC7: same trend + VWAP filter, RSI(2) > 95 -> CALL (buy strength).   71% / 62-63%, more trades.
 SC8   Inside-bar breakout in trend: 5-min inside bar, EMA20 sloping with the trend, VWAP side; buy the mother bar's break
@@ -222,20 +224,43 @@ def _bars_hist(f, d, k, tf, days=1):
     return np.array(H, float), np.array(L, float), np.array(C, float), n
 
 
+_RNG = {}
+
+
+def _avg_range(f, d, n=10):
+    """average full-day range (high-low) of the previous n sessions (cached per day)"""
+    key = (getattr(f, "sym", ""), str(f.days[d]), n)
+    if key not in _RNG:
+        rs = []
+        for dd in range(max(0, d - n), d):
+            o, h, l, c, _ = f.minute_data(dd)
+            if len(h): rs.append(float(h.max() - l.min()))
+        _RNG[key] = float(np.mean(rs)) if rs else None
+        if len(_RNG) > 100: _RNG.pop(next(iter(_RNG)))
+    return _RNG[key]
+
+
+LAST_ENTRY = 269          # 13:44 - session study: entries after 13:45 win 6-8 pts less (too little time before 15:15)
+
+
 class SC3V(SC3):
     id = "SC3V"; name = "Scalp test: SC3 + VWAP side"
-    source = "SC3 filtered by the day's VWAP side; 5 yrs (model): +1-2 pts won, Rs40-50/trade less loss than SC3"
+    source = "SC3 filtered by the day's VWAP side, VIX not falling, no entries after 13:45; 5 yrs (model): +2-4 pts won vs SC3"
+    last_min = LAST_ENTRY
 
     def minute_entries(self, f, d, k):
         sig = super().minute_entries(f, d, k)
         if not sig: return []
         o, h, l, c, _ = f.minute_data(d); v = _vwap(h[:k + 1], l[:k + 1], c[:k + 1])[-1]
+        v0, vk = f.vix_at(d, 5, None), f.vix_at(d, k, None)
+        if v0 is not None and vk is not None and vk - v0 <= -0.3: return []      # VIX falling since 09:20: skip
         return [x for x in sig if (x.direction > 0) == (c[k] > v)]
 
 
 class SC4T(SC4):
     id = "SC4T"; name = "Scalp test: SC4 fade only with the bigger trend + VWAP (Finest pattern)"
     source = "SC4 + 3-min EMA50 trend and VWAP side must agree with the trade; 5 yrs (model): +1 pt won, Rs13-40 less loss"
+    last_min = LAST_ENTRY
 
     def minute_entries(self, f, d, k):
         sig = super().minute_entries(f, d, k)
@@ -253,11 +278,16 @@ class SC7(_Scalp):
     id = "SC7"; name = "Scalp test: trend dip (3-min RSI(2) < 5 in an up-trend / > 95 in a down-trend, VWAP side)"
     source = "Connors RSI(2) + EMA50 trend + VWAP; 5 yrs (model): 71-75% won (+5% target) / 66-69% (ladder), best of 25 rules"
     first_min = 15
+    last_min = LAST_ENTRY
     momentum = False
+    min_range = 0.5          # SC7: today's range so far must be >= half the 10-day average range (quiet days = noise)
 
     def minute_entries(self, f, d, k):
         x = self._data(f, d, k)
         if x is None or (k + 1) % 3 != 0: return []
+        if self.min_range:
+            ar = _avg_range(f, d); o_, h_, l_, c_ = x
+            if ar and (h_.max() - l_.min()) < self.min_range * ar: return []
         H, L, C, n = _bars_hist(f, d, k, 3)
         if len(C) < 60 or n < 1: return []
         e50 = _ema(C, 50)[-1]; r = _rsi(C, 2)[-1]
@@ -276,6 +306,7 @@ class SC7M(SC7):
     id = "SC7M"; name = "Scalp test: trend momentum (3-min RSI(2) > 95 in an up-trend, VWAP side)"
     source = "Momentum twin of SC7 (same filters, buys strength); 5 yrs (model): 71% won (+5% target) / 62-63% (ladder)"
     momentum = True
+    min_range = 0            # tested for SC7 only
 
 
 class SC8(_Scalp):
@@ -284,6 +315,7 @@ class SC8(_Scalp):
     id = "SC8"; name = "Scalp test: inside-bar breakout in trend (5-min, VWAP side)"
     source = "Inside-bar breakout + EMA20 slope + VWAP; 5 yrs (model): 70-71% won (+5% target) / 64% (ladder), ~2.4 a day"
     first_min = 15
+    last_min = LAST_ENTRY
 
     def minute_entries(self, f, d, k):
         x = self._data(f, d, k)
