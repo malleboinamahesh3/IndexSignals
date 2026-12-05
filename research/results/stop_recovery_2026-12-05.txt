@@ -1,0 +1,24 @@
+NIFTY SC7: stopped at -20%: 362 trades; later recovered to +5%: 18%, +10%: 15%, +20%: 10%
+   stop -20%                             win  66.6%  Rs/trade   -106  worst   -4172
+   stop -25%                             win  68.5%  Rs/trade   -122  worst   -4804
+   stop -30%                             win  69.4%  Rs/trade   -133  worst   -5422
+   stop -40%                             win  70.2%  Rs/trade   -167  worst   -7268
+   stop none (trail only, 15:15 exit)    win  70.5%  Rs/trade   -192  worst   -8866
+NIFTY SC3: stopped at -20%: 2438 trades; later recovered to +5%: 23%, +10%: 19%, +20%: 13%
+   stop -20%                             win  62.8%  Rs/trade   -211  worst   -5072
+   stop -25%                             win  65.3%  Rs/trade   -219  worst   -6298
+   stop -30%                             win  66.7%  Rs/trade   -232  worst   -7035
+   stop -40%                             win  68.1%  Rs/trade   -255  worst   -9398
+   stop none (trail only, 15:15 exit)    win  68.9%  Rs/trade   -282  worst  -12398
+SENSEX SC7: stopped at -20%: 371 trades; later recovered to +5%: 21%, +10%: 17%, +20%: 13%
+   stop -20%                             win  70.2%  Rs/trade    -41  worst   -4017
+   stop -25%                             win  71.1%  Rs/trade    -90  worst   -5023
+   stop -30%                             win  72.1%  Rs/trade   -101  worst   -5672
+   stop -40%                             win  73.0%  Rs/trade   -121  worst   -7632
+   stop none (trail only, 15:15 exit)    win  73.1%  Rs/trade   -166  worst   -9783
+SENSEX SC3: stopped at -20%: 2598 trades; later recovered to +5%: 24%, +10%: 20%, +20%: 13%
+   stop -20%                             win  62.4%  Rs/trade   -201  worst   -4718
+   stop -25%                             win  64.6%  Rs/trade   -229  worst   -5763
+   stop -30%                             win  66.0%  Rs/trade   -241  worst   -6909
+   stop -40%                             win  67.5%  Rs/trade   -258  worst   -8947
+   stop none (trail only, 15:15 exit)    win  68.6%  Rs/trade   -283  worst  -13427
