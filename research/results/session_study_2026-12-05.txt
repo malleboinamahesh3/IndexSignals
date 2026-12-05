@@ -1,0 +1,323 @@
+
+### NIFTY SC7: 1049 trades, win 66.3%, Rs -92
+  time   10:00-10:45          n    88 win  61.4% (old  56.9 / new  67.6) Rs  -263
+  time   10:45-12:15          n   344 win  66.3% (old  64.4 / new  68.2) Rs  -218
+  time   12:15-13:45          n   398 win  68.1% (old  67.8 / new  68.5) Rs    25
+  time   13:45-14:46          n   216 win  64.8% (old  61.8 / new  67.9) Rs   -35
+  vixlvl <12                  n   239 win  69.0% (old  69.8 / new  68.5) Rs   -43
+  vixlvl 12-14                n   287 win  65.9% (old  63.0 / new  69.2) Rs   -53
+  vixlvl 14-17                n   262 win  66.4% (old  63.4 / new  69.5) Rs   -89
+  vixlvl >17                  n   261 win  64.0% (old  64.1 / new  63.6) Rs  -182
+  vixchg VIX falling          n   219 win  64.8% (old  64.8 / new  64.9) Rs  -167
+  vixchg VIX flat             n   652 win  68.1% (old  65.6 / new  71.0) Rs   -42
+  vixchg VIX rising           n   178 win  61.2% (old  60.6 / new  61.9) Rs  -180 (worse)
+  gapc   gap down             n   118 win  68.6% (old  67.1 / new  71.4) Rs    -2
+  gapc   flat open            n   748 win  66.6% (old  64.6 / new  68.5) Rs   -67
+  gapc   gap up               n   183 win  63.4% (old  62.9 / new  64.2) Rs  -252
+  rngc   quiet so far         n   145 win  54.5% (old  51.6 / new  59.6) Rs  -445 (worse)
+  rngc   normal               n   391 win  68.3% (old  64.2 / new  72.7) Rs   -95
+  rngc   already wide         n   513 win  68.0% (old  69.4 / new  66.5) Rs    11
+  exp    day before           n   206 win  66.5% (old  62.7 / new  70.8) Rs  -104
+  exp    expiry day           n   206 win  68.4% (old  65.5 / new  72.0) Rs  -169
+  exp    other days           n   637 win  65.5% (old  64.9 / new  66.1) Rs   -63
+  dir    against day's move   n   158 win  65.2% (old  67.3 / new  61.7) Rs  -191
+  dir    with day's move      n   891 win  66.4% (old  64.0 / new  69.1) Rs   -74
+
+### NIFTY SC7M: 4417 trades, win 62.7%, Rs -146
+  time   09:30-10:00          n   666 win  65.5% (old  64.4 / new  66.8) Rs  -164
+  time   10:00-10:45          n   698 win  62.9% (old  62.0 / new  64.2) Rs  -187
+  time   10:45-12:15          n  1135 win  64.5% (old  64.7 / new  64.2) Rs  -201
+  time   12:15-13:45          n  1126 win  63.2% (old  61.8 / new  65.2) Rs   -75
+  time   13:45-14:46          n   792 win  57.1% (old  60.8 / new  50.8) Rs  -119 (worse)
+  vixlvl <12                  n   889 win  61.2% (old  60.3 / new  62.1) Rs  -125
+  vixlvl 12-14                n  1138 win  63.4% (old  63.3 / new  63.6) Rs  -127
+  vixlvl 14-17                n  1212 win  62.5% (old  61.1 / new  64.5) Rs  -121
+  vixlvl >17                  n  1178 win  63.4% (old  65.0 / new  59.3) Rs  -209
+  vixchg VIX falling          n   802 win  61.1% (old  61.8 / new  60.0) Rs  -254
+  vixchg VIX flat             n  2842 win  63.3% (old  63.1 / new  63.5) Rs  -135
+  vixchg VIX rising           n   773 win  62.5% (old  62.7 / new  62.1) Rs   -76
+  gapc   gap down             n   580 win  65.7% (old  67.0 / new  63.2) Rs  -140
+  gapc   flat open            n  3033 win  63.1% (old  63.0 / new  63.1) Rs  -134
+  gapc   gap up               n   804 win  59.3% (old  59.2 / new  59.7) Rs  -199 (worse)
+  rngc   quiet so far         n  1101 win  60.9% (old  60.5 / new  61.7) Rs  -233
+  rngc   normal               n  1778 win  64.0% (old  64.1 / new  63.9) Rs  -146
+  rngc   already wide         n  1538 win  62.5% (old  63.1 / new  61.8) Rs   -86
+  exp    day before           n  1171 win  56.0% (old  56.8 / new  54.9) Rs  -178 (worse)
+  exp    expiry day           n   719 win  69.1% (old  70.4 / new  67.3) Rs  -147 <==
+  exp    other days           n  2527 win  64.0% (old  63.5 / new  64.8) Rs  -132
+  dir    against day's move   n   984 win  60.1% (old  61.3 / new  58.3) Rs  -172
+  dir    with day's move      n  3433 win  63.5% (old  63.2 / new  64.0) Rs  -139
+
+### NIFTY SC8: 2962 trades, win 64.0%, Rs -129
+  time   09:30-10:00          n   424 win  67.2% (old  65.1 / new  70.5) Rs   -86
+  time   10:00-10:45          n   435 win  64.8% (old  65.4 / new  64.1) Rs  -148
+  time   10:45-12:15          n   762 win  67.6% (old  67.2 / new  68.2) Rs  -151 <==
+  time   12:15-13:45          n   795 win  64.9% (old  65.7 / new  63.9) Rs  -117
+  time   13:45-14:46          n   546 win  54.4% (old  57.1 / new  50.0) Rs  -135 (worse)
+  vixlvl <12                  n   618 win  64.9% (old  64.8 / new  65.0) Rs  -110
+  vixlvl 12-14                n   774 win  61.5% (old  62.1 / new  60.7) Rs  -182
+  vixlvl 14-17                n   787 win  64.3% (old  65.8 / new  62.4) Rs   -58
+  vixlvl >17                  n   783 win  65.4% (old  64.6 / new  67.4) Rs  -164
+  vixchg VIX falling          n   527 win  63.0% (old  64.3 / new  60.8) Rs  -181
+  vixchg VIX flat             n  1946 win  64.9% (old  64.9 / new  64.8) Rs  -112
+  vixchg VIX rising           n   489 win  61.3% (old  61.7 / new  60.9) Rs  -140
+  gapc   gap down             n   359 win  66.9% (old  66.1 / new  68.1) Rs   -93
+  gapc   flat open            n  2050 win  63.5% (old  64.8 / new  61.8) Rs  -141
+  gapc   gap up               n   553 win  64.0% (old  61.9 / new  69.4) Rs  -106
+  rngc   quiet so far         n   768 win  62.4% (old  61.3 / new  64.6) Rs  -181
+  rngc   normal               n  1172 win  64.5% (old  64.1 / new  65.0) Rs  -133
+  rngc   already wide         n  1022 win  64.6% (old  67.2 / new  61.2) Rs   -85
+  exp    day before           n   681 win  57.1% (old  59.3 / new  54.3) Rs  -183 (worse)
+  exp    expiry day           n   522 win  68.4% (old  67.9 / new  69.2) Rs   -79 <==
+  exp    other days           n  1759 win  65.3% (old  65.1 / new  65.7) Rs  -123
+  dir    against day's move   n   559 win  62.1% (old  63.8 / new  59.7) Rs  -138
+  dir    with day's move      n  2403 win  64.4% (old  64.4 / new  64.4) Rs  -127
+
+### NIFTY SC3V: 4212 trades, win 63.0%, Rs -170
+  time   09:30-10:00          n   703 win  64.9% (old  64.2 / new  65.8) Rs  -169
+  time   10:00-10:45          n   609 win  64.5% (old  65.4 / new  63.2) Rs  -198
+  time   10:45-12:15          n  1124 win  64.5% (old  62.9 / new  66.7) Rs  -203
+  time   12:15-13:45          n  1021 win  63.8% (old  64.3 / new  63.0) Rs  -144
+  time   13:45-14:46          n   755 win  56.8% (old  57.0 / new  56.6) Rs  -135 (worse)
+  vixlvl <12                  n   893 win  62.2% (old  61.3 / new  63.0) Rs  -179
+  vixlvl 12-14                n  1128 win  61.0% (old  59.0 / new  63.5) Rs  -155
+  vixlvl 14-17                n  1092 win  63.6% (old  63.4 / new  64.0) Rs  -134
+  vixlvl >17                  n  1099 win  65.2% (old  65.9 / new  63.2) Rs  -214
+  vixchg VIX falling          n   716 win  59.8% (old  61.4 / new  57.2) Rs  -263 (worse)
+  vixchg VIX flat             n  2853 win  62.8% (old  62.4 / new  63.5) Rs  -180
+  vixchg VIX rising           n   643 win  67.3% (old  65.7 / new  69.8) Rs   -20 <==
+  gapc   gap down             n   533 win  66.8% (old  67.9 / new  65.0) Rs   -96 <==
+  gapc   flat open            n  2922 win  62.7% (old  62.1 / new  63.5) Rs  -168
+  gapc   gap up               n   757 win  61.4% (old  61.4 / new  61.6) Rs  -229
+  rngc   quiet so far         n  1157 win  61.7% (old  61.8 / new  61.6) Rs  -237
+  rngc   normal               n  1624 win  62.4% (old  61.8 / new  63.3) Rs  -196
+  rngc   already wide         n  1431 win  64.7% (old  64.6 / new  64.8) Rs   -86
+  exp    day before           n  1112 win  56.6% (old  54.5 / new  59.3) Rs  -166 (worse)
+  exp    expiry day           n   670 win  68.7% (old  71.6 / new  64.2) Rs  -147
+  exp    other days           n  2430 win  64.4% (old  63.9 / new  65.2) Rs  -178
+  dir    against day's move   n  1007 win  59.5% (old  60.4 / new  58.4) Rs  -259 (worse)
+  dir    with day's move      n  3205 win  64.1% (old  63.4 / new  65.1) Rs  -142
+
+### NIFTY SC3: 5363 trades, win 61.6%, Rs -207
+  time   09:30-10:00          n   746 win  65.1% (old  63.5 / new  67.4) Rs  -155 <==
+  time   10:00-10:45          n   941 win  62.9% (old  62.7 / new  63.2) Rs  -194
+  time   10:45-12:15          n  1379 win  62.7% (old  61.1 / new  64.8) Rs  -255
+  time   12:15-13:45          n  1330 win  61.4% (old  61.0 / new  62.1) Rs  -204
+  time   13:45-14:46          n   967 win  56.5% (old  57.5 / new  55.1) Rs  -196 (worse)
+  vixlvl <12                  n  1120 win  60.7% (old  59.5 / new  61.8) Rs  -202
+  vixlvl 12-14                n  1401 win  62.0% (old  59.8 / new  64.5) Rs  -165
+  vixlvl 14-17                n  1438 win  60.4% (old  59.7 / new  61.5) Rs  -210
+  vixlvl >17                  n  1404 win  63.3% (old  63.9 / new  61.9) Rs  -249
+  vixchg VIX falling          n   942 win  59.9% (old  57.2 / new  63.7) Rs  -231
+  vixchg VIX flat             n  3584 win  62.5% (old  62.4 / new  62.7) Rs  -194
+  vixchg VIX rising           n   837 win  59.9% (old  59.7 / new  60.1) Rs  -235
+  gapc   gap down             n   692 win  63.7% (old  65.6 / new  60.9) Rs  -234
+  gapc   flat open            n  3705 win  61.7% (old  60.2 / new  63.4) Rs  -191
+  gapc   gap up               n   966 win  59.9% (old  60.6 / new  58.4) Rs  -247
+  rngc   quiet so far         n  1386 win  63.7% (old  63.0 / new  64.9) Rs  -183
+  rngc   normal               n  2067 win  61.2% (old  59.9 / new  63.0) Rs  -208
+  rngc   already wide         n  1910 win  60.6% (old  60.6 / new  60.5) Rs  -223
+  exp    day before           n  1496 win  57.6% (old  57.6 / new  57.7) Rs  -154 (worse)
+  exp    expiry day           n   780 win  62.8% (old  63.3 / new  62.2) Rs  -325
+  exp    other days           n  3087 win  63.3% (old  62.1 / new  64.9) Rs  -203
+  dir    against day's move   n  3268 win  60.2% (old  60.5 / new  59.6) Rs  -240
+  dir    with day's move      n  2095 win  64.0% (old  61.8 / new  66.8) Rs  -155
+
+### SENSEX SC7: 1046 trades, win 68.7%, Rs -32
+  time   10:00-10:45          n    80 win  73.8% (old  76.9 / new  67.9) Rs   -47
+  time   10:45-12:15          n   345 win  69.3% (old  69.0 / new  69.6) Rs  -145
+  time   12:15-13:45          n   396 win  70.5% (old  71.4 / new  69.1) Rs    58
+  time   13:45-14:46          n   223 win  63.2% (old  64.4 / new  61.9) Rs    -1 (worse)
+  vixlvl <12                  n   226 win  69.0% (old  71.9 / new  66.9) Rs   -51
+  vixlvl 12-14                n   274 win  67.5% (old  67.8 / new  67.2) Rs   -41
+  vixlvl 14-17                n   281 win  70.5% (old  74.2 / new  65.6) Rs   -10
+  vixlvl >17                  n   265 win  67.9% (old  66.3 / new  71.6) Rs   -31
+  vixchg VIX falling          n   230 win  67.8% (old  69.5 / new  65.7) Rs  -123
+  vixchg VIX flat             n   631 win  69.9% (old  70.9 / new  68.5) Rs   -19
+  vixchg VIX rising           n   185 win  65.9% (old  65.7 / new  66.3) Rs    33
+  gapc   gap down             n   126 win  69.0% (old  66.7 / new  72.5) Rs    54
+  gapc   flat open            n   762 win  69.3% (old  70.4 / new  68.0) Rs   -39
+  gapc   gap up               n   158 win  65.8% (old  69.2 / new  59.3) Rs   -68
+  rngc   quiet so far         n   102 win  58.8% (old  59.1 / new  58.3) Rs  -432 (worse)
+  rngc   normal               n   424 win  69.6% (old  70.2 / new  68.8) Rs   -36
+  rngc   already wide         n   520 win  70.0% (old  71.8 / new  67.8) Rs    49
+  exp    day before           n   210 win  69.0% (old  73.8 / new  62.5) Rs    -1
+  exp    expiry day           n   184 win  66.3% (old  68.2 / new  63.6) Rs  -120
+  exp    other days           n   652 win  69.3% (old  68.8 / new  70.0) Rs   -18
+  dir    against day's move   n   134 win  64.2% (old  67.1 / new  60.3) Rs  -189 (worse)
+  dir    with day's move      n   912 win  69.4% (old  70.1 / new  68.5) Rs    -9
+
+### SENSEX SC7M: 4494 trades, win 62.3%, Rs -154
+  time   09:30-10:00          n   666 win  65.2% (old  62.4 / new  68.7) Rs  -126
+  time   10:00-10:45          n   712 win  62.4% (old  63.6 / new  60.6) Rs  -271
+  time   10:45-12:15          n  1178 win  63.6% (old  63.4 / new  63.9) Rs  -160
+  time   12:15-13:45          n  1109 win  63.1% (old  62.6 / new  63.9) Rs  -121
+  time   13:45-14:46          n   829 win  56.8% (old  59.2 / new  52.8) Rs  -114 (worse)
+  vixlvl <12                  n   944 win  60.0% (old  60.4 / new  59.5) Rs  -184
+  vixlvl 12-14                n  1154 win  62.0% (old  61.6 / new  62.4) Rs  -118
+  vixlvl 14-17                n  1210 win  63.6% (old  62.9 / new  64.5) Rs  -118
+  vixlvl >17                  n  1186 win  63.1% (old  63.2 / new  62.8) Rs  -203
+  vixchg VIX falling          n   804 win  59.3% (old  60.3 / new  57.8) Rs  -224
+  vixchg VIX flat             n  2911 win  62.7% (old  62.2 / new  63.3) Rs  -159
+  vixchg VIX rising           n   779 win  63.7% (old  64.3 / new  62.7) Rs   -67
+  gapc   gap down             n   579 win  64.6% (old  65.3 / new  63.2) Rs  -139
+  gapc   flat open            n  3130 win  62.1% (old  61.9 / new  62.3) Rs  -143
+  gapc   gap up               n   785 win  61.3% (old  61.1 / new  61.7) Rs  -210
+  rngc   quiet so far         n  1050 win  62.6% (old  61.5 / new  64.6) Rs  -242
+  rngc   normal               n  1788 win  62.5% (old  61.9 / new  63.3) Rs  -150
+  rngc   already wide         n  1656 win  61.8% (old  63.2 / new  60.0) Rs  -103
+  exp    day before           n  1203 win  57.6% (old  57.9 / new  57.1) Rs  -110 (worse)
+  exp    expiry day           n   696 win  65.7% (old  65.7 / new  65.6) Rs  -165 <==
+  exp    other days           n  2595 win  63.5% (old  63.4 / new  63.7) Rs  -172
+  dir    against day's move   n  1024 win  61.4% (old  63.0 / new  59.2) Rs  -188
+  dir    with day's move      n  3470 win  62.5% (old  62.0 / new  63.2) Rs  -144
+
+### SENSEX SC8: 3015 trades, win 63.7%, Rs -127
+  time   09:30-10:00          n   424 win  68.4% (old  66.7 / new  70.9) Rs  -158 <==
+  time   10:00-10:45          n   439 win  66.1% (old  67.4 / new  64.1) Rs  -182
+  time   10:45-12:15          n   820 win  66.3% (old  66.1 / new  66.7) Rs  -125
+  time   12:15-13:45          n   784 win  63.1% (old  60.7 / new  66.7) Rs  -105
+  time   13:45-14:46          n   548 win  55.3% (old  58.9 / new  49.5) Rs   -93 (worse)
+  vixlvl <12                  n   653 win  65.4% (old  66.6 / new  64.3) Rs   -90
+  vixlvl 12-14                n   825 win  61.1% (old  58.3 / new  65.0) Rs  -167
+  vixlvl 14-17                n   767 win  63.1% (old  63.9 / new  62.1) Rs   -98
+  vixlvl >17                  n   770 win  65.8% (old  66.4 / new  64.5) Rs  -143
+  vixchg VIX falling          n   554 win  61.6% (old  65.4 / new  54.8) Rs  -194
+  vixchg VIX flat             n  1935 win  65.0% (old  64.2 / new  66.1) Rs  -122
+  vixchg VIX rising           n   526 win  61.4% (old  59.6 / new  64.3) Rs   -72
+  gapc   gap down             n   379 win  61.5% (old  61.5 / new  61.4) Rs  -162
+  gapc   flat open            n  2101 win  63.5% (old  63.4 / new  63.7) Rs  -136
+  gapc   gap up               n   535 win  66.2% (old  65.8 / new  66.8) Rs   -67
+  rngc   quiet so far         n   713 win  65.9% (old  65.0 / new  67.6) Rs  -189
+  rngc   normal               n  1199 win  63.1% (old  64.2 / new  61.7) Rs  -161
+  rngc   already wide         n  1103 win  63.0% (old  62.0 / new  64.4) Rs   -49
+  exp    day before           n   734 win  56.7% (old  55.8 / new  57.8) Rs   -87 (worse)
+  exp    expiry day           n   537 win  67.6% (old  65.0 / new  71.5) Rs  -134
+  exp    other days           n  1744 win  65.5% (old  66.4 / new  64.3) Rs  -141
+  dir    against day's move   n   571 win  61.3% (old  60.9 / new  61.8) Rs  -140
+  dir    with day's move      n  2444 win  64.3% (old  64.2 / new  64.5) Rs  -124
+
+### SENSEX SC3V: 4319 trades, win 63.5%, Rs -139
+  time   09:30-10:00          n   717 win  67.9% (old  66.7 / new  69.7) Rs   -83 <==
+  time   10:00-10:45          n   606 win  64.5% (old  65.1 / new  63.8) Rs  -195
+  time   10:45-12:15          n  1150 win  64.5% (old  64.1 / new  65.1) Rs  -179
+  time   12:15-13:45          n  1057 win  64.4% (old  62.5 / new  67.6) Rs   -95
+  time   13:45-14:46          n   789 win  56.0% (old  57.1 / new  54.5) Rs  -146 (worse)
+  vixlvl <12                  n   932 win  59.9% (old  59.6 / new  60.1) Rs  -188 (worse)
+  vixlvl 12-14                n  1162 win  62.2% (old  60.0 / new  65.0) Rs  -136
+  vixlvl 14-17                n  1117 win  66.3% (old  65.3 / new  67.8) Rs   -51
+  vixlvl >17                  n  1108 win  65.1% (old  65.4 / new  64.2) Rs  -189
+  vixchg VIX falling          n   763 win  60.3% (old  62.6 / new  57.0) Rs  -224
+  vixchg VIX flat             n  2906 win  63.7% (old  62.3 / new  65.6) Rs  -145
+  vixchg VIX rising           n   650 win  66.6% (old  66.6 / new  66.7) Rs   -10 <==
+  gapc   gap down             n   567 win  65.8% (old  64.6 / new  67.6) Rs  -140
+  gapc   flat open            n  2997 win  63.2% (old  63.1 / new  63.4) Rs  -134
+  gapc   gap up               n   755 win  62.9% (old  61.6 / new  65.8) Rs  -156
+  rngc   quiet so far         n  1094 win  64.2% (old  63.4 / new  65.4) Rs  -173
+  rngc   normal               n  1725 win  64.1% (old  64.1 / new  64.1) Rs  -160
+  rngc   already wide         n  1500 win  62.3% (old  61.3 / new  63.7) Rs   -88
+  exp    day before           n  1134 win  59.2% (old  59.7 / new  58.5) Rs   -89 (worse)
+  exp    expiry day           n   712 win  65.9% (old  65.4 / new  66.6) Rs  -158
+  exp    other days           n  2473 win  64.8% (old  63.7 / new  66.4) Rs  -156
+  dir    against day's move   n  1052 win  61.8% (old  62.7 / new  60.6) Rs  -210
+  dir    with day's move      n  3267 win  64.1% (old  63.1 / new  65.5) Rs  -116
+
+### SENSEX SC3: 5564 trades, win 61.1%, Rs -192
+  time   09:30-10:00          n   765 win  68.4% (old  66.7 / new  70.7) Rs   -69 <==
+  time   10:00-10:45          n   926 win  63.8% (old  64.3 / new  63.2) Rs  -197
+  time   10:45-12:15          n  1441 win  61.1% (old  60.0 / new  62.5) Rs  -249
+  time   12:15-13:45          n  1388 win  59.3% (old  59.0 / new  59.7) Rs  -226
+  time   13:45-14:46          n  1044 win  55.7% (old  57.5 / new  53.5) Rs  -155 (worse)
+  vixlvl <12                  n  1186 win  57.9% (old  57.6 / new  58.2) Rs  -205 (worse)
+  vixlvl 12-14                n  1500 win  58.7% (old  57.2 / new  60.3) Rs  -212
+  vixlvl 14-17                n  1434 win  62.3% (old  61.3 / new  63.8) Rs  -181
+  vixlvl >17                  n  1444 win  65.0% (old  65.3 / new  64.1) Rs  -173 <==
+  vixchg VIX falling          n  1025 win  60.4% (old  61.7 / new  58.6) Rs  -189
+  vixchg VIX flat             n  3690 win  61.5% (old  60.9 / new  62.2) Rs  -194
+  vixchg VIX rising           n   849 win  60.3% (old  60.0 / new  60.7) Rs  -189
+  gapc   gap down             n   752 win  63.2% (old  64.8 / new  60.5) Rs  -213
+  gapc   flat open            n  3817 win  60.9% (old  60.8 / new  61.1) Rs  -181
+  gapc   gap up               n   995 win  60.1% (old  58.4 / new  63.3) Rs  -221
+  rngc   quiet so far         n  1305 win  63.1% (old  61.7 / new  65.5) Rs  -175
+  rngc   normal               n  2220 win  61.9% (old  63.0 / new  60.5) Rs  -200
+  rngc   already wide         n  2039 win  58.9% (old  58.0 / new  60.0) Rs  -194
+  exp    day before           n  1538 win  55.3% (old  54.7 / new  56.1) Rs  -165 (worse)
+  exp    expiry day           n   848 win  61.1% (old  59.3 / new  63.3) Rs  -330
+  exp    other days           n  3178 win  63.9% (old  64.1 / new  63.5) Rs  -169
+  dir    against day's move   n  3329 win  60.3% (old  60.6 / new  60.1) Rs  -216
+  dir    with day's move      n  2235 win  62.2% (old  61.4 / new  63.2) Rs  -157
+
+### NIFTY: after a strong 15-min move, % of next 15-min bars that CONTINUE (50% = coin flip)
+  bar ending 09:45: continue  50.6%  (n 824)
+  bar ending 10:00: continue  52.9%  (n 745)
+  bar ending 10:15: continue  49.6%  (n 694)
+  bar ending 10:30: continue  47.6%  (n 654)
+  bar ending 10:45: continue  47.6%  (n 580)
+  bar ending 11:00: continue  48.4%  (n 543)
+  bar ending 11:15: continue  45.2%  (n 535)
+  bar ending 11:30: continue  48.1%  (n 524)
+  bar ending 11:45: continue  50.2%  (n 516)
+  bar ending 12:00: continue  48.9%  (n 503)
+  bar ending 12:15: continue  51.0%  (n 506)
+  bar ending 12:30: continue  52.2%  (n 460)
+  bar ending 12:45: continue  48.8%  (n 529)
+  bar ending 13:00: continue  44.4%  (n 496)
+  bar ending 13:15: continue  46.6%  (n 511)
+  bar ending 13:30: continue  46.7%  (n 508)
+  bar ending 13:45: continue  50.3%  (n 551)
+  bar ending 14:00: continue  50.5%  (n 527)
+  bar ending 14:15: continue  48.7%  (n 585)
+  bar ending 14:30: continue  47.3%  (n 590)
+  bar ending 14:45: continue  46.5%  (n 613)
+  bar ending 15:00: continue  53.1%  (n 537)
+
+### SENSEX: after a strong 15-min move, % of next 15-min bars that CONTINUE (50% = coin flip)
+  bar ending 09:45: continue  49.9%  (n 802)
+  bar ending 10:00: continue  50.1%  (n 747)
+  bar ending 10:15: continue  49.6%  (n 691)
+  bar ending 10:30: continue  48.0%  (n 646)
+  bar ending 10:45: continue  46.5%  (n 572)
+  bar ending 11:00: continue  46.6%  (n 532)
+  bar ending 11:15: continue  47.8%  (n 536)
+  bar ending 11:30: continue  49.7%  (n 513)
+  bar ending 11:45: continue  50.6%  (n 504)
+  bar ending 12:00: continue  46.5%  (n 510)
+  bar ending 12:15: continue  49.7%  (n 499)
+  bar ending 12:30: continue  52.6%  (n 464)
+  bar ending 12:45: continue  50.1%  (n 525)
+  bar ending 13:00: continue  45.0%  (n 482)
+  bar ending 13:15: continue  47.3%  (n 501)
+  bar ending 13:30: continue  48.0%  (n 498)
+  bar ending 13:45: continue  50.2%  (n 562)
+  bar ending 14:00: continue  50.4%  (n 534)
+  bar ending 14:15: continue  47.1%  (n 584)
+  bar ending 14:30: continue  46.5%  (n 561)
+  bar ending 14:45: continue  47.8%  (n 617)
+  bar ending 15:00: continue  51.5%  (n 530)
+
+### NIFTY vs SENSEX 1-min returns: same-minute corr 0.133; NIFTY->next SENSEX 0.017; SENSEX->next NIFTY 0.005
+NIFTY  SC7   as is                              0.85/day win  66.3% (old 64.6/new 68.2) Rs   -92 (old  -131/new   -45)
+NIFTY  SC7   no entries after 13:45             0.68/day win  66.6% (old 65.3/new 68.3) Rs  -106 (old  -133/new   -74)
+NIFTY  SC7   + day range >= half normal         0.56/day win  69.0% (old 68.5/new 69.5) Rs   -38 (old   -59/new   -14)
+NIFTY  SC8   as is                              2.40/day win  64.0% (old 64.3/new 63.5) Rs  -129 (old  -119/new  -143)
+NIFTY  SC8   no entries after 13:45             1.94/day win  66.2% (old 66.0/new 66.5) Rs  -128 (old  -125/new  -132)
+NIFTY  SC8   only 09:30-12:00                   1.21/day win  65.6% (old 64.7/new 66.9) Rs  -150 (old  -153/new  -145)
+NIFTY  SC3V  as is                              3.42/day win  63.0% (old 62.7/new 63.4) Rs  -170 (old  -162/new  -181)
+NIFTY  SC3V  no entries after 13:45             2.80/day win  64.4% (old 64.1/new 64.9) Rs  -178 (old  -166/new  -194)
+NIFTY  SC3V  + VIX not falling                  2.37/day win  64.6% (old 63.6/new 65.8) Rs  -167 (old  -170/new  -162)
+NIFTY  SC7M  as is                              3.58/day win  62.7% (old 62.8/new 62.7) Rs  -146 (old  -144/new  -150)
+NIFTY  SC7M  no entries after 13:45             2.94/day win  64.0% (old 63.2/new 65.0) Rs  -153 (old  -163/new  -137)
+NIFTY  SC7M  only 09:30-12:00                   1.88/day win  64.5% (old 64.2/new 65.0) Rs  -187 (old  -186/new  -190)
+SENSEX SC7   as is                              0.85/day win  68.7% (old 69.7/new 67.5) Rs   -32 (old   -46/new   -15)
+SENSEX SC7   no entries after 13:45             0.67/day win  70.2% (old 71.1/new 69.1) Rs   -41 (old   -44/new   -37)
+SENSEX SC7   + day range >= half normal         0.59/day win  71.7% (old 72.9/new 70.3) Rs    12 (old     2/new    25)
+SENSEX SC8   as is                              2.44/day win  63.7% (old 63.6/new 63.9) Rs  -127 (old  -115/new  -144)
+SENSEX SC8   no entries after 13:45             1.99/day win  65.6% (old 64.5/new 67.1) Rs  -135 (old  -144/new  -123)
+SENSEX SC8   only 09:30-12:00                   1.25/day win  66.2% (old 66.1/new 66.4) Rs  -166 (old  -153/new  -185)
+SENSEX SC3V  as is                              3.50/day win  63.5% (old 63.0/new 64.2) Rs  -139 (old  -141/new  -135)
+SENSEX SC3V  no entries after 13:45             2.85/day win  65.2% (old 64.3/new 66.4) Rs  -136 (old  -140/new  -131)
+SENSEX SC3V  + VIX not falling                  2.39/day win  65.3% (old 63.6/new 67.7) Rs  -130 (old  -154/new   -97)
+SENSEX SC7M  as is                              3.64/day win  62.3% (old 62.3/new 62.3) Rs  -154 (old  -154/new  -154)
+SENSEX SC7M  no entries after 13:45             2.97/day win  63.5% (old 63.0/new 64.2) Rs  -163 (old  -172/new  -151)
+SENSEX SC7M  only 09:30-12:00                   1.90/day win  63.3% (old 63.1/new 63.6) Rs  -193 (old  -196/new  -189)
+NIFTY vs SENSEX (date-aligned): same-minute corr 0.878; NIFTY(t)->SENSEX(t+1) 0.125; SENSEX(t)->NIFTY(t+1) 0.014; 5-min divergence >0.08%: 97 cases in 5 yrs, closes 72%
