@@ -26,6 +26,8 @@ class R:
 def fake_post(url, headers, data, timeout):
     b = json.loads(data); calls.append((headers, b))
     if mode["x"] == "401": return R(401, {"errorCode": "DH-901", "errorMessage": "Invalid token"})
+    span = (date.fromisoformat(b["toDate"]) - date.fromisoformat(b["fromDate"])).days
+    if span != 1: return R(400, {"errorType": "Input_Exception", "errorCode": "DH-905", "errorMessage": "Missing required fields"})
     if b["exchangeSegment"] == "BSE_FNO" and b["fromDate"] < "2026-10-01": return R(200, {"data": {"ce": None, "pe": None}})
     side = "ce" if b["drvOptionType"] == "CALL" else "pe"
     from datetime import datetime, timedelta, timezone
@@ -38,7 +40,9 @@ def fake_post(url, headers, data, timeout):
 
 dhan.requests.post = fake_post
 config.save_local("dhan", {"client_id": "1000000001", "access_token": "SECRET-TOKEN"})
+dhan.DATE_MODE["end"] = 0
 ok = dhan.test()
+check("T0 test finds the working date format and remembers it", config.local_settings()["dhan"].get("date_end") == 1)
 h, b = calls[-1]
 check("T1 test call: headers carry token + client id, body as documented",
       ok and h["access-token"] == "SECRET-TOKEN" and h["client-id"] == "1000000001" and b["strike"] == "ATM"
@@ -48,7 +52,9 @@ dhan.download(years=0.25)
 n1 = len(calls)
 f = os.path.join(T, "dhan_data", "combined", "NIFTY_CALL_ATM+1.csv.gz")
 rows = list(csv.reader(gzip.open(f, "rt")))
-check("T2 7 strikes x 2 sides x windows x 2 indices requested", n1 == 2 * 7 * 2 * len(dhan.windows(0.25)), str(n1))
+nd = len(dhan.trading_days(0.25))
+check("T2 one day per call: 7 strikes x 2 sides x weekdays x 2 indices", n1 == 2 * 7 * 2 * nd and all(
+    (date.fromisoformat(b["toDate"]) - date.fromisoformat(b["fromDate"])).days == 1 for h, b in calls), f"{n1} vs {2*7*2*nd}")
 check("T3 combined file: header + IST time + strike/OI/IV/spot", rows[0][:3] == ["time", "open", "high"] and rows[1][0].endswith("09:15")
       and rows[1][8] == "25700" and rows[1][6] == "120000", str(rows[:2]))
 sx = [b for h, b in calls if b["exchangeSegment"] == "BSE_FNO"]

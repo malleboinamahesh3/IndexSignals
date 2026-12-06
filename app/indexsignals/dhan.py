@@ -2,12 +2,12 @@
 
 Data: POST https://api.dhan.co/v2/charts/rollingoption - expired index options on a ROLLING basis: the strike is chosen
 relative to spot each minute (ATM, ATM+1, ATM-1 ...), 1-minute candles with open/high/low/close, volume, OI, IV, the
-strike actually used and spot. Up to 30 days per call, up to 5 years back, index options up to ATM+/-10.
+strike actually used and spot. Since Nov-2026 Dhan allows ONE day per call (DH-905 otherwise); up to 5 years back, index options up to ATM+/-10.
 
 Commands (from the app folder):  python -m indexsignals dhan setup      (Setup-Dhan.bat)
                                  python -m indexsignals dhan download   (Download-DhanData.bat)  [--wide] [--years N]
 Credentials are kept only in settings.local.json (never committed, never printed).
-Files: dhan_data/<INDEX>/<CALL|PUT>_<ATM+n>/<YYYY-MM-DD>.csv.gz per 30-day window (resumable), and at the end
+Files: dhan_data/<INDEX>/<YYYY>/<YYYY-MM-DD>.csv.gz per day, all series (resumable), and at the end
        dhan_data/combined/<INDEX>_<CALL|PUT>_<ATM+n>.csv.gz (one file per series) - dhan_data/ is not sent to GitHub.
 """
 import csv
@@ -28,8 +28,7 @@ UNDERLYING = {"NIFTY": ("NSE_FNO", 13), "SENSEX": ("BSE_FNO", 51)}     # Dhan se
 FIELDS = ["open", "high", "low", "close", "volume", "oi", "iv", "strike", "spot"]
 OUT = os.path.join(config.ROOT, "dhan_data")
 IST = timezone(timedelta(hours=5, minutes=30))
-WINDOW = 30                                  # days per call (Dhan: up to 30)
-PAUSE = 0.6                                  # seconds between calls (gentle on rate limits)
+PAUSE = 0.25                                 # seconds between calls (gentle on rate limits)
 
 
 def creds():
@@ -77,6 +76,13 @@ def rows(js, side):
 
 
 # ------------------------------------------------------------------------------------------------ setup
+DATE_MODE = {"end": 1}       # Dhan (Nov-2026): ONE day per request. end = +1 -> toDate is the next day; 0 -> same day
+
+
+def day_body(sym, strike, side, d):
+    return body(sym, strike, side, d, d + timedelta(days=DATE_MODE["end"]))
+
+
 def setup():
     print("Dhan Data API setup. Your Client ID and Access Token are saved ONLY in settings.local.json on this PC")
     print("(never sent to GitHub, never shown again). Find them in Dhan Web > Profile > DhanHQ Trading APIs.\n")
@@ -86,101 +92,123 @@ def setup():
     if not cid or not tok:
         print("Nothing saved - both values are needed."); return False
     config.save_local("dhan", {"client_id": cid, "access_token": tok})
-    print("Saved. Testing with one small request (NIFTY ATM call, a few days last month)...")
+    print("Saved. Testing with one small request (NIFTY ATM call, one day last month)...")
     return test()
 
 
+def _recent_weekday(back=20):
+    d = date.today() - timedelta(days=back)
+    while d.weekday() >= 5: d -= timedelta(days=1)
+    return d
+
+
 def test():
+    """one-day request; tries both date conventions (toDate = next day / same day) and remembers the one that works"""
     cid, tok = creds()
     if not cid or not tok:
         print("No Dhan credentials yet - run Setup-Dhan.bat."); return False
-    to = date.today() - timedelta(days=20); frm = to - timedelta(days=5)
-    js, err = _post(cid, tok, body("NIFTY", "ATM", "CALL", frm, to))
-    if err:
-        print(f"Test FAILED: {err}")
-        print("Check: Data API subscription active, Client ID correct, token not expired (generate a new one in Dhan Web).")
-        return False
-    r = rows(js, "CALL")
-    print(f"Test OK: {len(r)} one-minute candles received" + (f", e.g. {r[0][0]} strike {r[0][8]} close {r[0][4]}" if r else ""))
-    return bool(r)
+    err = None
+    for back in (20, 21, 22, 27):
+        d = _recent_weekday(back)
+        for end in (1, 0):
+            DATE_MODE["end"] = end
+            js, err = _post(cid, tok, day_body("NIFTY", "ATM", "CALL", d))
+            if err and ("401" in err or "403" in err): break
+            r = rows(js, "CALL") if not err else []
+            if r:
+                config.save_local("dhan", {"date_end": end})
+                print(f"Test OK: {len(r)} one-minute candles for {d}, e.g. {r[0][0]} strike {r[0][8]} close {r[0][4]} OI {r[0][6]}")
+                return True
+        if err and ("401" in err or "403" in err): break
+    print(f"Test FAILED: {err}")
+    print("Check: Data API subscription active, Client ID correct, token not expired (generate a new one in Dhan Web).")
+    return False
 
 
 # ------------------------------------------------------------------------------------------------ download
-def windows(years):
-    end = date.today() - timedelta(days=1); start = end - timedelta(days=int(365.25 * years))
-    w = []; a = start
-    while a <= end:
-        b = min(a + timedelta(days=WINDOW - 1), end); w.append((a, b)); a = b + timedelta(days=1)
-    return list(reversed(w))                                              # newest first: useful data arrives early
+def trading_days(years):
+    end = date.today() - timedelta(days=1); d = end - timedelta(days=int(365.25 * years)); out = []
+    while d <= end:
+        if d.weekday() < 5: out.append(d)
+        d += timedelta(days=1)
+    return list(reversed(out))                                            # newest first: useful data arrives early
 
 
-def _write(path, data):
+def _write(path, data, header=None):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".part"
     with gzip.open(tmp, "wt", newline="", encoding="utf-8") as f:
-        wr = csv.writer(f); wr.writerow(["time"] + FIELDS); wr.writerows(data)
+        wr = csv.writer(f); wr.writerow(header or (["time"] + FIELDS)); wr.writerows(data)
     os.replace(tmp, path)
+
+
+def _day_path(sym, d):
+    return os.path.join(OUT, sym, f"{d.year}", f"{d.isoformat()}.csv.gz")
 
 
 def download(years=5, wide=False, syms=("NIFTY", "SENSEX")):
     cid, tok = creds()
     if not cid or not tok:
         print("No Dhan credentials yet - run Setup-Dhan.bat first."); return False
+    if "date_end" not in config.local_settings().get("dhan", {}):           # first run (or old setup): find the format
+        if not test(): return False
+    DATE_MODE["end"] = int(config.local_settings().get("dhan", {}).get("date_end", 1))
     n = 10 if wide else 3
     strikes = ["ATM"] + [f"ATM{s}{i}" for i in range(1, n + 1) for s in ("+", "-")]
-    wins = windows(years)
-    jobs = [(sym, st, side, a, b) for sym in syms for st in strikes for side in ("CALL", "PUT") for a, b in wins]
-    todo = [j for j in jobs if not os.path.exists(_path(*j))]
-    print(f"Dhan download: {len(syms)} indices x {len(strikes)} strikes x 2 sides x {len(wins)} windows = {len(jobs)} files; "
-          f"{len(jobs) - len(todo)} already done, {len(todo)} to fetch (~{len(todo) * (PAUSE + 0.8) / 60:.0f} min).")
+    days = trading_days(years)
+    todo = [(sym, d) for d in days for sym in syms if not os.path.exists(_day_path(sym, d))]
+    per = len(strikes) * 2
+    print(f"Dhan download (one day per request): {len(syms)} indices x {len(days)} weekdays x {per} series; "
+          f"{len(days) * len(syms) - len(todo)} days already done, {len(todo)} to fetch "
+          f"(~{len(todo) * per * (PAUSE + 0.35) / 3600:.1f} hours). Newest days first.")
     print("You can close this window any time - running it again continues where it stopped.\n")
-    log = open(os.path.join(OUT, "download_log.txt") if os.path.isdir(OUT) else _mk_log(), "a", encoding="utf-8")
+    os.makedirs(OUT, exist_ok=True)
+    log = open(os.path.join(OUT, "download_log.txt"), "a", encoding="utf-8")
     t0 = time.time(); got = empty = bad = 0
-    for i, (sym, st, side, a, b) in enumerate(todo, 1):
-        js, err = _post(cid, tok, body(sym, st, side, a, b))
-        if err and ("401" in err or "403" in err):
-            print(f"\nStopped: Dhan refused the token ({err[:120]}). Generate a new token and run Setup-Dhan.bat again.")
-            log.write(f"{datetime.now():%Y-%m-%d %H:%M} STOP token refused\n"); log.close(); return False
-        data = rows(js, side) if not err else []
-        if err: bad += 1; log.write(f"{sym} {st} {side} {a}..{b}: {err[:200]}\n")
-        elif not data: empty += 1
-        else: got += 1
-        if not err: _write(_path(sym, st, side, a, b), data)              # empty windows saved too (no re-asking)
-        if i % 20 == 0 or i == len(todo):
+    for i, (sym, d) in enumerate(todo, 1):
+        data = []; failed = False
+        for st in strikes:
+            for side in ("CALL", "PUT"):
+                js, err = _post(cid, tok, day_body(sym, st, side, d))
+                if err and ("401" in err or "403" in err):
+                    print(f"\nStopped: Dhan refused the token ({err[:120]}). Generate a new token and run Setup-Dhan.bat again.")
+                    log.write(f"{datetime.now():%Y-%m-%d %H:%M} STOP token refused\n"); log.close(); return False
+                if err:
+                    failed = True; log.write(f"{sym} {d} {st} {side}: {err[:200]}\n")
+                else:
+                    data += [[side, st] + r for r in rows(js, side)]
+                time.sleep(PAUSE)
+        if failed: bad += 1; continue                                     # day retried next run
+        _write(_day_path(sym, d), data, ["side", "strike_pos", "time"] + FIELDS)   # holidays saved empty (not asked again)
+        if data: got += 1
+        else: empty += 1
+        if i % 5 == 0 or i == len(todo):
             el = time.time() - t0; eta = el / i * (len(todo) - i)
-            print(f"  {i}/{len(todo)}  with data {got}, empty {empty}, failed {bad}  - about {eta / 60:.0f} min left", flush=True)
-        time.sleep(PAUSE)
+            print(f"  {i}/{len(todo)} days ({sym} {d})  with data {got}, holiday/empty {empty}, failed {bad} - about {eta / 3600:.1f} h left", flush=True)
     log.close()
-    print(f"\nDownload finished: {got} windows with data, {empty} empty (e.g. before SENSEX weekly options existed), {bad} failed.")
-    if bad: print("Failed windows are retried if you run it again.")
-    combine(syms, strikes)
+    print(f"\nDownload finished: {got} days with data, {empty} empty (holidays, or before SENSEX weekly options existed), {bad} failed.")
+    if bad: print("Failed days are retried if you run it again.")
+    combine(syms)
     return True
 
 
-def _mk_log():
-    os.makedirs(OUT, exist_ok=True); return os.path.join(OUT, "download_log.txt")
-
-
-def _path(sym, st, side, a, b):
-    return os.path.join(OUT, sym, f"{side}_{st}", f"{a.isoformat()}.csv.gz")
-
-
-def combine(syms=("NIFTY", "SENSEX"), strikes=None):
-    """one gz CSV per index / side / strike, sorted by time, no duplicates"""
+def combine(syms=("NIFTY", "SENSEX")):
+    """one gz CSV per index / side / strike position, sorted by time"""
     out = os.path.join(OUT, "combined"); os.makedirs(out, exist_ok=True); total = 0
     for sym in syms:
         base = os.path.join(OUT, sym)
         if not os.path.isdir(base): continue
-        for series in sorted(os.listdir(base)):
-            if strikes and series.split("_", 1)[1] not in strikes: continue
-            seen = {}
-            for fn in sorted(os.listdir(os.path.join(base, series))):
+        series = {}
+        for yr in sorted(os.listdir(base)):
+            ydir = os.path.join(base, yr)
+            if not os.path.isdir(ydir): continue
+            for fn in sorted(os.listdir(ydir)):
                 if not fn.endswith(".csv.gz"): continue
-                with gzip.open(os.path.join(base, series, fn), "rt", encoding="utf-8") as f:
+                with gzip.open(os.path.join(ydir, fn), "rt", encoding="utf-8") as f:
                     rd = csv.reader(f); next(rd, None)
-                    for r in rd: seen[r[0]] = r
-            if not seen: continue
-            _write(os.path.join(out, f"{sym}_{series}.csv.gz"), [seen[k] for k in sorted(seen)]); total += len(seen)
+                    for r in rd: series.setdefault((r[0], r[1]), {})[r[2]] = r[2:]
+        for (side, st), m in series.items():
+            _write(os.path.join(out, f"{sym}_{side}_{st}.csv.gz"), [m[k] for k in sorted(m)]); total += len(m)
     print(f"Combined files written to {out} ({total:,} one-minute rows).")
 
 

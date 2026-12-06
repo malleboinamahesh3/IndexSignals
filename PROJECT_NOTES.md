@@ -259,3 +259,7 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   WEEK expiryCode 1, ATM+/-3 default, --wide = +/-10, 1-min OHLC/volume/OI/IV/strike/spot, 30-day windows newest first,
   resumable, empty windows cached, stops on 401/403; combined per series in dhan_data/combined/; dhan_data/ git-ignored).
   Credentials never pasted in chat (user offered; declined for safety). Test: research/dev-tests/test_dhan.py.
+- 06-Dec 22:00: rollingoption returned DH-905 for a 5-day test. Dhan (forum reply, 02-Nov-2026): "you can now fetch up to
+  1 day of data per API request". Downloader switched to ONE weekday per call (toDate = next day, auto-detected and saved
+  as dhan.date_end), day files dhan_data/<IDX>/<YYYY>/<date>.csv.gz with all 14 series, newest first, ~0.6 s per call
+  (~36k calls for 5 yrs x 2 indices x ATM+/-3 -> several hours, resumable).
