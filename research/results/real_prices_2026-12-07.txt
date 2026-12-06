@@ -1,0 +1,118 @@
+[NIFTY] real option data: 1236 days loaded in 12s
+NIFTY SC3                     9056 trades 7.37/day  win  69.8% (old 69.4 / new 70.3)  Rs/trade   -136 (old  -143 / new  -125)  total Rs -1,229,883  years+ 0/6  hold 4m  [86s]
+NIFTY SC3V                    4078 trades 3.56/day  win  74.7% (old 74.5 / new 74.9)  Rs/trade   -131 (old  -125 / new  -139)  total Rs  -533,696  years+ 0/6  hold 5m  [82s]
+NIFTY SC3T                    9024 trades 7.35/day  win  61.7% (old 61.1 / new 62.7)  Rs/trade   -108 (old  -125 / new   -84)  total Rs  -978,372  years+ 0/6  hold 6m  [82s]
+NIFTY SC4                     5172 trades 4.28/day  win  53.7% (old 52.9 / new 54.9)  Rs/trade   -120 (old  -122 / new  -116)  total Rs  -619,674  years+ 0/6  hold 5m  [10s]
+NIFTY SC4T                     964 trades 1.38/day  win  56.3% (old 55.4 / new 57.8)  Rs/trade   -120 (old  -136 / new   -97)  total Rs  -115,997  years+ 0/6  hold 6m  [9s]
+NIFTY SC7                      772 trades 1.40/day  win  71.2% (old 71.1 / new 71.5)  Rs/trade    -66 (old   -76 / new   -52)  total Rs   -50,966  years+ 1/6  hold 6m  [30s]
+NIFTY SC7M                    6368 trades 5.19/day  win  64.9% (old 65.2 / new 64.5)  Rs/trade    -79 (old   -83 / new   -73)  total Rs  -503,395  years+ 0/6  hold 5m  [31s]
+NIFTY SC8                     2979 trades 2.55/day  win  65.5% (old 65.2 / new 65.9)  Rs/trade   -112 (old  -106 / new  -121)  total Rs  -334,283  years+ 1/6  hold 7m  [26s]
+NIFTY SC1                     1615 trades 5.26/day  win  60.9% (old 59.6 / new 62.8)  Rs/trade    -86 (old   -81 / new   -94)  total Rs  -138,642  years+ 0/6  hold 4m  [32s]
+NIFTY SC2                     2149 trades 5.04/day  win  58.2% (old 57.6 / new 59.1)  Rs/trade   -108 (old   -83 / new  -146)  total Rs  -232,426  years+ 0/6  hold 3m  [1s]
+NIFTY SC5                    13764 trades 11.21/day  win  61.0% (old 60.4 / new 61.7)  Rs/trade   -118 (old  -125 / new  -108)  total Rs -1,625,927  years+ 0/6  hold 6m  [24s]
+NIFTY SC6                     7766 trades 6.32/day  win  61.9% (old 61.8 / new 62.1)  Rs/trade   -104 (old  -114 / new   -90)  total Rs  -809,745  years+ 0/6  hold 6m  [37s]
+[SENSEX] real option data: 881 days loaded in 8s
+SENSEX SC3                    6430 trades 7.36/day  win  65.2% (old 62.5 / new 69.3)  Rs/trade   -158 (old  -165 / new  -148)  total Rs -1,016,333  years+ 0/4  hold 4m  [59s]
+SENSEX SC3V                   2937 trades 3.54/day  win  73.4% (old 71.6 / new 76.0)  Rs/trade   -123 (old  -142 / new   -94)  total Rs  -361,039  years+ 0/4  hold 5m  [55s]
+SENSEX SC3T                   6361 trades 7.28/day  win  56.9% (old 53.9 / new 61.3)  Rs/trade   -138 (old  -150 / new  -121)  total Rs  -878,907  years+ 0/4  hold 5m  [56s]
+SENSEX SC4                    3626 trades 4.20/day  win  51.9% (old 51.0 / new 53.1)  Rs/trade   -118 (old  -114 / new  -124)  total Rs  -429,160  years+ 0/4  hold 6m  [7s]
+SENSEX SC4T                    696 trades 1.38/day  win  54.3% (old 53.5 / new 55.6)  Rs/trade   -103 (old   -95 / new  -115)  total Rs   -71,938  years+ 0/4  hold 8m  [6s]
+SENSEX SC7                     567 trades 1.38/day  win  74.1% (old 73.2 / new 75.3)  Rs/trade     -6 (old    -4 / new   -10)  total Rs    -3,526  years+ 1/4  hold 7m  [22s]
+SENSEX SC7M                   4361 trades 4.99/day  win  63.4% (old 60.9 / new 67.0)  Rs/trade   -114 (old  -132 / new   -87)  total Rs  -495,470  years+ 0/4  hold 5m  [21s]
+SENSEX SC8                    2150 trades 2.58/day  win  61.6% (old 57.8 / new 67.2)  Rs/trade   -147 (old  -179 / new   -99)  total Rs  -316,610  years+ 0/4  hold 8m  [17s]
+SENSEX SC1                    1176 trades 5.00/day  win  57.2% (old 55.8 / new 59.3)  Rs/trade   -112 (old  -126 / new   -91)  total Rs  -131,718  years+ 0/4  hold 4m  [22s]
+SENSEX SC2                    1556 trades 5.07/day  win  56.7% (old 54.8 / new 59.6)  Rs/trade    -93 (old  -105 / new   -75)  total Rs  -144,910  years+ 0/4  hold 3m  [1s]
+SENSEX SC5                    9479 trades 10.85/day  win  56.4% (old 52.9 / new 61.6)  Rs/trade   -146 (old  -169 / new  -113)  total Rs -1,388,652  years+ 0/4  hold 5m  [16s]
+SENSEX SC6                    5495 trades 6.29/day  win  57.9% (old 55.5 / new 61.5)  Rs/trade   -120 (old  -130 / new  -105)  total Rs  -660,196  years+ 0/4  hold 6m  [25s]
+
+=== NIFTY SC7: 772 trades - exit grid on real prices
+  tgt5/stop20 (SC3 now)        win  76.6%  Rs/trade   -101  (1st half   -76 / 2nd  -126)
+  ladder/stop20 (scalps now)   win  71.2%  Rs/trade    -66  (1st half   -54 / 2nd   -78)
+  ladder/stop10                win  60.0%  Rs/trade    -60  (1st half   -45 / 2nd   -76)
+  ladder/stop15                win  67.5%  Rs/trade    -52  (1st half   -41 / 2nd   -63)
+  tgt10/stop10                 win  50.1%  Rs/trade    -72  (1st half   -56 / 2nd   -88)
+  tgt10/stop15                 win  59.6%  Rs/trade    -61  (1st half   -62 / 2nd   -60)
+  tgt15/stop15                 win  48.7%  Rs/trade    -74  (1st half   -41 / 2nd  -106)
+  tgt20/stop20                 win  48.4%  Rs/trade    -93  (1st half   -49 / 2nd  -137)
+  tgt8/stop20                  win  69.6%  Rs/trade    -97  (1st half   -82 / 2nd  -112)
+  tgt3/stop20                  win  76.7%  Rs/trade   -122  (1st half   -94 / 2nd  -151)
+  --- entry conditions (base win 71.2%, Rs -66) - quartiles, Q1 = lowest
+  iv          Q1: 74.6% Rs  -27 [5.32..11.60]  Q2: 76.2% Rs   13 [11.61..14.83]  Q3: 69.4% Rs -117 [14.84..20.38]  Q4: 64.8% Rs -133 [20.46..78.33]
+  div15       Q1: 64.8% Rs -118 [-9.86..-0.56]  Q2: 75.1% Rs  -86 [-0.56..-0.14]  Q3: 73.6% Rs  -52 [-0.14..0.23]  Q4: 71.5% Rs   -8 [0.23..6.14]
+  own_oi_chg  Q1: 76.2% Rs   -6 [-35.48..-8.70]  Q2: 71.5% Rs  -92 [-8.56..-0.37]  Q3: 74.1% Rs  -28 [-0.34..2.24]  Q4: 63.2% Rs -139 [2.31..29.76]
+  opp_oi_chg  Q1: 68.9% Rs  -41 [-25.09..1.34]  Q2: 73.1% Rs  -99 [1.37..5.11]  Q3: 67.9% Rs -149 [5.14..19.09]  Q4: 75.1% Rs   25 [19.31..168.83]
+  pcr_dir     Q1: 68.4% Rs  -75 [0.55..1.01]  Q2: 74.6% Rs  -91 [1.01..1.16]  Q3: 66.8% Rs  -61 [1.16..1.33]  Q4: 75.1% Rs  -37 [1.33..2.10]
+
+=== NIFTY SC3V: 4078 trades - exit grid on real prices
+  tgt5/stop20 (SC3 now)        win  74.7%  Rs/trade   -131  (1st half  -123 / 2nd  -139)
+  ladder/stop20 (scalps now)   win  66.0%  Rs/trade    -92  (1st half   -97 / 2nd   -88)
+  ladder/stop10                win  53.8%  Rs/trade    -95  (1st half   -94 / 2nd   -97)
+  ladder/stop15                win  61.6%  Rs/trade    -88  (1st half   -85 / 2nd   -91)
+  tgt10/stop10                 win  47.6%  Rs/trade   -116  (1st half  -103 / 2nd  -129)
+  tgt10/stop15                 win  57.9%  Rs/trade   -109  (1st half   -96 / 2nd  -123)
+  tgt15/stop15                 win  48.6%  Rs/trade   -108  (1st half   -97 / 2nd  -119)
+  tgt20/stop20                 win  48.3%  Rs/trade   -119  (1st half  -125 / 2nd  -113)
+  tgt8/stop20                  win  68.3%  Rs/trade   -122  (1st half  -129 / 2nd  -115)
+  tgt3/stop20                  win  74.3%  Rs/trade   -132  (1st half  -114 / 2nd  -151)
+  --- entry conditions (base win 74.7%, Rs -131) - quartiles, Q1 = lowest
+  iv          Q1: 73.4% Rs -125 [0.00..11.55]  Q2: 73.7% Rs -144 [11.55..15.02]  Q3: 74.2% Rs -134 [15.02..19.76]  Q4: 77.4% Rs -121 [19.76..81.43]
+  div15       Q1: 74.2% Rs -113 [-11.49..-0.51]  Q2: 75.0% Rs -124 [-0.51..-0.13]  Q3: 75.9% Rs -131 [-0.13..0.18]  Q4: 73.6% Rs -156 [0.18..12.63]
+  own_oi_chg  Q1: 73.9% Rs -148 [-28.64..1.02]  Q2: 75.0% Rs -111 [1.03..3.52]  Q3: 74.8% Rs -114 [3.52..9.98]  Q4: 75.0% Rs -150 [9.98..104.32]
+  opp_oi_chg  Q1: 72.9% Rs -173 [-48.30..-2.07]  Q2: 74.0% Rs -138 [-2.07..0.93]  Q3: 74.6% Rs -102 [0.93..3.74]  Q4: 77.2% Rs -110 [3.74..116.40]
+  pcr_dir     Q1: 74.4% Rs -159 [0.35..0.85]  Q2: 75.5% Rs -134 [0.85..1.00]  Q3: 74.9% Rs -130 [1.00..1.19]  Q4: 73.9% Rs -100 [1.19..2.01]
+
+=== NIFTY SC7M: 6368 trades - exit grid on real prices
+  tgt5/stop20 (SC3 now)        win  75.6%  Rs/trade   -122  (1st half  -113 / 2nd  -131)
+  ladder/stop20 (scalps now)   win  64.9%  Rs/trade    -79  (1st half   -85 / 2nd   -73)
+  ladder/stop10                win  52.2%  Rs/trade    -88  (1st half   -95 / 2nd   -82)
+  ladder/stop15                win  60.0%  Rs/trade    -89  (1st half   -92 / 2nd   -86)
+  tgt10/stop10                 win  46.6%  Rs/trade   -124  (1st half  -118 / 2nd  -131)
+  tgt10/stop15                 win  56.8%  Rs/trade   -134  (1st half  -121 / 2nd  -146)
+  tgt15/stop15                 win  48.0%  Rs/trade   -120  (1st half  -109 / 2nd  -132)
+  tgt20/stop20                 win  48.5%  Rs/trade   -102  (1st half   -94 / 2nd  -110)
+  tgt8/stop20                  win  68.5%  Rs/trade   -123  (1st half  -115 / 2nd  -131)
+  tgt3/stop20                  win  75.5%  Rs/trade   -126  (1st half  -120 / 2nd  -132)
+  --- entry conditions (base win 64.9%, Rs -79) - quartiles, Q1 = lowest
+  iv          Q1: 69.3% Rs  -34 [0.00..12.04]  Q2: 67.2% Rs  -51 [12.04..15.64]  Q3: 64.3% Rs -123 [15.65..21.47]  Q4: 58.7% Rs -108 [21.49..89.30]
+  div15       Q1: 61.9% Rs  -81 [-15.15..-0.33]  Q2: 70.4% Rs  -64 [-0.33..0.14]  Q3: 68.8% Rs  -80 [0.14..0.82]  Q4: 58.4% Rs  -91 [0.82..63.35]
+  own_oi_chg  Q1: 65.8% Rs  -62 [-53.95..-2.99]  Q2: 65.8% Rs  -64 [-2.99..1.63]  Q3: 63.1% Rs  -90 [1.63..12.28]  Q4: 64.9% Rs -100 [12.30..164.04]
+  opp_oi_chg  Q1: 65.3% Rs  -95 [-88.87..-13.73]  Q2: 60.4% Rs -112 [-13.73..-1.19]  Q3: 66.2% Rs  -71 [-1.19..4.18]  Q4: 67.7% Rs  -39 [4.19..416.36]
+  pcr_dir     Q1: 66.6% Rs -113 [0.04..0.76]  Q2: 66.1% Rs  -78 [0.76..0.90]  Q3: 67.3% Rs  -47 [0.90..1.06]  Q4: 59.5% Rs  -78 [1.06..2.11]
+
+=== NIFTY SC8: 2979 trades - exit grid on real prices
+  tgt5/stop20 (SC3 now)        win  73.4%  Rs/trade   -152  (1st half  -144 / 2nd  -160)
+  ladder/stop20 (scalps now)   win  65.5%  Rs/trade   -112  (1st half  -112 / 2nd  -112)
+  ladder/stop10                win  52.5%  Rs/trade   -111  (1st half  -119 / 2nd  -103)
+  ladder/stop15                win  60.4%  Rs/trade   -113  (1st half  -122 / 2nd  -104)
+  tgt10/stop10                 win  45.4%  Rs/trade   -133  (1st half  -130 / 2nd  -135)
+  tgt10/stop15                 win  55.1%  Rs/trade   -141  (1st half  -145 / 2nd  -137)
+  tgt15/stop15                 win  46.7%  Rs/trade   -125  (1st half  -127 / 2nd  -124)
+  tgt20/stop20                 win  46.9%  Rs/trade   -134  (1st half  -119 / 2nd  -148)
+  tgt8/stop20                  win  66.2%  Rs/trade   -156  (1st half  -144 / 2nd  -168)
+  tgt3/stop20                  win  74.9%  Rs/trade   -148  (1st half  -133 / 2nd  -164)
+  --- entry conditions (base win 65.5%, Rs -112) - quartiles, Q1 = lowest
+  iv          Q1: 69.3% Rs -103 [0.00..11.81]  Q2: 69.1% Rs  -88 [11.81..15.27]  Q3: 66.0% Rs  -93 [15.27..20.13]  Q4: 57.7% Rs -165 [20.13..81.18]
+  div15       Q1: 60.9% Rs -101 [-18.94..-0.41]  Q2: 70.2% Rs -124 [-0.41..-0.04]  Q3: 71.2% Rs -104 [-0.04..0.31]  Q4: 59.7% Rs -120 [0.31..11.45]
+  own_oi_chg  Q1: 66.6% Rs -129 [-32.13..-0.74]  Q2: 67.4% Rs  -92 [-0.74..1.91]  Q3: 63.7% Rs -123 [1.91..8.35]  Q4: 64.4% Rs -106 [8.38..6188097500.00]
+  opp_oi_chg  Q1: 62.8% Rs -174 [-53.09..-1.93]  Q2: 68.3% Rs  -68 [-1.92..2.35]  Q3: 66.1% Rs  -86 [2.35..6.13]  Q4: 64.8% Rs -121 [6.14..5588472500.00]
+  pcr_dir     Q1: 64.7% Rs -177 [0.12..0.79]  Q2: 70.6% Rs  -61 [0.79..0.93]  Q3: 64.8% Rs -111 [0.93..1.10]  Q4: 62.0% Rs -101 [1.10..1.97]
+
+=== SENSEX SC7: 567 trades - exit grid on real prices
+  tgt5/stop20 (SC3 now)        win  79.9%  Rs/trade    -42  (1st half   -45 / 2nd   -39)
+  ladder/stop20 (scalps now)   win  74.1%  Rs/trade     -6  (1st half   -39 / 2nd    26)
+  ladder/stop10                win  63.5%  Rs/trade    -28  (1st half   -38 / 2nd   -19)
+  ladder/stop15                win  70.5%  Rs/trade    -18  (1st half   -41 / 2nd     5)
+  tgt10/stop10                 win  52.4%  Rs/trade    -52  (1st half   -62 / 2nd   -43)
+  tgt10/stop15                 win  62.4%  Rs/trade    -22  (1st half   -56 / 2nd    11)
+SENSEX SC7 IV<15: 316 trades win 75.6% Rs -10 (old -4/new -18) | IV>=15: 251 win 72.1% Rs -1
+SENSEX SC7 IV<18: 414 trades win 74.6% Rs -4 (old 12/new -25) | IV>=18: 153 win 72.5% Rs -13
+SENSEX SC7 IV<20: 452 trades win 74.8% Rs -7 (old 12/new -32) | IV>=20: 115 win 71.3% Rs -5
+SENSEX SC7M IV<15: 2147 trades win 65.9% Rs -65 (old -70/new -60) | IV>=15: 2214 win 61.0% Rs -160
+SENSEX SC7M IV<18: 2974 trades win 65.8% Rs -82 (old -91/new -70) | IV>=18: 1387 win 58.3% Rs -181
+SENSEX SC7M IV<20: 3333 trades win 65.1% Rs -95 (old -104/new -82) | IV>=20: 1028 win 57.8% Rs -174
+SENSEX SC8 IV<15: 1138 trades win 63.4% Rs -125 (old -122/new -127) | IV>=15: 1012 win 59.5% Rs -173
+SENSEX SC8 IV<18: 1587 trades win 62.9% Rs -126 (old -147/new -96) | IV>=18: 563 win 57.9% Rs -208
+SENSEX SC8 IV<20: 1731 trades win 62.7% Rs -130 (old -158/new -91) | IV>=20: 419 win 57.0% Rs -217
+NIFTY SC7 IV<15: 397 trades win 74.6% Rs -25 (old -42/new -8) | IV>=15: 375 win 67.7% Rs -110
+NIFTY SC7 IV<18: 525 trades win 73.9% Rs -44 (old -53/new -34) | IV>=18: 247 win 65.6% Rs -114
+NIFTY SC7 IV<20: 566 trades win 73.1% Rs -50 (old -69/new -30) | IV>=20: 206 win 66.0% Rs -109

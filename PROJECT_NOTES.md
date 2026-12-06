@@ -263,3 +263,14 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   1 day of data per API request". Downloader switched to ONE weekday per call (toDate = next day, auto-detected and saved
   as dhan.date_end), day files dhan_data/<IDX>/<YYYY>/<date>.csv.gz with all 14 series, newest first, ~0.6 s per call
   (~36k calls for 5 yrs x 2 indices x ATM+/-3 -> several hours, resumable).
+- 07-Dec 03:00-04:30 REAL-PRICE RE-TEST (Dhan data, research/scripts/real_lab.py + real_exits_oi.py, results
+  research/results/real_prices_2026-12-07.txt). Data: NIFTY 1,238 days (Dec-21..4-Dec-26), SENSEX 882 days (May-23..),
+  ATM+/-3 CE/PE 1-min with OI/IV; rolling series = nearest weekly expiry incl. same-day. Engine validated against the live
+  app's SC3 trades of 3-4 Dec (entries within Rs0-2, same exits/minutes on 10 of 12).
+  Results (app's own strategy code, 1 lot, 0.3%/side + Rs60): ALL scalps lose over 5 yrs. Best SC7: NIFTY 71% / -Rs66,
+  SENSEX 74% / -Rs6 (~break-even). SC3 70% / -Rs136 NIFTY, 65% / -Rs158 SENSEX (live 76% over 5 days was a small sample).
+  SC4 52-54%; SC1/SC2/SC5/SC6/SC8 57-66%, -Rs90..-150. Exit grid: no exit turns them positive; +5% target maxes win%
+  (77-80%) but loses more; ladder with -15/-20% stop best. IV at entry matters: option IV < 15 -> SC7 NIFTY 74.6%/-Rs25,
+  SC7M/SC8 +4-5 pts and Rs40-100 better; OI/PCR features: no consistent effect.
+  => Do NOT run scalps live. Next: re-test the index (real-alert) strategies on real prices; IV<15 filter; option-selling
+  (hedged credit spreads) research - where the 5-yr data says the money goes (time decay).
