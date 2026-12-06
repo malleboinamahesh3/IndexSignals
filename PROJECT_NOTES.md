@@ -254,3 +254,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   (OI build-up, gamma regime selector, IV filter, OI-anchored stops, re-entry after stop) -> 2-3 weeks live paper -> keep best.
   OWN OI RECORDING: not now (Dhan covers history). Build it with a settings switch (default OFF) together with the Dhan
   downloader; turn ON only when the Dhan subscription is stopped. Dhan keys go in settings.local.json (user adds them).
+- 06-Dec: Dhan Data API integration (app/indexsignals/dhan.py): Setup-Dhan.bat (asks Client ID + token, saves to
+  settings.local.json, test call) and Download-DhanData.bat (rolling expired options, NIFTY NSE_FNO/13 + SENSEX BSE_FNO/51,
+  WEEK expiryCode 1, ATM+/-3 default, --wide = +/-10, 1-min OHLC/volume/OI/IV/strike/spot, 30-day windows newest first,
+  resumable, empty windows cached, stops on 401/403; combined per series in dhan_data/combined/; dhan_data/ git-ignored).
+  Credentials never pasted in chat (user offered; declined for safety). Test: research/dev-tests/test_dhan.py.

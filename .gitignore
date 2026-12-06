@@ -6,7 +6,8 @@ appsettings.local.json
 *.db-wal
 *.db-shm
 
-# ---- big / re-downloadable from Kite
+# ---- big / re-downloadable from Kite or Dhan
+dhan_data/
 stocks/
 instruments_*.json
 stock_instruments_*.json

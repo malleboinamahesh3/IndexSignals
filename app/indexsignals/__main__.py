@@ -80,6 +80,10 @@ def main():
         serve(create_app(None))
     elif cmd == "telegram":
         from .telegram import setup; setup()
+    elif cmd == "dhan":
+        from . import dhan
+        ok = dhan.main(sys.argv[2:])
+        sys.exit(0 if ok else 1)
     elif cmd == "backtest":
         from .backtest_cli import main as m; m(sys.argv[2:])
     else:
