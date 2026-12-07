@@ -287,7 +287,10 @@ async function auto(){
   $('#austat').innerHTML=(a.engine===false?'<span class="mut">Live engine not running (view only).</span> ':'')+
     `Trades <b>${a.strategies.join(', ')}</b> on <b>${a.indices.join(', ')}</b>, 1 lot · today ${a.entries}/${a.max_trades} trades · result <b class="${cls(a.realised)}">₹${fmt(a.realised,0)}</b> (stop at −₹${fmt(a.max_daily_loss,0)})${ipok}`+
     (a.halted?`<br><b class="dn">Stopped for today: ${esc(a.halted)}</b>`:'')+
-    (a.totals.length?'<br><span class="mut">All days: '+a.totals.map(t=>`${t.mode} ${t.trades} trades, ${t.won} won, ₹${fmt(t.rs,0)}`).join(' · ')+'</span>':'');
+    (a.totals.length?'<br><span class="mut">Running total, all days so far: '+a.totals.map(t=>{
+       const d=x=>x?x.slice(8,10)+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.slice(5,7)-1]:'';
+       const when=t.first===t.last?`on ${d(t.first)}`:`${d(t.first)} to ${d(t.last)}`;
+       return `${t.mode} ${t.trades} trades ${when} (${t.today} today), ${t.won} won, ₹${fmt(t.rs,0)}`;}).join(' · ')+'</span>':'');
   const sv=a.saved; if(!$('#a_mode').dataset.f){$('#a_mode').value=sv.mode;$('#a_ip').value=sv.static_ip||'';$('#a_str').value=sv.strategies.join(',');$('#a_loss').value=sv.max_daily_loss;$('#a_max').value=sv.max_trades;$('#a_prem').value=sv.max_premium_per_lot;$('#a_lots').value=sv.manual_lots||1;$('#a_mode').dataset.f=1;}
   const live={}; (a.open||[]).forEach(o=>live[o.id]=o);
   $('#aupos').innerHTML=a.positions.length?'<tr><th>In</th><th>Out</th><th>Mode</th><th>Strategy</th><th>Option</th><th class="n">Qty</th><th class="n">Bought</th><th class="n">Now</th><th class="n">Stop</th><th class="n">Sold</th><th class="n">%</th><th class="n">₹</th><th>Status</th></tr>'+

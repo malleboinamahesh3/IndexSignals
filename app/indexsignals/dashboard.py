@@ -211,13 +211,14 @@ def create_app(engine=None, strategies=None):
             con = db()
             pos = pd.read_sql("SELECT * FROM auto_positions WHERE day=? ORDER BY id", con, params=(day,))
             orders = pd.read_sql("SELECT * FROM auto_orders WHERE substr(ts,1,10)=? ORDER BY ts DESC LIMIT 60", con, params=(day,))
-            allp = pd.read_sql("SELECT mode, pnl_rs FROM auto_positions WHERE status='closed'", con)
+            allp = pd.read_sql("SELECT mode, pnl_rs, day FROM auto_positions WHERE status='closed'", con)
             con.close()
         except Exception:
             pos = orders = allp = pd.DataFrame()
         st["positions"] = pos.astype(object).where(pd.notna(pos), None).to_dict("records") if len(pos) else []
         st["orders"] = orders.astype(object).where(pd.notna(orders), None).to_dict("records") if len(orders) else []
-        st["totals"] = [{"mode": m, "trades": int(len(x)), "won": int((x.pnl_rs > 0).sum()), "rs": round(float(x.pnl_rs.sum()), 0)}
+        st["totals"] = [{"mode": m, "trades": int(len(x)), "won": int((x.pnl_rs > 0).sum()), "rs": round(float(x.pnl_rs.sum()), 0),
+                         "first": str(x.day.min()), "last": str(x.day.max()), "today": int((x.day == day).sum())}
                         for m, x in allp.groupby("mode")] if len(allp) else []
         return jsonify(st)
 
