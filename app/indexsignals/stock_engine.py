@@ -175,7 +175,12 @@ class StockEngine:
         self.book.load()
         if not self.book.stocks: return
         self.options = StockOptions(self.kite, self.clock().date(), self.book.stocks.keys()).load()
+        for s in self.strategies: s.book = self.book
         self.ready = True
+        b = self.book
+        wl_p = sum(1 for s in self.book.stocks.values() if s.lv and s.lv["downtrend"] and s.lv["close"] <= s.lv["lo20"] * 1.03)
+        self.log(f"  Stock context: yesterday {b.prev_breadth or 0:.0f}% of stocks closed up, {b.downtrend_share or 0:.0f}% in downtrends; "
+                 f"S-WLP watchlist {wl_p} stocks")
         live = [s.id for s in self.strategies if s.tier == "live"]; paper = [s.id for s in self.strategies if s.tier == "paper"]
         self.log(f"  Stock strategies - real alerts: {', '.join(live)} | paper: {', '.join(paper)}")
 

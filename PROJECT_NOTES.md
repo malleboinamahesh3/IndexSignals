@@ -312,3 +312,19 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   columns + "what it does", sorted best first). Today tab: P&L boxes (real alerts, paper, my orders) + trend-day meter bar.
   Settings: live price stream mode (off/compare/on, next start) + current stream status; About text updated (orders exist).
   Regenerate real_results.json after re-running the real-price studies.
+
+## Stock options: swing / BTST / watchlist research (07-Dec) - research/results/stock_swing_2026-12-07.txt
+- Trigger: user's X/Twitter screenshots (LAURUSLABS, MPHASIS, HCLTECH BTST ...) - why don't we get daily stock alerts like them?
+- How X accounts work: post many calls (morning watchlist / BTST lists / WhatsApp groups), show only winners, targets =
+  chart levels or +30-60% premium; style is positional/BTST on monthly options, not a tested system. Can't be verified.
+- Our 5-yr tests (218 stocks, option prices modelled, engine calibrated to R1A 64%):
+  * daily-chart setups (55-day/52-week breakouts, EMA pullback, NR7, gap-and-hold) add only ~0.1-0.3% over 3 days -> lose with options.
+  * BTST strength (up 3%+, 2.5x vol, at day high, above 20d high; buy 15:15, sell 09:20): 48% won but +Rs885/lot, 5/5 yrs -> offered, not built.
+  * call breakouts from an evening watchlist: 61-63% won, lose money (0-2/5 yrs).
+  * strongest edge: short-term REVERSAL after selloffs (stock below 20/55-day low on a weak-market day rises next day 58-62%).
+- Built (PAPER, 07-Dec): S-WLP put watchlist breakdown (71% won, Rs446, 4/5 yrs - lost 2023), S-BNC call bounce after
+  selloff (63.5%, Rs298, 5/5 yrs). 5-min closes 09:24-11:04, exits like R1A. Daily levels from the 1-min files (stockdata.levels).
+  Replay 26-Oct / 02-Nov: 5 of 6 and 2 of 3 research stocks fired (small volume/breadth differences).
+- Data bug found and fixed in research: rolling 200-day average needs min_periods (missing days blanked most stocks before 2025).
+- Real-price check: Download-DhanStockOptions.bat fetches Dhan OPTSTK (MONTH, ATM+/-3) only for the ~755 stock-days in
+  research/swing/needed_days.csv (~1 h); then research/scripts/swing_real.py re-runs the trades. Promote only if real prices agree.

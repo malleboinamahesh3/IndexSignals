@@ -165,6 +165,34 @@ def profile(sym, days=20):
             "atr_pct": float(np.nanmean(tr[-20:]) / closes[-1] * 100), "vol_profile": np.nanmean(cvf[-days:], axis=0)}
 
 
+def levels(sym, before_day=None):
+    """Daily levels known before today (for the swing-context stock strategies S-WLP / S-BNC), from the 1-minute file:
+    yesterday's close/high/low and change, 20-day low/high (incl. yesterday), 20-day low as it stood yesterday,
+    50/200-day average close (own trading days; 200-day needs >= 160 days)."""
+    z = load(sym)
+    if z is None or len(z["t"]) == 0: return None
+    t = z["t"]; m = t % 1440 - OPEN_M; ok = (m >= 0) & (m < NCOL)
+    d = (t // 1440)[ok]
+    if before_day is not None:
+        keep = d < before_day; d = d[keep]
+    else:
+        keep = slice(None)
+    c, h, l = z["c"][ok][keep], z["h"][ok][keep], z["l"][ok][keep]
+    if len(d) == 0: return None
+    ud, start = np.unique(d, return_index=True)
+    ends = np.r_[start[1:], len(d)] - 1
+    C, H, L = c[ends].astype(float), np.maximum.reduceat(h, start).astype(float), np.minimum.reduceat(l, start).astype(float)
+    n = len(C)
+    if n < 22: return None
+    out = {"day": int(ud[-1]), "close": C[-1], "high": H[-1], "low": L[-1],
+           "chg": (C[-1] / C[-2] - 1) * 100, "up": bool(C[-1] > C[-2]),
+           "lo20": float(L[-20:].min()), "hi20": float(H[-20:].max()), "lo20_y": float(L[-21:-1].min()),
+           "sma50": float(C[-50:].mean()) if n >= 40 else None, "sma200": float(C[-200:].mean()) if n >= 160 else None}
+    out["downtrend"] = bool(out["sma50"] and out["sma200"] and C[-1] < out["sma50"] < out["sma200"])
+    out["uptrend"] = bool(out["sma50"] and out["sma200"] and C[-1] > out["sma50"] > out["sma200"])
+    return out
+
+
 def topup(kite, log=print):
     """Bring every stock's 1-minute history up to yesterday (a few calls per stock; run at start-up)."""
     uni = load_universe()

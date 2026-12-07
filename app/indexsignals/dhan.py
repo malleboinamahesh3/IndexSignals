@@ -212,11 +212,142 @@ def combine(syms=("NIFTY", "SENSEX")):
     print(f"Combined files written to {out} ({total:,} one-minute rows).")
 
 
+# ------------------------------------------------------------------------------------------------ stock options
+# Stock options (OPTSTK, monthly expiry, ATM-3..ATM+3) only for the stock-days our stock strategies traded in the
+# 5-year research (research/swing/needed_days.csv): ~750 days x 7 strikes, about an hour - not the whole market.
+SCRIP_URLS = ["https://images.dhan.co/api-data/api-scrip-master-detailed.csv",
+              "https://images.dhan.co/api-data/api-scrip-master.csv"]
+NEEDED = os.path.join(config.ROOT, "research", "swing", "needed_days.csv")
+STOCK_STRIKES = ["ATM"] + [f"ATM{s}{i}" for i in range(1, 4) for s in ("+", "-")]
+
+
+def _col(header, *names):
+    up = [h.strip().upper() for h in header]
+    for n in names:
+        if n in up: return up.index(n)
+    return None
+
+
+def stock_ids(refresh=False):
+    """Dhan security ids of the F&O stocks' underlying (cached in dhan_data/stock_ids.json)."""
+    path = os.path.join(OUT, "stock_ids.json")
+    if os.path.exists(path) and not refresh:
+        with open(path, encoding="utf-8") as f: return json.load(f)
+    ids = {}
+    for url in SCRIP_URLS:
+        try:
+            r = requests.get(url, timeout=120)
+            if r.status_code != 200: continue
+            rd = csv.reader(io.StringIO(r.content.decode("utf-8", "replace"))); hd = next(rd)
+            # detailed file: option rows carry UNDERLYING_SECURITY_ID + UNDERLYING_SYMBOL
+            iu, isym, iins = _col(hd, "UNDERLYING_SECURITY_ID"), _col(hd, "UNDERLYING_SYMBOL"), _col(hd, "INSTRUMENT", "SEM_INSTRUMENT_NAME")
+            iex, iseg, iid, its, iser = (_col(hd, "EXCH_ID", "SEM_EXM_EXCH_ID"), _col(hd, "SEGMENT", "SEM_SEGMENT"),
+                                         _col(hd, "SECURITY_ID", "SEM_SMST_SECURITY_ID"), _col(hd, "SYMBOL_NAME", "SEM_TRADING_SYMBOL"),
+                                         _col(hd, "SERIES", "SEM_SERIES"))
+            for row in rd:
+                try:
+                    if iu is not None and isym is not None and iins is not None and row[iins].strip() == "OPTSTK" and row[iex].strip() == "NSE":
+                        ids.setdefault(row[isym].strip().upper(), int(float(row[iu])))
+                    elif iex is not None and row[iex].strip() == "NSE" and row[iseg].strip() == "E" and (iser is None or row[iser].strip() == "EQ"):
+                        ids.setdefault("EQ:" + row[its].strip().upper(), int(float(row[iid])))
+                except (ValueError, IndexError):
+                    continue
+            if ids: break
+        except requests.RequestException:
+            continue
+    out = {k: v for k, v in ids.items() if not k.startswith("EQ:")}
+    for k, v in ids.items():
+        if k.startswith("EQ:"): out.setdefault(k[3:], v)
+    if out:
+        os.makedirs(OUT, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f: json.dump(out, f)
+    return out
+
+
+def stock_body(sid, strike, side, d, variant):
+    seg, ins = variant
+    return {"exchangeSegment": seg, "interval": "1", "securityId": sid, "instrument": ins, "expiryFlag": "MONTH",
+            "expiryCode": 1, "strike": strike, "drvOptionType": side, "requiredData": FIELDS,
+            "fromDate": d.isoformat(), "toDate": (d + timedelta(days=DATE_MODE["end"])).isoformat()}
+
+
+STOCK_VARIANTS = [("NSE_FNO", "OPTSTK"), ("NSE_EQ", "OPTSTK")]
+
+
+def stocks_test():
+    cid, tok = creds()
+    if not cid or not tok:
+        print("No Dhan credentials yet - run Setup-Dhan.bat."); return None
+    DATE_MODE["end"] = int(config.local_settings().get("dhan", {}).get("date_end", 1))
+    ids = stock_ids()
+    if "RELIANCE" not in ids:
+        print("Could not read Dhan's instrument list (scrip master) - check the internet connection and try again."); return None
+    err = None
+    for back in (20, 21, 22):
+        d = _recent_weekday(back)
+        for v in STOCK_VARIANTS:
+            js, err = _post(cid, tok, stock_body(ids["RELIANCE"], "ATM", "CALL", d, v))
+            if err and ("401" in err or "403" in err):
+                print(f"Dhan refused the token ({err[:120]}) - run Setup-Dhan.bat with a new token."); return None
+            r = rows(js, "CALL") if not err else []
+            if r:
+                config.save_local("dhan", {"stock_variant": list(v)})
+                print(f"Stock options test OK ({v[0]}/{v[1]}): RELIANCE {d} {len(r)} candles, e.g. {r[0][0]} strike {r[0][8]} close {r[0][4]}")
+                return v
+    print(f"Stock options test FAILED: {err}")
+    return None
+
+
+def _stock_path(sym, d, side):
+    return os.path.join(OUT, "STOCKS", sym, f"{d}_{side}.csv.gz")
+
+
+def stocks_download():
+    if not os.path.exists(NEEDED):
+        print(f"List of needed days not found ({NEEDED}). Run Update-IndexSignals.bat to get it."); return False
+    v = config.local_settings().get("dhan", {}).get("stock_variant")
+    v = tuple(v) if v else stocks_test()
+    if not v: return False
+    cid, tok = creds(); ids = stock_ids()
+    with open(NEEDED, encoding="utf-8") as f: need = list(csv.DictReader(f))
+    todo = [r for r in need if not os.path.exists(_stock_path(r["sym"], r["date"], r["side"]))]
+    miss = sorted({r["sym"] for r in todo if r["sym"] not in ids})
+    print(f"Stock options for {len(need)} stock-days ({len(need) - len(todo)} already done, {len(todo)} to fetch, "
+          f"~{len(todo) * len(STOCK_STRIKES) * (PAUSE + 0.35) / 60:.0f} minutes). You can stop and re-run any time.")
+    if miss: print(f"  No Dhan id for: {', '.join(miss)} (skipped)")
+    log = open(os.path.join(OUT, "download_log.txt"), "a", encoding="utf-8")
+    got = empty = bad = 0; t0 = time.time()
+    for i, r in enumerate(todo, 1):
+        sym, side = r["sym"], r["side"]; d = date.fromisoformat(r["date"])
+        if sym not in ids: continue
+        data = []; failed = False
+        for st in STOCK_STRIKES:
+            js, err = _post(cid, tok, stock_body(ids[sym], st, side, d, v))
+            if err and ("401" in err or "403" in err):
+                print(f"\nStopped: Dhan refused the token ({err[:120]}). Run Setup-Dhan.bat with a new token, then this again.")
+                log.close(); return False
+            if err: failed = True; log.write(f"{sym} {d} {st} {side}: {err[:200]}\n")
+            else: data += [[side, st] + x for x in rows(js, side)]
+            time.sleep(PAUSE)
+        if failed: bad += 1; continue
+        _write(_stock_path(sym, r["date"], side), data, ["side", "strike_pos", "time"] + FIELDS)
+        if data: got += 1
+        else: empty += 1
+        if i % 10 == 0 or i == len(todo):
+            el = time.time() - t0
+            print(f"  {i}/{len(todo)}  with data {got}, empty {empty}, failed {bad} - about {el / i * (len(todo) - i) / 60:.0f} min left", flush=True)
+    log.close()
+    print(f"\nStock options finished: {got} stock-days with data, {empty} empty, {bad} failed (re-run to retry).")
+    return True
+
+
 def main(args):
     cmd = args[0] if args else "download"
     if cmd == "setup": return setup()
     if cmd == "test": return test()
     if cmd == "combine": return combine()
+    if cmd == "stocks-test": return bool(stocks_test())
+    if cmd == "stocks": return stocks_download()
     years = 5
     if "--years" in args: years = float(args[args.index("--years") + 1])
     syms = tuple(a.upper() for a in args if a.upper() in UNDERLYING) or ("NIFTY", "SENSEX")

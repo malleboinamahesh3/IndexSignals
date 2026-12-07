@@ -66,5 +66,26 @@ ok = dhan.download(years=0.25)
 check("T6 refused token: stops after the first call", ok is False and len(calls) == 1, str(len(calls)))
 log = open(os.path.join(T, "dhan_data", "download_log.txt")).read() + "".join(open(os.path.join(r, f2)).read() for r, d, fs in os.walk(T) for f2 in fs if f2.endswith(".txt"))
 check("T7 token never written to logs", "SECRET-TOKEN" not in log)
+# ---- stock options (OPTSTK) for the research's stock-days only
+mode["x"] = "ok"
+class G:
+    status_code = 200
+    content = ("EXCH_ID,SEGMENT,SECURITY_ID,INSTRUMENT,UNDERLYING_SECURITY_ID,UNDERLYING_SYMBOL,SYMBOL_NAME,SERIES\n"
+               "NSE,D,50001,OPTSTK,2885,RELIANCE,RELIANCE-Dec2026-1500-CE,\n"
+               "NSE,D,50002,OPTSTK,11536,TCS,TCS-Dec2026-3000-CE,\n"
+               "NSE,E,2885,EQUITY,,,RELIANCE,EQ\n").encode()
+dhan.requests.get = lambda url, timeout: G()
+os.makedirs(os.path.join(T, "research", "swing"), exist_ok=True); dhan.NEEDED = os.path.join(T, "research", "swing", "needed_days.csv")
+open(dhan.NEEDED, "w").write("sym,date,side\nRELIANCE,2026-11-20,CALL\nTCS,2026-11-23,PUT\nNOSUCH,2026-11-23,PUT\n")
+calls.clear(); ok = dhan.stocks_download()
+sb = [b for h, b in calls]
+check("T8 stock test + download: OPTSTK / MONTH, underlying ids from the scrip master",
+      ok and all(b["instrument"] == "OPTSTK" and b["expiryFlag"] == "MONTH" for b in sb) and {b["securityId"] for b in sb} == {2885, 11536},
+      str({b["securityId"] for b in sb}))
+check("T9 7 strikes per stock-day, right side, files written", sum(1 for b in sb if b["securityId"] == 11536 and b["drvOptionType"] == "PUT") == 7
+      and os.path.exists(os.path.join(T, "dhan_data", "STOCKS", "TCS", "2026-11-23_PUT.csv.gz")))
+check("T10 variant remembered", config.local_settings()["dhan"].get("stock_variant") == ["NSE_FNO", "OPTSTK"])
+calls.clear(); dhan.stocks_download()
+check("T11 stock resume: nothing re-downloaded", len(calls) == 0, str(len(calls)))
 print(f"\n{'ALL PASSED' if not check.failed else str(check.failed) + ' FAILED'}")
 sys.exit(1 if check.failed else 0)

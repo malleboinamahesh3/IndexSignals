@@ -6,6 +6,15 @@ S-R1A  real   09:30-10:45  2.5%+ move beyond yesterday's high/low, 4x usual volu
 S-R1B  paper  10:15-11:00  3%+ move, 3.5x volume, breadth >= 60% (<= 40%), NIFTY >= 0.3% the same way.
 S-GAP  paper  09:30-10:30  opened 2.5%+ beyond yesterday's close, held that way for 15 minutes on 3x volume,
                            then broke the first 15 minutes' range.
+S-WLP  paper  09:24-11:04  (added 07-Dec, PUT only) evening watchlist: stock in a downtrend (close < 50-day avg < 200-day
+                           avg) that closed within 3% of its 20-day low. Morning: a 5-min close below the 20-day low,
+                           1.5x usual volume, stock down 1%+, breadth <= 40%, and >= 15% of F&O stocks in downtrends.
+                           5 yrs (model): 348 alerts, 71% won, Rs446/lot avg; lost in 2023 (bull year) -> paper.
+S-BNC  paper  09:24-11:04  (added 07-Dec, CALL only) bounce after a selloff: yesterday the stock fell 2%+ and closed below
+                           its 20-day low while < 30% of F&O stocks closed up. Morning: a 5-min close back above
+                           yesterday's high on usual volume. 5 yrs (model): 181 alerts, 63.5% won, Rs298/lot, 5/5 years.
+Both are checked on 5-minute closes (as researched): the FIRST 5-min close beyond the level decides - if a filter
+fails then, the stock is skipped for the day.
 """
 from dataclasses import dataclass
 
@@ -65,10 +74,72 @@ class GapGo(StockStrategy):
         return 0, ""
 
 
+class _FiveMinLevel(StockStrategy):
+    """First 5-minute close beyond a level (research: research/scripts/swing_final.py)."""
+    first, last, cap, side = 9, 109, 4, 1
+    rv_min = 1.0
+    book = None                              # set by the engine (market-wide context)
+
+    def __init__(self):
+        self.seen = set()                    # (date, sym): first crossing already judged today
+
+    def setup(self, st): return False
+    def level(self, st): return None
+    def filters(self, st, minute, breadth): return True, ""
+
+    def check(self, st, minute, breadth, nifty_chg):
+        if (minute + 1) % 5 != 0 or st.lv is None or not self.setup(st): return 0, ""
+        lv = self.level(st)
+        if lv is None or st.last is None: return 0, ""
+        beyond = st.last > lv if self.side > 0 else st.last < lv
+        if not beyond: return 0, ""
+        key = (st.updated.date() if st.updated else None, st.sym)
+        if key in self.seen: return 0, ""
+        self.seen.add(key)
+        rv = st.rv(minute)
+        ok, why = self.filters(st, minute, breadth)
+        if rv < self.rv_min or not ok: return 0, ""
+        return self.side, why.format(rv=rv)
+
+
+class WLP(_FiveMinLevel):
+    id = "S-WLP"; name = "Watchlist breakdown (put)"; tier = "paper"; side = -1; rv_min = 1.5
+
+    def setup(self, st):
+        v = st.lv
+        return v["downtrend"] and v["close"] <= v["lo20"] * 1.03
+
+    def level(self, st): return st.lv["lo20"]
+
+    def filters(self, st, minute, breadth):
+        dn = self.book.downtrend_share if self.book else None
+        c = st.chg()
+        if c > -1 or breadth is None or breadth > 40 or dn is None or dn < 15: return False, ""
+        return True, (f"{st.sym} broke its 20-day low {st.lv['lo20']:,.2f} (5-min close {st.last:,.2f}, {c:+.1f}%), "
+                      f"volume {{rv:.1f}}x usual · downtrend stock from last night's watchlist · breadth {breadth:.0f}% · "
+                      f"{dn:.0f}% of F&O stocks in downtrends")
+
+
+class BNC(_FiveMinLevel):
+    id = "S-BNC"; name = "Bounce after selloff (call)"; tier = "paper"; side = 1; rv_min = 1.0
+
+    def setup(self, st):
+        v = st.lv; pb = self.book.prev_breadth if self.book else None
+        return pb is not None and pb < 30 and v["chg"] <= -2 and v["close"] < v["lo20_y"]
+
+    def level(self, st): return st.lv["high"]
+
+    def filters(self, st, minute, breadth):
+        v = st.lv
+        return True, (f"{st.sym} back above yesterday's high {v['high']:,.2f} (5-min close {st.last:,.2f}, {st.chg():+.1f}%) "
+                      f"after yesterday's {v['chg']:+.1f}% fall below its 20-day low on a selloff day "
+                      f"({self.book.prev_breadth:.0f}% of stocks up) · volume {{rv:.1f}}x usual")
+
+
 def load_stock_strategies(settings):
     cfg = settings.get("stocks", {}).get("strategies", {})
     out = []
-    for cls in (R1A, R1B, GapGo):
+    for cls in (R1A, R1B, GapGo, WLP, BNC):
         s = cls()
         c = cfg.get(s.id, {})
         if c.get("enabled", True) is False: continue

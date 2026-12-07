@@ -11,7 +11,7 @@ OPEN_M = 9 * 60 + 15
 
 class StockState:
     __slots__ = ("sym", "token", "lot", "step", "prev_close", "prev_high", "prev_low", "atr_pct", "prof",
-                 "last", "open", "high", "low", "volume", "first15_high", "first15_low", "p14", "updated")
+                 "last", "open", "high", "low", "volume", "first15_high", "first15_low", "p14", "updated", "lv")
 
     def __init__(self, u, p):
         self.sym, self.token, self.lot = u["symbol"], int(u["token"]), int(float(u["lot"]))
@@ -23,6 +23,7 @@ class StockState:
         self.first15_high = self.first15_low = None
         self.p14 = None
         self.updated = None
+        self.lv = None                    # daily levels before today (stockdata.levels) for S-WLP / S-BNC
 
     @property
     def ok(self): return self.last is not None and self.prev_close and self.prev_close > 0
@@ -43,12 +44,20 @@ class StockState:
         return (self.last - self.low) / self.low * 100 if self.low else 99
 
 
+def _day_index(d):
+    """date -> days since 1970 (the stock files' day number)"""
+    from datetime import date as _date
+    return (d - _date(1970, 1, 1)).days
+
+
 class StockBook:
     def __init__(self, kite, clock, log=print):
         self.kite, self.clock, self.log = kite, clock, log
         self.stocks = {}
         self.breadth_now = 50.0
         self.breadth_by_minute = {}       # minute index -> breadth %, today
+        self.prev_breadth = None          # % of stocks that closed up yesterday
+        self.downtrend_share = None       # % of stocks in a downtrend (close < 50-day avg < 200-day avg) as of yesterday
         self.lock = threading.Lock()
 
     def load(self):
@@ -67,6 +76,15 @@ class StockBook:
             p = stockdata.profile(u["symbol"])
             if p is None: continue
             self.stocks[u["symbol"]] = StockState(u, p)
+            try:
+                self.stocks[u["symbol"]].lv = stockdata.levels(u["symbol"], before_day=_day_index(today))
+            except Exception as ex:
+                self.log(f"  [stocks] {u['symbol']}: daily levels failed ({ex})")
+        lvs = [s.lv for s in self.stocks.values() if s.lv]
+        if lvs:
+            self.prev_breadth = sum(1 for v in lvs if v["up"]) / len(lvs) * 100
+            trend = [v for v in lvs if v["sma200"]]
+            self.downtrend_share = sum(1 for v in trend if v["downtrend"]) / len(trend) * 100 if trend else None
         self.log(f"  Stocks: {len(self.stocks)} F&O stocks ready ({n} histories topped up)")
         return self
 

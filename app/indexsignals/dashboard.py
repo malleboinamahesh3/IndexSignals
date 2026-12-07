@@ -161,7 +161,9 @@ def create_app(engine=None, strategies=None):
 
     STOCK_BT = {"S-R1A": "5 yrs, 218 stocks: 1,060 alerts, 64.5% won, ₹444/lot avg (model)",
                 "S-R1B": "5 yrs: 60% won overall; on days without R1A it lost → paper",
-                "S-GAP": "5 yrs: 481 alerts, 59.7% won, ₹204/lot avg (model)"}
+                "S-GAP": "5 yrs: 481 alerts, 59.7% won, ₹204/lot avg (model)",
+                "S-WLP": "PUT · downtrend stock breaks its 20-day low (watchlist) · 5 yrs: 348 alerts, 71% won, ₹446/lot (model); lost in 2023",
+                "S-BNC": "CALL · bounce above yesterday's high after a selloff day · 5 yrs: 181 alerts, 63.5% won, ₹298/lot (model), 5/5 yrs"}
 
     try:
         REAL = json.load(open(os.path.join(os.path.dirname(__file__), "real_results.json"), encoding="utf-8"))
