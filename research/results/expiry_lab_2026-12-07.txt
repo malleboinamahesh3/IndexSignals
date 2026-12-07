@@ -1,0 +1,80 @@
+
+### NIFTY expiry days - top 20 designs (n = trades over the expiry days with data)
+  sym   sig strike            exit   n  win    rs  rs_old  rs_new  robust
+NIFTY MOM15    ATM s50/none(15:15)  64 29.7 134.9   -22.0   291.9   False
+NIFTY MOM15    ATM        s50/t100  64 40.6  68.4   -66.1   202.9   False
+NIFTY MOM15   OTM2 s50/none(15:15)  63 11.1  36.6   -62.9   133.0   False
+NIFTY MOM15   OTM2         s40/t80  63 36.5  12.3  -155.4   174.8   False
+NIFTY MOM15   OTM1         s30/t60  64 37.5  -0.3  -183.0   182.3   False
+NIFTY MOM15    ATM         s30/t60  64 35.9 -21.5  -325.8   282.8   False
+NIFTY MOM15   OTM2        s50/t100  63 33.3 -23.3  -158.9   108.0   False
+NIFTY MOM15   OTM1         s40/t80  64 37.5 -30.2  -181.9   121.5   False
+NIFTY MOM15   OTM2         s30/t60  63 34.9 -31.7  -155.1    87.9   False
+NIFTY MOM15    ATM    s25/trail x3  64 54.7 -36.3   -78.1     5.4   False
+NIFTY MOM15    ATM         s40/t80  64 34.4 -55.4   -99.1   -11.8   False
+NIFTY  PDHL   OTM2 s50/none(15:15) 199 13.1 -56.3   -33.7   -78.8   False
+NIFTY MOM15   OTM1    s25/trail x3  64 45.3 -61.1  -102.8   -19.4   False
+NIFTY  RB12   OTM2        s50/t100 167 24.6 -66.4  -211.2    76.8   False
+NIFTY  RB12   OTM1 s50/none(15:15) 192 12.5 -67.0  -205.9    71.9   False
+NIFTY MOM15   OTM1 s50/none(15:15)  64 15.6 -67.3   -82.2   -52.3   False
+NIFTY  RB12   OTM2         s40/t80 167 25.7 -72.2  -156.6    11.2   False
+NIFTY MOM15   OTM1         s30/t30  64 50.0 -72.9  -103.4   -42.3   False
+NIFTY  RB12   OTM2         s30/t60 167 22.8 -74.1  -142.6    -6.4   False
+NIFTY ORB30    ATM    s25/trail x3 232 58.6 -74.3   -73.1   -75.5   False
+  robust (both halves positive): 0 of 105 designs
+
+### SENSEX expiry days - top 20 designs (n = trades over the expiry days with data)
+   sym   sig strike            exit  n  win    rs  rs_old  rs_new  robust
+SENSEX MOM15   OTM1        s50/t100 40 52.5 685.8  1219.3   152.3    True
+SENSEX MOM15    ATM        s50/t100 40 52.5 684.4  1144.6   224.2    True
+SENSEX MOM15   OTM2        s50/t100 40 52.5 658.4  1032.7   284.1    True
+SENSEX MOM15   OTM2 s50/none(15:15) 40 32.5 555.8   498.2   613.5    True
+SENSEX MOM15    ATM         s30/t60 40 47.5 513.0   813.2   212.7    True
+SENSEX MOM15    ATM         s40/t80 40 50.0 475.3  1060.2  -109.7   False
+SENSEX MOM15   OTM2         s40/t80 40 45.0 425.7   919.1   -67.7   False
+SENSEX MOM15    ATM    s40/trail x3 40 72.5 407.0   431.2   382.8    True
+SENSEX MOM15   OTM1         s40/t80 40 45.0 370.5  1000.4  -259.3   False
+SENSEX MOM15   OTM1         s30/t60 40 45.0 351.8   523.5   180.1    True
+SENSEX MOM15    ATM s50/none(15:15) 40 45.0 338.7   383.6   293.8    True
+SENSEX MOM15   OTM2         s30/t60 40 45.0 324.2   470.5   177.9    True
+SENSEX MOM15    ATM    s25/trail x3 40 62.5 323.4   265.5   381.2    True
+SENSEX MOM15   OTM1    s40/trail x3 40 65.0 242.5   371.9   113.1    True
+SENSEX MOM15   OTM1    s25/trail x3 40 55.0 201.0   306.8    95.2    True
+SENSEX MOM15    ATM         s30/t30 40 57.5 155.4   483.7  -172.9   False
+SENSEX MOM15   OTM2    s40/trail x3 40 65.0 136.3   169.5   103.1    True
+SENSEX MOM15   OTM1 s50/none(15:15) 40 35.0 127.7   259.6    -4.2   False
+SENSEX MOM15   OTM2    s25/trail x3 40 57.5 100.6    93.9   107.3    True
+SENSEX MOM15   OTM1         s30/t30 40 57.5  65.8   241.5  -109.9   False
+  robust (both halves positive): 14 of 105 designs
+
+### NIFTY: 246 expiry days. robust 8/56 settings; median Rs over all settings -160
+ win_min  move%  after_min         exit   n  win    rs  rs_old  rs_new  robust
+       5    0.4        105     s50/t100  22 45.5 663.2   723.6   602.8    True
+      20    0.5        105     s50/t100  33 45.5 503.8   718.3   301.9    True
+      20    0.5        165     s50/t100  29 41.4 453.0   417.3   486.4    True
+      15    0.4        165     s50/t100  51 43.1 427.1   707.0   158.0    True
+       5    0.4        105 s40/trail x3  22 68.2 368.7   133.2   604.3    True
+      20    0.5         60     s50/t100  38 42.1 228.8    76.5   381.2    True
+      20    0.4        165     s50/t100  70 37.1 139.3    -9.2   287.8   False
+      20    0.2        165     s50/t100 140 37.9  91.3    31.3   151.3    True
+      15    0.4        105     s50/t100  64 40.6  68.4   -66.1   202.9   False
+      15    0.2        165     s50/t100 118 37.3  58.8  -141.3   258.8   False
+      15    0.4        165 s40/trail x3  51 62.7  58.2   190.1   -68.6   False
+      20    0.4        165 s40/trail x3  70 58.6  51.1    26.3    75.8    True
+by exit: {'s40/trail x3': -164.0, 's50/t100': -133.0}  by start: {60: -334.0, 105: -153.0, 165: 26.0}
+
+### SENSEX: 174 expiry days. robust 14/58 settings; median Rs over all settings -45
+ win_min  move%  after_min         exit  n  win     rs  rs_old  rs_new  robust
+      20    0.5        105     s50/t100 23 65.2 1285.3  1168.9  1392.1    True
+      10    0.4        165     s50/t100 23 60.9 1060.1  1434.0   717.3    True
+      15    0.5        105     s50/t100 25 52.0  758.3  1368.6   195.0    True
+      10    0.4        105     s50/t100 30 56.7  742.3  1274.4   210.2    True
+      20    0.5        105 s40/trail x3 23 69.6  695.9   415.9   952.5    True
+      15    0.4        105     s50/t100 40 52.5  684.4  1144.6   224.2    True
+      15    0.5        105 s40/trail x3 25 64.0  519.4  1434.9  -325.6   False
+      15    0.4        105 s40/trail x3 40 72.5  407.0   431.2   382.8    True
+      20    0.4        105     s50/t100 55 43.6  362.1   702.2    34.2    True
+      10    0.4        105 s40/trail x3 30 70.0  272.9   283.2   262.6    True
+      20    0.5         60     s50/t100 29 48.3  269.2   430.1   119.0    True
+      10    0.4        165 s40/trail x3 23 73.9  260.0   -26.2   522.4   False
+by exit: {'s40/trail x3': -41.0, 's50/t100': -58.0}  by start: {60: -401.0, 105: 190.0, 165: -29.0}

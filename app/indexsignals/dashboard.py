@@ -174,6 +174,8 @@ def create_app(engine=None, strategies=None):
                 "SC7": "5 yrs (model): trend dip RSI(2), 71-75% won (target) / 66-69% (trail), best of 25 rules - measuring",
                 "SC7M": "5 yrs (model): trend momentum RSI(2), 71% (target) / 62-63% (trail) - measuring on real prices",
                 "SC8": "5 yrs (model): inside-bar breakout in trend, 70-71% (target) / 64% (trail) - measuring on real prices",
+                "EX1": "REAL prices 5 yrs: expiry-day burst, NIFTY 45% won +Rs504, SENSEX 65% won +Rs1,285 per trade (small samples)",
+                "EX1T": "REAL prices: same entry + ladder x3 exit, SENSEX 70% won +Rs696 (small sample)",
                 "SC5": "5 yrs (model): Finest MACD, 1-min ~60% won, about -1%/trade - measuring on real prices",
                 "SC6": "5 yrs (model): Finest MACD+Supertrend, 1-min ~61% won, about -1%/trade - measuring on real prices"}
 

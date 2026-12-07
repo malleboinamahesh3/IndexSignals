@@ -297,3 +297,9 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   buying scalps: SC7 57% vs 76-78% other days, SC7M/SC1 41-47% vs 67-71%; (3) costs are NOT the cause: at 0.05%/side
   slippage SC7 NIFTY still -33 (SENSEX +29), SC3V -100. Structural: avg loss (-15..-20%) >> avg win (+3..+5%) at
   5-min holds; indicators ~ random at that horizon (move map). Index trades earn +200..+470 by holding the move.
+- 07-Dec 08:40 EXPIRY-DAY DESIGN (research/scripts/expiry_lab.py, real same-day option prices): normal-day scalps fail on
+  expiry (exits too tight for same-day gamma). Grid of entries x strikes x exits: only strong late bursts work, robustly
+  across nearby settings (0.4-0.5% moves, after 11:00/12:00, wide exits); weak/early moves lose. Added PAPER:
+  EX1 = expiry day, after 11:00, first 20-min move >= 0.5% -> same-day ATM, stop -50%, target +100%, else 15:15
+  (app code on real prices: NIFTY 33 trades 45% +Rs504, SENSEX 23 trades 65% +Rs1,285, both halves positive);
+  EX1T = same entry, stop -40% + ladder x3 (SENSEX 70% +Rs696; NIFTY -Rs166). Small samples -> paper, re-check monthly.

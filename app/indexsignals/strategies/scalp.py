@@ -19,6 +19,11 @@ SC7   Trend dip (Connors RSI(2), Finest pattern): 3-min close above EMA50 and ab
       SC3V/SC4T/SC7/SC7M/SC8: no new entries after 13:45; SC3V also skips while VIX is falling (since 09:20).
       5 yrs (model, research/scripts/scalp_lab.py): 71-75% won (+5% target) / 66-69% (ladder), best of 25 rules tested.
 SC7M  Momentum twin of SC7: same trend + VWAP filter, RSI(2) > 95 -> CALL (buy strength).   71% / 62-63%, more trades.
+EX1   EXPIRY-DAY gamma burst (07-Dec, designed on 5 yrs of REAL same-day option prices): on the index's expiry day,
+      after 11:00, the first 20-min move of >= 0.5% -> buy the SAME-DAY ATM option that way; stop -50%, target +100%,
+      else 15:15. Real prices: NIFTY 33 trades 45% won +Rs504/trade, SENSEX 23 trades 65% won +Rs1,285 (both halves +).
+EX1T  Same entry, stop -40% + the scalp ladder x3 (+15->+9, +24->+15, +30->+24, +45->+39, +60->+54, then +15 steps):
+      higher win rate (SENSEX 70% / +Rs696).  Small samples (one trade on ~1 in 8 expiry days) - paper first.
 SC8   Inside-bar breakout in trend: 5-min inside bar, EMA20 sloping with the trend, VWAP side; buy the mother bar's break
       within 2 bars.                                                       5 yrs (model): 70-71% / 64%, ~2.4 a day.
 
@@ -336,3 +341,44 @@ class SC8(_Scalp):
             if e[j] < e[j - 3] and C[j] < e[j] and l[k] < L[j - 1] and (len(seg_l) == 0 or seg_l.min() >= L[j - 1]) and c[k] < v:
                 return [Signal(-1, f"5-min inside bar in a down-trend; broke the mother bar's low {L[j - 1]:,.1f} (below VWAP)")]
         return []
+
+
+# ---------------------------------------------------------------------------------------------- 07-Dec: expiry-day design
+from .. import optionmodel as _OM
+LADDER3 = ((15, 9), (24, 15), (30, 24), (45, 39), (60, 54))       # scalp ladder x3: same-day options move ~3x faster
+
+
+class EX1(_Scalp):
+    """Expiry-day gamma burst: only on the index's weekly expiry day, after 11:00, the FIRST time the index has moved
+    >= 0.5% over the last 20 minutes -> buy the same-day ATM option in that direction. One trade per expiry day."""
+    id = "EX1"; name = "Expiry-day burst: 20-min move >= 0.5% after 11:00 -> same-day ATM (stop -50%, target +100%)"
+    source = "Designed on 5 yrs of real same-day option prices (Dhan); NIFTY 45% won +Rs504, SENSEX 65% won +Rs1,285 per trade"
+    exits = {"NIFTY": (50, 0, 0), "SENSEX": (50, 0, 0)}
+    premium_target = 100.0
+    trail_ladder = None
+    next_week_on_expiry = False                       # the SAME-DAY option is the point on expiry day
+    first_min = 105                                   # 11:00
+    last_min = 339
+    window, move = 20, 0.005
+
+    def minute_entries(self, f, d, k):
+        x = self._data(f, d, k)
+        if x is None: return []
+        day = f.days[d]
+        if _OM.expiry_weekday(getattr(f, "sym", "NIFTY"), day) != day.weekday(): return []
+        o, h, l, c = x; w = self.window
+        if k < w: return []
+        ks = np.arange(max(self.first_min, w), k + 1)
+        mv = (c[ks] - c[ks - w]) / c[ks - w]
+        hit = np.flatnonzero(np.abs(mv) >= self.move)
+        if not len(hit) or ks[hit[0]] != k: return []    # only the FIRST burst of the day
+        m = mv[hit[0]]
+        return [Signal(1 if m > 0 else -1, f"expiry day: index moved {m * 100:+.2f}% in {w} min after 11:00 - same-day option burst")]
+
+
+class EX1T(EX1):
+    id = "EX1T"; name = "Expiry-day burst (ladder x3 exit): same entry, stop -40%, trailing ladder x3"
+    source = "Same entry as EX1; stop -40% + ladder x3; real prices SENSEX 70% won +Rs696, NIFTY smaller sample"
+    exits = {"NIFTY": (40, 15, 6), "SENSEX": (40, 15, 6)}
+    premium_target = None
+    trail_ladder = LADDER3
