@@ -17,7 +17,10 @@ main{padding:18px 20px;max-width:1400px;margin:auto}
 .grid{display:grid;gap:14px}.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 h2{font-size:15px;margin:22px 0 10px}h2:first-child{margin-top:0}
-.big{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.up{color:var(--up)}.dn{color:var(--dn)}
+.big{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+.pnl{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 12px}.pnl .bx{border:1px solid var(--line,#e3e6ea);border-radius:10px;padding:10px 16px;min-width:190px}
+.pnl .lb{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.pnl .vl{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25}
+.pnl .sb{font-size:12px;color:var(--mut)}.mut{color:var(--mut)}.up{color:var(--up)}.dn{color:var(--dn)}
 .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--mut)}
 .pill.live{background:var(--up);color:#fff;border-color:transparent}.pill.paper{background:var(--soft);color:var(--acc);border-color:transparent}
 .pill.confirm{color:var(--up)}.pill.trend{background:var(--warn);color:#fff;border-color:transparent}
@@ -54,6 +57,7 @@ button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8
     <b>SC1</b> trend-day pullback · <b>SC2</b> trend-day 15-min breakout · <b>SC3</b> benchmark copy of the platform's EMA 9/21 + RSI (+5% target) · <b>SC3M</b> same cross with RSI as momentum.</div></div>
   <h2>🤖 Automatic orders <span class="pill" id="aumode">–</span></h2>
   <div class="card">
+    <div id="aupnl" class="pnl"></div>
     <div id="austat" class="small"></div>
     <div style="margin:8px 0"><button id="aukill" style="background:#c0392b;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">■ STOP AUTO-TRADING (close position, no more today)</button> <button id="auresume" style="display:none;background:#1e8e3e;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">▶ RESUME AUTO-TRADING</button> <span id="aumsg" class="small"></span></div>
     <details><summary class="small">Auto-trading settings</summary>
@@ -284,13 +288,17 @@ async function auto(){
   $('#auresume').style.display=a.can_resume?'inline-block':'none';
   $('#aumode').textContent=a.mode.toUpperCase()+(a.halted?' · HALTED':''); $('#aumode').className='pill '+(a.mode==='live'?(a.halted?'dn':'up'):'');
   const ips=a.allowed_ips||[]; const ipok=a.mode!=='live'?'':(a.ip_now?(ips.includes(a.ip_now)?' · IP ✔ '+a.ip_now:' · ⚠️ this PC is on '+a.ip_now+', registered '+(ips.join(', ')||'none')):'');
+  const dd=x=>x?x.slice(8,10)+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.slice(5,7)-1]:'';
+  const tdy=(a.positions||[]).filter(p=>p.status==='closed'), tw=tdy.filter(p=>p.pnl_rs>0).length;
+  const box=(lb,v,sb)=>`<div class="bx"><div class="lb">${lb}</div><div class="vl ${cls(v)}">${v>0?'+':(v<0?'−':'')}₹${fmt(Math.abs(v),0)}</div><div class="sb">${sb}</div></div>`;
+  const tsum=tdy.reduce((x,p)=>x+(+p.pnl_rs||0),0);
+  $('#aupnl').innerHTML=box(`Today (${a.mode})`,tsum,`${tdy.length} closed · ${tw} won${tdy.length?' ('+Math.round(tw/tdy.length*100)+'%)':''}`)+
+    (a.totals||[]).map(t=>box(`Overall ${t.mode} · all days`,t.rs,`${t.trades} trades · ${t.won} won (${t.trades?Math.round(t.won/t.trades*100):0}%)`+
+      (t.first?` · ${t.first===t.last?dd(t.first):dd(t.first)+' to '+dd(t.last)}`:''))).join('');
   $('#austat').innerHTML=(a.engine===false?'<span class="mut">Live engine not running (view only).</span> ':'')+
     `Trades <b>${a.strategies.join(', ')}</b> on <b>${a.indices.join(', ')}</b>, 1 lot · today ${a.entries}/${a.max_trades} trades · result <b class="${cls(a.realised)}">₹${fmt(a.realised,0)}</b> (stop at −₹${fmt(a.max_daily_loss,0)})${ipok}`+
     (a.halted?`<br><b class="dn">Stopped for today: ${esc(a.halted)}</b>`:'')+
-    (a.totals.length?'<br><span class="mut">Running total, all days so far: '+a.totals.map(t=>{
-       const d=x=>x?x.slice(8,10)+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.slice(5,7)-1]:'';
-       const when=t.first===t.last?`on ${d(t.first)}`:`${d(t.first)} to ${d(t.last)}`;
-       return `${t.mode} ${t.trades} trades ${when} (${t.today} today), ${t.won} won, ₹${fmt(t.rs,0)}`;}).join(' · ')+'</span>':'');
+    '';
   const sv=a.saved; if(!$('#a_mode').dataset.f){$('#a_mode').value=sv.mode;$('#a_ip').value=sv.static_ip||'';$('#a_str').value=sv.strategies.join(',');$('#a_loss').value=sv.max_daily_loss;$('#a_max').value=sv.max_trades;$('#a_prem').value=sv.max_premium_per_lot;$('#a_lots').value=sv.manual_lots||1;$('#a_mode').dataset.f=1;}
   const live={}; (a.open||[]).forEach(o=>live[o.id]=o);
   $('#aupos').innerHTML=a.positions.length?'<tr><th>In</th><th>Out</th><th>Mode</th><th>Strategy</th><th>Option</th><th class="n">Qty</th><th class="n">Bought</th><th class="n">Now</th><th class="n">Stop</th><th class="n">Sold</th><th class="n">%</th><th class="n">₹</th><th>Status</th></tr>'+
