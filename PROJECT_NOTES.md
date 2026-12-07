@@ -292,3 +292,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   dominated by P3 and a bad 1-2 Dec. => edge is in the longer-hold index ideas, not 5-min scalps.
 - 07-Dec 08:00 (user: apply now, before market): A4 SENSEX live -> paper; N1, N4, N6 NIFTY paper -> live (real alerts).
   P3 stays paper. Watch N3, N7 (recent NIFTY years negative) and A3 (~break-even) in the 2-3 week review.
+- 07-Dec 08:10 WHY SCALPS FAIL (real prices): (1) only inside a profitable index trade, same direction: win +3..+11 pts
+  (SC3V 79%, SC7 74-79%, SC3 75-77%) but Rs still ~-80 (SENSEX SC7 +34, SC7M new years +40); (2) expiry days kill
+  buying scalps: SC7 57% vs 76-78% other days, SC7M/SC1 41-47% vs 67-71%; (3) costs are NOT the cause: at 0.05%/side
+  slippage SC7 NIFTY still -33 (SENSEX +29), SC3V -100. Structural: avg loss (-15..-20%) >> avg win (+3..+5%) at
+  5-min holds; indicators ~ random at that horizon (move map). Index trades earn +200..+470 by holding the move.
