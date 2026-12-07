@@ -1,0 +1,109 @@
+A1    NIFTY  model   76 / real   76 trades  [0s]
+A1    SENSEX model  179 / real  175 trades  [0s]
+A2    NIFTY  model  927 / real  999 trades  [0s]
+A2    SENSEX model  674 / real  693 trades  [0s]
+A3    NIFTY  model  492 / real  755 trades  [1s]
+A4    SENSEX model  152 / real  151 trades  [0s]
+A5    NIFTY  model  420 / real  450 trades  [0s]
+A5    SENSEX model  542 / real  558 trades  [0s]
+B1    NIFTY  model  803 / real  802 trades  [0s]
+B2    NIFTY  model  355 / real  355 trades  [0s]
+B4    SENSEX model  640 / real  670 trades  [0s]
+IX    NIFTY  model    0 / real    0 trades  [0s]
+IX    SENSEX model    0 / real    0 trades  [0s]
+N1    NIFTY  model  152 / real  171 trades  [1s]
+N1    SENSEX model  118 / real  133 trades  [0s]
+N2R   NIFTY  model  350 / real  497 trades  [1s]
+N2R   SENSEX model  271 / real  285 trades  [1s]
+N3    NIFTY  model  366 / real  498 trades  [1s]
+N3    SENSEX model  264 / real  306 trades  [1s]
+N4    NIFTY  model  235 / real  319 trades  [0s]
+N4    SENSEX model  184 / real  244 trades  [0s]
+N5    NIFTY  model  124 / real  145 trades  [0s]
+N5    SENSEX model  104 / real  130 trades  [0s]
+N6    NIFTY  model  346 / real  488 trades  [0s]
+N6    SENSEX model  268 / real  286 trades  [0s]
+N7    NIFTY  model  128 / real  179 trades  [0s]
+N7    SENSEX model  106 / real  140 trades  [0s]
+N8    NIFTY  model   81 / real   97 trades  [0s]
+N8    SENSEX model   89 / real   99 trades  [0s]
+N9    NIFTY  model  154 / real  217 trades  [1s]
+N9    SENSEX model  120 / real  154 trades  [0s]
+P1    NIFTY  model 1364 / real 1508 trades  [1s]
+P1    SENSEX model 1052 / real 1082 trades  [0s]
+P2    NIFTY  model  543 / real  542 trades  [0s]
+P3    NIFTY  model 2910 / real 3170 trades  [1s]
+P3    SENSEX model 2069 / real 2287 trades  [0s]
+ id    sym  kind  trades  per_month  win  win_old  win_new     rs  rs_old  rs_new     total years  tier
+ A1  NIFTY model      76        1.3 68.4     68.9     67.7  250.8    -2.3   618.1   19060.3   5/6  live
+ A1  NIFTY  REAL      76        1.3 72.4     77.8     64.5  474.7   247.0   805.2   36076.8   6/6  live
+ A1 SENSEX model     179        4.3 69.3     67.3     72.2  201.0    90.2   365.7   35981.3   3/4  live
+ A1 SENSEX  REAL     175        4.2 64.0     62.9     65.7   38.4     8.1    83.8    6716.7   2/4  live
+ A2  NIFTY model     927       15.8 61.6     63.7     58.4  156.7   220.1    62.5  145255.4   4/6 paper
+ A2  NIFTY  REAL     999       17.0 60.7     64.9     54.2  102.3   231.5   -91.1  102232.4   4/6 paper
+ A2 SENSEX model     674       16.1 66.8     67.8     65.2  202.4   223.6   170.6  136413.1   4/4  live
+ A2 SENSEX  REAL     693       16.6 63.8     62.9     65.1  125.5    93.9   172.8   87003.9   4/4  live
+ A3  NIFTY model     492        8.4 65.0     65.4     64.5  131.2   104.0   171.8   64535.8   4/6  live
+ A3  NIFTY  REAL     755       12.8 64.1     65.1     62.6   21.9    46.6   -15.2   16507.8   5/6  live
+ A4 SENSEX model     152        3.6 69.7     70.3     68.9  253.3   158.0   395.6   38507.1   3/4  live
+ A4 SENSEX  REAL     151        3.6 61.6     56.7     68.9  -78.6  -157.8    38.3  -11872.0   1/4  live
+ A5  NIFTY model     420        7.1 62.4     63.1     61.3  198.3   230.1   150.6   83277.3   5/6  live
+ A5  NIFTY  REAL     450        7.7 65.3     67.0     62.8  187.9   228.8   126.6   84570.4   5/6  live
+ A5 SENSEX model     542       12.9 60.9     60.0     62.2  153.3   128.4   190.6   83094.4   4/4  live
+ A5 SENSEX  REAL     558       13.3 63.4     61.7     66.1  171.6   124.3   242.1   95752.1   4/4  live
+ B1  NIFTY model     803       13.7 66.3     67.8     64.0   62.1    80.5    34.5   49849.9   4/6 paper
+ B1  NIFTY  REAL     802       13.6 65.8     67.6     63.2   90.3   116.2    51.4   72414.3   4/6 paper
+ B2  NIFTY model     355        6.0 66.5     65.7     67.6  386.0   282.7   540.9  137032.8   6/6 paper
+ B2  NIFTY  REAL     355        6.0 62.5     62.9     62.0   66.0    43.3    99.9   23420.8   3/6 paper
+ B4 SENSEX model     640       15.3 60.9     58.5     64.5  249.5   236.7   268.4  159708.6   4/4 paper
+ B4 SENSEX  REAL     670       16.0 60.1     57.7     63.8   73.2    18.9   154.5   49018.6   3/4 paper
+ IX  NIFTY model       0        NaN  NaN      NaN      NaN    NaN     NaN     NaN       NaN   NaN   NaN
+ IX  NIFTY  REAL       0        NaN  NaN      NaN      NaN    NaN     NaN     NaN       NaN   NaN   NaN
+ IX SENSEX model       0        NaN  NaN      NaN      NaN    NaN     NaN     NaN       NaN   NaN   NaN
+ IX SENSEX  REAL       0        NaN  NaN      NaN      NaN    NaN     NaN     NaN       NaN   NaN   NaN
+ N1  NIFTY model     152        2.6 74.3     75.8     72.1  913.2  1424.3   150.6  138799.2   4/6 paper
+ N1  NIFTY  REAL     171        2.9 70.2     72.2     67.6  344.0   428.3   233.6   58830.0   5/6 paper
+ N1 SENSEX model     118        2.8 70.3     72.9     66.7  520.1   804.5   105.3   61370.6   2/4 paper
+ N1 SENSEX  REAL     133        3.2 61.7     59.5     64.8   48.4    60.0    31.3    6434.0   2/4 paper
+N2R  NIFTY model     350        6.0 72.3     73.2     70.9  547.2   654.9   387.6  191520.3   6/6  live
+N2R  NIFTY  REAL     497        8.5 67.2     69.0     64.5  236.7   241.7   229.5  117649.5   6/6  live
+N2R SENSEX model     271        6.5 75.3     73.8     77.5  353.3   377.8   318.0   95741.4   4/4  live
+N2R SENSEX  REAL     285        6.8 62.8     63.2     62.3   43.5    64.7    11.6   12384.7   3/4  live
+ N3  NIFTY model     366        6.2 71.0     71.8     70.0  433.2   595.5   199.4  158545.9   4/6  live
+ N3  NIFTY  REAL     498        8.5 64.9     64.4     65.5   60.4   174.0  -108.8   30081.8   4/6  live
+ N3 SENSEX model     264        6.3 68.9     64.6     75.5  322.8   237.9   449.2   85209.4   2/4  live
+ N3 SENSEX  REAL     306        7.3 64.1     57.9     73.2   29.7  -181.1   343.5    9098.1   1/4  live
+ N4  NIFTY model     235        4.0 73.6     77.1     68.4  466.5   613.5   250.0  109637.5   6/6 paper
+ N4  NIFTY  REAL     319        5.4 67.4     70.7     62.6  274.1   367.8   139.6   87431.9   5/6 paper
+ N4 SENSEX model     184        4.4 74.5     75.9     72.4  441.0   564.4   265.6   81139.7   2/4 paper
+ N4 SENSEX  REAL     244        5.8 63.1     64.8     60.6   48.0   165.7  -124.4   11707.9   2/4 paper
+ N5  NIFTY model     124        2.1 75.8     78.4     72.0  505.5   767.6   117.5   62676.8   4/6  live
+ N5  NIFTY  REAL     145        2.5 67.6     68.7     66.1  350.1   697.6  -115.1   50766.3   5/6  live
+ N5 SENSEX model     104        2.5 77.9     74.2     83.3  512.0   545.4   462.6   53246.1   2/4  live
+ N5 SENSEX  REAL     130        3.1 69.2     64.9     75.5  193.4   192.0   195.3   25136.1   4/4  live
+ N6  NIFTY model     346        5.9 72.3     72.5     71.9  556.4   645.9   423.1  192520.5   5/6 paper
+ N6  NIFTY  REAL     488        8.3 68.2     69.9     65.8  227.3   222.7   234.2  110940.7   6/6 paper
+ N6 SENSEX model     268        6.4 76.1     76.2     75.9  339.0   391.3   261.6   90859.0   4/4 paper
+ N6 SENSEX  REAL     286        6.8 66.1     64.7     68.1   92.7    75.6   117.7   26510.9   3/4 paper
+ N7  NIFTY model     128        2.2 78.1     77.0     79.6  362.7   439.9   256.7   46419.5   5/6  live
+ N7  NIFTY  REAL     179        3.0 66.5     70.1     61.1  190.7   332.2   -19.5   34143.0   4/6  live
+ N7 SENSEX model     106        2.5 73.6     65.6     84.4  288.1   234.2   361.3   30541.6   2/4  live
+ N7 SENSEX  REAL     140        3.3 62.1     55.4     71.9   39.3   -69.6   197.8    5500.2   2/4  live
+ N8  NIFTY model      81        1.4 75.3     75.0     75.8 1121.8  1626.4   387.8   90864.2   4/5  live
+ N8  NIFTY  REAL      97        1.7 71.1     63.8     82.1  382.8   324.5   469.4   37127.9   5/5  live
+ N8 SENSEX model      89        2.1 76.4     71.7     83.3  845.7   993.8   627.7   75269.1   4/4  live
+ N8 SENSEX  REAL      99        2.4 65.7     54.2     82.5  136.9   -54.8   419.6   13553.3   2/4  live
+ N9  NIFTY model     154        2.6 77.3     75.0     80.6  857.3   789.9   957.3  132027.4   5/6  live
+ N9  NIFTY  REAL     217        3.7 69.6     70.0     69.0  285.3   243.6   347.5   61907.8   4/6  live
+ N9 SENSEX model     120        2.9 77.5     82.9     70.0  720.5   719.0   722.6   86459.3   4/4  live
+ N9 SENSEX  REAL     154        3.7 63.6     62.2     65.3  145.5   130.9   162.2   22406.3   3/4  live
+ P1  NIFTY model    1364       23.2 59.1     58.9     59.4  107.6    85.2   141.2  146816.8   6/6 paper
+ P1  NIFTY  REAL    1508       25.7 62.6     63.2     61.8  107.0    99.0   119.0  161391.4   6/6 paper
+ P1 SENSEX model    1052       25.1 59.3     59.8     58.5  105.3   136.6    58.5  110740.7   4/4 paper
+ P1 SENSEX  REAL    1082       25.8 59.2     58.0     61.1   26.2    14.7    43.3   28328.5   3/4 paper
+ P2  NIFTY model     543        9.2 60.4     60.0     61.0   90.1    34.3   173.3   48928.2   4/6 paper
+ P2  NIFTY  REAL     542        9.2 62.0     60.6     64.1   42.0   -37.1   160.5   22766.8   4/6 paper
+ P3  NIFTY model    2910       49.5 47.8     48.2     47.2  -57.8   -58.4   -57.0 -168237.4   2/6 paper
+ P3  NIFTY  REAL    3170       53.9 53.8     54.0     53.5  -52.2   -55.6   -47.1 -165405.2   2/6 paper
+ P3 SENSEX model    2069       49.4 47.4     46.0     49.6  -97.8  -138.6   -36.7 -202288.5   0/4 paper
+ P3 SENSEX  REAL    2287       54.6 51.2     48.5     55.2  -89.2  -142.1   -10.0 -204007.5   0/4 paper

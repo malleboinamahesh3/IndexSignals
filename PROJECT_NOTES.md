@@ -282,3 +282,11 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   5-30 min option outcomes; scalp "win rates" come from the exit design, not the entries.
   SELL TEST (sell_test.py): 09:20 short straddle / iron fly, per-leg SL: NIFTY +Rs20..+130/day, SENSEX -28..+456/day,
   50-60% days won, worst day -6k..-13k, recent years weaker with tight SL; SL 40% best. Thin edge, needs filters.
+- 07-Dec 08:30 INDEX STRATEGIES ON REAL PRICES (research/scripts/real_index.py = app backtester with Dhan prices for the
+  same ITM/ATM strike; results research/results/real_index_2026-12-07.txt; note strategies keep state in f.memory ->
+  reset per run). Unlike the scalps, MOST index strategies are PROFITABLE on real prices (1 lot, costs incl.):
+  NIFTY: A1 +475/trade 72% (76 trades), N8 +383, N5 +350, N1 +344, N9 +285, N4 +274, N2R +237 (6/6 yrs), N6 +227 (6/6),
+  N7 +191, A5 +188, P1 +107 (6/6), A2 +102, B1 +90, B2 +66, N3 +60, A3 +22; SENSEX weaker: N5 +193, A5 +172, N9 +146,
+  N8 +137, A2 +126, others +26..+93; NEGATIVE: A4 SENSEX -79, P3 -52/-89. IX untested (no breadth history here).
+  Win rates 60-72%. Model overstated N-series rupees ~2x but ranking held. Live 30-Nov..4-Dec index loss = small sample
+  dominated by P3 and a bad 1-2 Dec. => edge is in the longer-hold index ideas, not 5-min scalps.
