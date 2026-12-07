@@ -7,7 +7,7 @@ class A4Supertrend15(Strategy):
     id = "A4"; name = "Supertrend 7,3 on 15-min + trend filter"
     source = "YouTube _fON8I9r7FM + own trend filter (SENSEX 69.2% win on untouched 2 years)"
     indices = ("SENSEX",)
-    tiers = {"SENSEX": "live"}
+    tiers = {"SENSEX": "paper"}       # 07-Dec: real option prices (Dhan, 3.5 yrs) -Rs79/trade, 1/4 years -> paper
     params = ("move_min",)
     move_min = 0.5
 

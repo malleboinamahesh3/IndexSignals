@@ -290,3 +290,5 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   N8 +137, A2 +126, others +26..+93; NEGATIVE: A4 SENSEX -79, P3 -52/-89. IX untested (no breadth history here).
   Win rates 60-72%. Model overstated N-series rupees ~2x but ranking held. Live 30-Nov..4-Dec index loss = small sample
   dominated by P3 and a bad 1-2 Dec. => edge is in the longer-hold index ideas, not 5-min scalps.
+- 07-Dec 08:00 (user: apply now, before market): A4 SENSEX live -> paper; N1, N4, N6 NIFTY paper -> live (real alerts).
+  P3 stays paper. Watch N3, N7 (recent NIFTY years negative) and A3 (~break-even) in the 2-3 week review.

@@ -4,7 +4,7 @@ from ._trend import TrendRule
 class N6(TrendRule):
     id = "N6"; name = "Trend day + wide Bollinger bands"
     source = "Own search (paper)"
-    tiers = {"NIFTY": "paper", "SENSEX": "paper"}
+    tiers = {"NIFTY": "live", "SENSEX": "paper"}   # 07-Dec: NIFTY positive on 5 yrs of real option prices -> live
 
     def check(self, f, i, s):
         d = f.day[i]
