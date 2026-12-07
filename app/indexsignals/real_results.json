@@ -1,0 +1,392 @@
+{
+ "stamp": "2026-12-07",
+ "note": "5 years of REAL option prices (Dhan): NIFTY Dec-2021..Dec-2026, SENSEX May-2023..Dec-2026; 1 lot, costs included",
+ "index": {
+  "A1|NIFTY": {
+   "trades": 76,
+   "win": 72.4,
+   "rs": 475,
+   "years": "6/6"
+  },
+  "A1|SENSEX": {
+   "trades": 175,
+   "win": 64.0,
+   "rs": 38,
+   "years": "2/4"
+  },
+  "A2|NIFTY": {
+   "trades": 999,
+   "win": 60.7,
+   "rs": 102,
+   "years": "4/6"
+  },
+  "A2|SENSEX": {
+   "trades": 693,
+   "win": 63.8,
+   "rs": 126,
+   "years": "4/4"
+  },
+  "A3|NIFTY": {
+   "trades": 755,
+   "win": 64.1,
+   "rs": 22,
+   "years": "5/6"
+  },
+  "A4|SENSEX": {
+   "trades": 151,
+   "win": 61.6,
+   "rs": -79,
+   "years": "1/4"
+  },
+  "A5|NIFTY": {
+   "trades": 450,
+   "win": 65.3,
+   "rs": 188,
+   "years": "5/6"
+  },
+  "A5|SENSEX": {
+   "trades": 558,
+   "win": 63.4,
+   "rs": 172,
+   "years": "4/4"
+  },
+  "B1|NIFTY": {
+   "trades": 802,
+   "win": 65.8,
+   "rs": 90,
+   "years": "4/6"
+  },
+  "B2|NIFTY": {
+   "trades": 355,
+   "win": 62.5,
+   "rs": 66,
+   "years": "3/6"
+  },
+  "B4|SENSEX": {
+   "trades": 670,
+   "win": 60.1,
+   "rs": 73,
+   "years": "3/4"
+  },
+  "N1|NIFTY": {
+   "trades": 171,
+   "win": 70.2,
+   "rs": 344,
+   "years": "5/6"
+  },
+  "N1|SENSEX": {
+   "trades": 133,
+   "win": 61.7,
+   "rs": 48,
+   "years": "2/4"
+  },
+  "N2R|NIFTY": {
+   "trades": 497,
+   "win": 67.2,
+   "rs": 237,
+   "years": "6/6"
+  },
+  "N2R|SENSEX": {
+   "trades": 285,
+   "win": 62.8,
+   "rs": 43,
+   "years": "3/4"
+  },
+  "N3|NIFTY": {
+   "trades": 498,
+   "win": 64.9,
+   "rs": 60,
+   "years": "4/6"
+  },
+  "N3|SENSEX": {
+   "trades": 306,
+   "win": 64.1,
+   "rs": 30,
+   "years": "1/4"
+  },
+  "N4|NIFTY": {
+   "trades": 319,
+   "win": 67.4,
+   "rs": 274,
+   "years": "5/6"
+  },
+  "N4|SENSEX": {
+   "trades": 244,
+   "win": 63.1,
+   "rs": 48,
+   "years": "2/4"
+  },
+  "N5|NIFTY": {
+   "trades": 145,
+   "win": 67.6,
+   "rs": 350,
+   "years": "5/6"
+  },
+  "N5|SENSEX": {
+   "trades": 130,
+   "win": 69.2,
+   "rs": 193,
+   "years": "4/4"
+  },
+  "N6|NIFTY": {
+   "trades": 488,
+   "win": 68.2,
+   "rs": 227,
+   "years": "6/6"
+  },
+  "N6|SENSEX": {
+   "trades": 286,
+   "win": 66.1,
+   "rs": 93,
+   "years": "3/4"
+  },
+  "N7|NIFTY": {
+   "trades": 179,
+   "win": 66.5,
+   "rs": 191,
+   "years": "4/6"
+  },
+  "N7|SENSEX": {
+   "trades": 140,
+   "win": 62.1,
+   "rs": 39,
+   "years": "2/4"
+  },
+  "N8|NIFTY": {
+   "trades": 97,
+   "win": 71.1,
+   "rs": 383,
+   "years": "5/5"
+  },
+  "N8|SENSEX": {
+   "trades": 99,
+   "win": 65.7,
+   "rs": 137,
+   "years": "2/4"
+  },
+  "N9|NIFTY": {
+   "trades": 217,
+   "win": 69.6,
+   "rs": 285,
+   "years": "4/6"
+  },
+  "N9|SENSEX": {
+   "trades": 154,
+   "win": 63.6,
+   "rs": 145,
+   "years": "3/4"
+  },
+  "P1|NIFTY": {
+   "trades": 1508,
+   "win": 62.6,
+   "rs": 107,
+   "years": "6/6"
+  },
+  "P1|SENSEX": {
+   "trades": 1082,
+   "win": 59.2,
+   "rs": 26,
+   "years": "3/4"
+  },
+  "P2|NIFTY": {
+   "trades": 542,
+   "win": 62.0,
+   "rs": 42,
+   "years": "4/6"
+  },
+  "P3|NIFTY": {
+   "trades": 3170,
+   "win": 53.8,
+   "rs": -52,
+   "years": "2/6"
+  },
+  "P3|SENSEX": {
+   "trades": 2287,
+   "win": 51.2,
+   "rs": -89,
+   "years": "0/4"
+  }
+ },
+ "scalp": {
+  "EX1|NIFTY": {
+   "trades": 33,
+   "win": 45.5,
+   "rs": 504,
+   "years": "2/5"
+  },
+  "EX1T|NIFTY": {
+   "trades": 33,
+   "win": 63.6,
+   "rs": -166,
+   "years": "3/5"
+  },
+  "SC1|NIFTY": {
+   "trades": 1615,
+   "win": 60.9,
+   "rs": -86,
+   "years": "0/6"
+  },
+  "SC2|NIFTY": {
+   "trades": 2149,
+   "win": 58.2,
+   "rs": -108,
+   "years": "0/6"
+  },
+  "SC3|NIFTY": {
+   "trades": 9056,
+   "win": 69.8,
+   "rs": -136,
+   "years": "0/6"
+  },
+  "SC3M|NIFTY": {
+   "trades": 91,
+   "win": 73.6,
+   "rs": -100,
+   "years": "2/6"
+  },
+  "SC3T|NIFTY": {
+   "trades": 9024,
+   "win": 61.7,
+   "rs": -108,
+   "years": "0/6"
+  },
+  "SC3V|NIFTY": {
+   "trades": 4078,
+   "win": 74.7,
+   "rs": -131,
+   "years": "0/6"
+  },
+  "SC4|NIFTY": {
+   "trades": 5172,
+   "win": 53.7,
+   "rs": -120,
+   "years": "0/6"
+  },
+  "SC4T|NIFTY": {
+   "trades": 964,
+   "win": 56.3,
+   "rs": -120,
+   "years": "0/6"
+  },
+  "SC5|NIFTY": {
+   "trades": 13764,
+   "win": 61.0,
+   "rs": -118,
+   "years": "0/6"
+  },
+  "SC6|NIFTY": {
+   "trades": 7766,
+   "win": 61.9,
+   "rs": -104,
+   "years": "0/6"
+  },
+  "SC7|NIFTY": {
+   "trades": 772,
+   "win": 71.2,
+   "rs": -66,
+   "years": "1/6"
+  },
+  "SC7M|NIFTY": {
+   "trades": 6368,
+   "win": 64.9,
+   "rs": -79,
+   "years": "0/6"
+  },
+  "SC8|NIFTY": {
+   "trades": 2979,
+   "win": 65.5,
+   "rs": -112,
+   "years": "1/6"
+  },
+  "EX1|SENSEX": {
+   "trades": 23,
+   "win": 65.2,
+   "rs": 1285,
+   "years": "3/3"
+  },
+  "EX1T|SENSEX": {
+   "trades": 23,
+   "win": 69.6,
+   "rs": 696,
+   "years": "3/3"
+  },
+  "SC1|SENSEX": {
+   "trades": 1176,
+   "win": 57.2,
+   "rs": -112,
+   "years": "0/4"
+  },
+  "SC2|SENSEX": {
+   "trades": 1556,
+   "win": 56.7,
+   "rs": -93,
+   "years": "0/4"
+  },
+  "SC3|SENSEX": {
+   "trades": 6430,
+   "win": 65.2,
+   "rs": -158,
+   "years": "0/4"
+  },
+  "SC3M|SENSEX": {
+   "trades": 67,
+   "win": 70.1,
+   "rs": -228,
+   "years": "1/4"
+  },
+  "SC3T|SENSEX": {
+   "trades": 6361,
+   "win": 56.9,
+   "rs": -138,
+   "years": "0/4"
+  },
+  "SC3V|SENSEX": {
+   "trades": 2937,
+   "win": 73.4,
+   "rs": -123,
+   "years": "0/4"
+  },
+  "SC4|SENSEX": {
+   "trades": 3626,
+   "win": 51.9,
+   "rs": -118,
+   "years": "0/4"
+  },
+  "SC4T|SENSEX": {
+   "trades": 696,
+   "win": 54.3,
+   "rs": -103,
+   "years": "0/4"
+  },
+  "SC5|SENSEX": {
+   "trades": 9479,
+   "win": 56.4,
+   "rs": -146,
+   "years": "0/4"
+  },
+  "SC6|SENSEX": {
+   "trades": 5495,
+   "win": 57.9,
+   "rs": -120,
+   "years": "0/4"
+  },
+  "SC7|SENSEX": {
+   "trades": 567,
+   "win": 74.1,
+   "rs": -6,
+   "years": "1/4"
+  },
+  "SC7M|SENSEX": {
+   "trades": 4361,
+   "win": 63.4,
+   "rs": -114,
+   "years": "0/4"
+  },
+  "SC8|SENSEX": {
+   "trades": 2150,
+   "win": 61.6,
+   "rs": -147,
+   "years": "0/4"
+  }
+ }
+}

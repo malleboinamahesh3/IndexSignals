@@ -163,21 +163,20 @@ def create_app(engine=None, strategies=None):
                 "S-R1B": "5 yrs: 60% won overall; on days without R1A it lost → paper",
                 "S-GAP": "5 yrs: 481 alerts, 59.7% won, ₹204/lot avg (model)"}
 
-    SCALP_BT = {"SC1": "5 yrs (model): NIFTY 64.6% won ₹254/trade, SENSEX 64.5% ₹204; strict fills ~58%",
-                "SC2": "5 yrs (model): NIFTY 62.3% ₹291, SENSEX 62.2% ₹215; strict fills ~57%",
-                "SC3": "5 yrs (model): 67.8% won but −₹308 to −₹327/trade, 0 of 6 years profitable (benchmark)",
-                "SC3M": "momentum variant of SC3 - measuring on real prices",
-                "SC4": "5 yrs (model): Finest-style fade, ~49-61% won, about -1%/trade - measuring on real prices",
-                "SC3T": "SC3 entries with the ladder trail (no target) - exit test vs SC3, measuring on real prices",
-                "SC3V": "5 yrs (model): SC3 + VWAP side, +1-2 pts won, Rs40-50/trade less loss - measuring on real prices",
-                "SC4T": "5 yrs (model): SC4 only with the bigger trend + VWAP, +1 pt won - measuring on real prices",
-                "SC7": "5 yrs (model): trend dip RSI(2), 71-75% won (target) / 66-69% (trail), best of 25 rules - measuring",
-                "SC7M": "5 yrs (model): trend momentum RSI(2), 71% (target) / 62-63% (trail) - measuring on real prices",
-                "SC8": "5 yrs (model): inside-bar breakout in trend, 70-71% (target) / 64% (trail) - measuring on real prices",
-                "EX1": "REAL prices 5 yrs: expiry-day burst, NIFTY 45% won +Rs504, SENSEX 65% won +Rs1,285 per trade (small samples)",
-                "EX1T": "REAL prices: same entry + ladder x3 exit, SENSEX 70% won +Rs696 (small sample)",
-                "SC5": "5 yrs (model): Finest MACD, 1-min ~60% won, about -1%/trade - measuring on real prices",
-                "SC6": "5 yrs (model): Finest MACD+Supertrend, 1-min ~61% won, about -1%/trade - measuring on real prices"}
+    try:
+        REAL = json.load(open(os.path.join(os.path.dirname(__file__), "real_results.json"), encoding="utf-8"))
+    except Exception:
+        REAL = {"index": {}, "scalp": {}, "stamp": None, "note": ""}
+
+    SCALP_BT = {"SC1": "trend-day pullback to the 1-min EMA20", "SC2": "trend-day 15-min breakout",
+                "SC3": "1-min EMA 9/21 cross + RSI, +5% target (Finest-style copy)", "SC3M": "SC3 cross with RSI as momentum",
+                "SC3T": "SC3 entries, trailing-ladder exit (no target)", "SC3V": "SC3 only on the VWAP side, VIX not falling",
+                "SC4": "fade a fresh 3-min EMA 9/15 cross (-10% stop)", "SC4T": "SC4 only with the bigger trend + VWAP",
+                "SC7": "trend dip: 3-min RSI(2) extreme inside the EMA50 trend, VWAP side, moving day",
+                "SC7M": "SC7 filters, buying strength instead of the dip", "SC8": "5-min inside-bar breakout in the trend",
+                "EX1": "EXPIRY DAY: first 20-min 0.5% burst after 11:00, same-day ATM, -50% / +100%",
+                "EX1T": "EX1 entry with a ladder x3 exit", "SC5": "Finest 'MACD' (1-min 12/26/9 cross)",
+                "SC6": "Finest 'MACD + Supertrend' (1-min)"}
 
     @app.route("/api/scalp")
     def scalp_api():
@@ -191,8 +190,10 @@ def create_app(engine=None, strategies=None):
             x = t[(t.strategy == sid) & (t.status == "closed")] if len(t) else t
             res.append({"strategy": sid, "trades": int(len(x)), "win": _num((x.itm_rs > 0).mean() * 100, 1) if len(x) else None,
                         "avg_pnl": _num(x.itm_pnl.mean(), 1) if len(x) else None, "avg_rs": _num(x.itm_rs.mean(), 0) if len(x) else None,
-                        "total_rs": _num(x.itm_rs.sum(), 0) if len(x) else None, "backtest": note})
+                        "total_rs": _num(x.itm_rs.sum(), 0) if len(x) else None, "backtest": note,
+                        "real": {k: REAL["scalp"].get(f"{sid}|{k}") for k in ("NIFTY", "SENSEX")}})
         return jsonify({"now": st["now"], "trades": st.get("scalp_trades", []), "messages": st.get("scalp_messages", []), "results": res,
+                        "real_note": REAL.get("note"), "real_stamp": REAL.get("stamp"),
                         "indices": st["indices"]})
 
     # ---------------------------------------------------------------- automatic orders
@@ -351,7 +352,8 @@ def create_app(engine=None, strategies=None):
         for s in strategies:
             for sym in s.indices:
                 r = {"id": s.id, "name": s.name, "source": s.source, "index": sym, "tier": s.tier(sym),
-                     "exit": "stop {}%, trail {}/{}".format(*s.exit_rule(sym)), "doc": (s.__doc__ or "").strip()}
+                     "exit": "stop {}%, trail {}/{}".format(*s.exit_rule(sym)), "doc": (s.__doc__ or "").strip(),
+                     "real": REAL["index"].get(f"{s.id}|{sym}")}
                 if bt is not None:
                     b = bt[(bt.strategy == s.id) & (bt["index"] == sym)]
                     if len(b):
@@ -365,7 +367,7 @@ def create_app(engine=None, strategies=None):
                     if r["tier"] == "paper":
                         r["promote"] = len(f) >= PROMOTE["trades"] and win >= PROMOTE["win"] and f.itm_rs.mean() > 0
                 rows.append(r)
-        return jsonify({"rows": rows, "backtest_stamp": stamp, "promote_rule": PROMOTE})
+        return jsonify({"rows": rows, "backtest_stamp": stamp, "promote_rule": PROMOTE, "real_note": REAL.get("note"), "real_stamp": REAL.get("stamp")})
 
     @app.route("/api/strategies/<sid>", methods=["POST"])
     def set_tier(sid):
@@ -469,7 +471,9 @@ def create_app(engine=None, strategies=None):
             st = {}
             if "stock_budget" in body: st["budget_per_lot"] = float(body["stock_budget"])
             if "stock_runner" in body: st["runner"] = bool(body["stock_runner"])
-            save_settings({"engine": eng, **({"stocks": st} if st else {})})
+            extra = {}
+            if body.get("ticker_mode") in ("off", "compare", "on"): extra["ticker"] = {"mode": body["ticker_mode"]}
+            save_settings({"engine": eng, **({"stocks": st} if st else {}), **extra})
             se = getattr(engine, "stocks", None) if engine is not None else None
             if se is not None: se.cfg.update(st)
             if engine is not None:
@@ -480,7 +484,9 @@ def create_app(engine=None, strategies=None):
         from .telegram import Telegram
         return jsonify({"max_stopouts_per_day": s.get("max_stopouts_per_day", 0), "max_spread_pct": s.get("max_spread_pct", 5.0),
                         "stock_budget": stc.get("budget_per_lot", 20000), "stock_runner": stc.get("runner", True),
-                        "telegram": Telegram().ready, "data_folder": config.ROOT})
+                        "telegram": Telegram().ready, "data_folder": config.ROOT,
+                        "ticker_mode": allset.get("ticker", {}).get("mode", "compare"),
+                        "ticker_now": (engine.ticker_summary() if engine is not None and hasattr(engine, "ticker_summary") else None)})
 
     @app.route("/api/telegram/test", methods=["POST"])
     def tg_test():

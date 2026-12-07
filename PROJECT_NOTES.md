@@ -307,3 +307,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   92-96%. Laptop settings.json "ticker": {"mode": "on"} from 08-Dec (applies at next app start). No real alerts on 07-Dec
   was correct: replay of all index strategies on the day's data = app exactly (only paper B1, P1, P3; NIFTY day move
   0.35x avg range < 0.75x trend-day need, no gap).
+- 07-Dec 19:00 UI refresh: app/indexsignals/real_results.json (5-yr real-price stats per strategy+index, from real_index.py
+  / real_lab.py) shown on Strategies (grouped REAL ALERTS / PAPER, sorted by real Rs/trade) and Scalping (real NIFTY/SENSEX
+  columns + "what it does", sorted best first). Today tab: P&L boxes (real alerts, paper, my orders) + trend-day meter bar.
+  Settings: live price stream mode (off/compare/on, next start) + current stream status; About text updated (orders exist).
+  Regenerate real_results.json after re-running the real-price studies.

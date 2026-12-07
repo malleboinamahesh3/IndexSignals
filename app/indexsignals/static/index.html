@@ -20,7 +20,10 @@ h2{font-size:15px;margin:22px 0 10px}h2:first-child{margin-top:0}
 .big{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
 .pnl{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 12px}.pnl .bx{border:1px solid var(--line,#e3e6ea);border-radius:10px;padding:10px 16px;min-width:190px}
 .pnl .lb{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.pnl .vl{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25}
-.pnl .sb{font-size:12px;color:var(--mut)}.mut{color:var(--mut)}.up{color:var(--up)}.dn{color:var(--dn)}
+.pnl .sb{font-size:12px;color:var(--mut)}
+.meter{height:6px;border-radius:99px;background:var(--line,#e5e7eb);margin:8px 0 3px;position:relative;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:#9ca3af}.meter i.ok{background:var(--up)}
+.rl{white-space:nowrap}.rl b{font-variant-numeric:tabular-nums}.grp td{background:rgba(0,0,0,.025);font-weight:600;font-size:12px;color:var(--mut)}.mut{color:var(--mut)}.up{color:var(--up)}.dn{color:var(--dn)}
 .pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--mut)}
 .pill.live{background:var(--up);color:#fff;border-color:transparent}.pill.paper{background:var(--soft);color:var(--acc);border-color:transparent}
 .pill.confirm{color:var(--up)}.pill.trend{background:var(--warn);color:#fff;border-color:transparent}
@@ -52,9 +55,9 @@ button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8
 <span id="clock"></span></header>
 <main>
 <section id="scalp" class="hide">
-  <div class="card"><b>Scalping (paper only)</b><div class="mut small" style="margin-top:6px">Quick 1-minute trades on NIFTY and SENSEX, tracked on live option prices.
-    Nothing goes to Telegram until a scalp proves itself on real prices (40+ trades, 60%+ won and profit after costs).
-    <b>SC1</b> trend-day pullback · <b>SC2</b> trend-day 15-min breakout · <b>SC3</b> benchmark copy of the platform's EMA 9/21 + RSI (+5% target) · <b>SC3M</b> same cross with RSI as momentum.</div></div>
+  <div class="card"><b>Scalping (paper only)</b><div class="mut small" style="margin-top:6px">Quick trades on NIFTY and SENSEX, tracked on live option prices - nothing goes to Telegram.
+    The table at the bottom shows each scalp's <b>5-year result on real option prices</b> next to what it has done in this app so far.
+    <b>EX1</b> (expiry-day burst) is the only design that was profitable on real prices; the others are kept as a measuring tool.</div></div>
   <h2>🤖 Automatic orders <span class="pill" id="aumode">–</span></h2>
   <div class="card">
     <div id="aupnl" class="pnl"></div>
@@ -76,7 +79,7 @@ button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8
   <details class="card"><summary class="small">Order log today (every request sent)</summary><div class="scroll"><table id="auord"></table></div></details>
   <h2>Scalps today</h2>
   <div class="card scroll"><table id="sctrades"></table></div>
-  <h2>Real-price results so far</h2>
+  <h2>Results: 5 years on real option prices vs this app so far</h2>
   <div class="card scroll"><table id="scres"></table></div>
   <h2>Scalp messages</h2>
   <div class="card feed" id="scfeed"></div>
@@ -101,6 +104,7 @@ button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8
 </section>
 <section id="today">
   <div class="grid g3" id="idx"></div>
+  <div id="tpnl" class="pnl" style="margin-top:16px"></div>
   <div class="row" style="margin:18px 0 0"><h2 style="margin:0">Open trades <span id="so" class="mut small"></span></h2>
   <label class="mut small" style="margin-left:auto"><input type="checkbox" id="showall"> show paper and "also agrees" trades</label></div>
   <div class="card scroll"><table id="open"></table></div>
@@ -144,8 +148,14 @@ button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8
       <button class="b pri" id="saveset">Save</button> <span id="setmsg" class="mut"></span></div>
     <div class="card"><h2>Telegram</h2><p id="tgst"></p><button class="b" id="tgtest">Send test message</button> <span id="tgmsg" class="mut"></span>
       <p class="mut small">To connect or change the bot, run Setup-Telegram.bat.</p></div>
-    <div class="card"><h2>About</h2><p class="mut small" id="about"></p>
-      <p class="mut small">Alerts only - IndexSignals never places orders. Real alerts: high-confidence strategies; paper strategies are tracked on the Strategies screen and can be promoted after 40 trades with 65%+ wins.</p></div>
+    <div class="card"><h2>Live price stream</h2>
+      <p><label>Mode<br><select id="tkmode"><option value="on">On - use streamed prices (fastest)</option><option value="compare">Compare - measure only</option><option value="off">Off - normal price calls only</option></select></label></p>
+      <button class="b pri" id="savetk">Save</button> <span id="tkmsg" class="mut"></span>
+      <p class="mut small">Applies at the next app start. If the stream drops, the app falls back to normal price calls by itself.</p>
+      <p class="small" id="tknow"></p>
+      <h2 style="margin-top:14px">About</h2><p class="mut small" id="about"></p>
+      <p class="mut small"><b>Real alerts</b> go to Telegram; <b>paper</b> strategies are only tracked here (Strategies screen shows each one's 5-year real-price result).
+      Orders: the <b>Take order</b> buttons and the scalp auto-orders (settings on the Scalping tab) - shadow mode simulates, live mode places real Kite orders.</p></div>
   </div>
 </section>
 </main>
@@ -163,11 +173,23 @@ function toast(m,ok){let t=$('#toast'); if(!t){t=document.createElement('div');t
   t.textContent=m; t.className=ok?'ok':'bad'; t.style.display='block'; clearTimeout(window._tt); window._tt=setTimeout(()=>t.style.display='none',6000);}
 async function today(){
   const s=await j('/api/state'); const all=$('#showall').checked, keep=t=>all||t.tier==='live';
+  const allT=s.today.concat(s.open);
   const hiddenOpen=s.open.filter(t=>!keep(t)).length, hiddenDone=s.today.filter(t=>!keep(t)).length; s.open=s.open.filter(keep); s.today=s.today.filter(keep); $('#clock').textContent=s.now+' IST'+(s.engine?'':' · engine not running (view only)');
   $('#idx').innerHTML=Object.entries(s.indices).map(([k,v])=>`<div class="card"><div class="row" style="margin:0"><b>${k}</b>
     ${v.trend_day?'<span class="pill trend">trend day</span>':''}<span class="mut small" style="margin-left:auto">${v.as_of}</span></div>
     <div class="big">${fmt(v.price)}</div><div class="${cls(v.change)}">${v.change>0?'+':''}${fmt(v.change)} (${v.change_pct>0?'+':''}${fmt(v.change_pct)}%)</div>
-    <div class="mut small">O ${fmt(v.open)} · H ${fmt(v.high)} · L ${fmt(v.low)}${v.avg_range?` · day move ${fmt(v.day_move)}× avg range (${fmt(v.avg_range,0)}) · trend day needs 0.75×`:''}</div></div>`).join('');
+    <div class="mut small">O ${fmt(v.open)} · H ${fmt(v.high)} · L ${fmt(v.low)}</div>
+    ${v.avg_range?`<div class="meter"><i class="${v.day_move>=0.75?'ok':''}" style="width:${Math.min(100,v.day_move/0.75*100).toFixed(0)}%"></i></div>
+    <div class="mut small">Trend-day meter: day's range is ${Math.round(v.day_move*100)}% of a normal day (${fmt(v.avg_range,0)} pts) · trend strategies need 75%</div>`:''}</div>`).join('');
+  { const rl=allT, real=rl.filter(t=>t.tier==='live'), pap=rl.filter(t=>t.tier!=='live');
+    const leg=t=>(t.legs||[]).find(l=>l.label==='ITM')||(t.legs||[])[0]||{};
+    const rs=t=>{const l=leg(t), px=t.status==='open'?l.now:l.exit; return (l.lot&&px&&l.entry)?(px-l.entry)*l.lot-60:null;};
+    const sum=a=>a.reduce((x,t)=>x+(rs(t)||0),0), won=a=>a.filter(t=>(leg(t).pnl||0)>0).length;
+    const box=(lb,v,sb)=>`<div class="bx"><div class="lb">${lb}</div><div class="vl ${cls(v)}">${v==null?'–':(v>0?'+':(v<0?'−':''))+'₹'+fmt(Math.abs(v||0),0)}</div><div class="sb">${sb}</div></div>`;
+    const anyLot=rl.some(t=>leg(t).lot);
+    $('#tpnl').innerHTML=box('Real alerts today',real.length&&anyLot?sum(real):(real.length?null:0),`${real.length} alert${real.length===1?'':'s'} · ${won(real)} in profit · 1 lot ITM`)+
+      box('Paper strategies today',pap.length&&anyLot?sum(pap):(pap.length?null:0),`${pap.length} trades · ${won(pap)} in profit`)+
+      (s.orders&&s.orders.mode!=='off'?box(`My orders today (${s.orders.mode})`,s.orders.realised_manual||0,'from Take order buttons'):''); }
   $('#so').innerHTML=s.engine?`· stop-outs today: ${s.stopouts}`+(s.telegram?' · Telegram connected':' · Telegram not connected')+
     (s.orders&&s.orders.mode!=='off'?` · my orders: <b>${s.orders.mode}</b>${s.orders.halted?' <b class="dn">(stopped: '+esc(s.orders.halted)+')</b>'+(s.orders.can_resume?' <button class="rs">▶ Resume</button>':''):''} · today <b class="${cls(s.orders.realised_manual)}">₹${fmt(s.orders.realised_manual,0)}</b>`+
       (s.orders.open.some(p=>p.source==='manual')?' <button class="cl" data-all="1">Close all my orders</button>':''):''):'';
@@ -202,13 +224,15 @@ async function today(){
   $('#feed').innerHTML=s.messages.map(m=>`<div><span class="mut">${m.time}</span> ${m.live?'':'<span class="pill">paper</span> '}${esc(m.text)}</div>`).join('')||'<div class="mut">No messages yet.</div>';
 }
 async function strategies(){
-  const d=await j('/api/strategies'); $('#stinfo').textContent=`Backtest columns from the latest Backtest-All run${d.backtest_stamp?' ('+d.backtest_stamp+')':''}. Live columns = trades recorded by this app. A paper strategy is marked ready after ${d.promote_rule.trades} trades with ${d.promote_rule.win}%+ wins and a positive average.`;
-  d.rows.sort((a,b)=>(a.tier===b.tier?0:(a.tier==='live'?-1:1))||(b.bt_win||0)-(a.bt_win||0));
-  $('#st').innerHTML='<tr><th>Strategy</th><th>Index</th><th>Tier</th><th class="n">Backtest trades</th><th class="n">Win %</th><th class="n">Avg ₹</th><th class="n">Prof. yrs</th><th class="n">Live trades</th><th class="n">Live win %</th><th class="n">Live ₹</th><th>Exit</th></tr>'+
-  d.rows.map(r=>`<tr><td title="${esc(r.doc)}"><b>${r.id}</b> ${r.name}<div class="mut small">${esc(r.source)}</div></td><td>${r.index}</td>
+  const d=await j('/api/strategies'); $('#stinfo').innerHTML=`<b>Real prices</b> = ${esc(d.real_note||'')}${d.real_stamp?' (run '+d.real_stamp+')':''}. <b>In this app</b> = trades recorded live since 30-Nov. Change a strategy between real alerts (Telegram) and paper with its Tier box.`;
+  d.rows.sort((a,b)=>(a.tier===b.tier?0:(a.tier==='live'?-1:1))||((b.real||{}).rs??-1e9)-((a.real||{}).rs??-1e9));
+  let lastTier=null;
+  $('#st').innerHTML='<tr><th>Strategy</th><th>Index</th><th>Tier</th><th class="n">Real prices: trades</th><th class="n">Win %</th><th class="n">₹ / trade</th><th class="n">Good years</th><th class="n">In this app</th><th class="n">Win %</th><th class="n">₹ total</th><th>Exit</th></tr>'+
+  d.rows.map(r=>{const R=r.real||{}; const g=r.tier!==lastTier?`<tr class="grp"><td colspan="11">${r.tier==='live'?'REAL ALERTS (sent to Telegram)':'PAPER (dashboard only)'}</td></tr>`:''; lastTier=r.tier;
+   return g+`<tr><td title="${esc(r.doc)}"><b>${r.id}</b> ${r.name}<div class="mut small">${esc(r.source)}</div></td><td>${r.index}</td>
    <td><select data-id="${r.id}" data-ix="${r.index}" class="tier"><option ${r.tier==='live'?'selected':''} value="live">live</option><option ${r.tier==='paper'?'selected':''} value="paper">paper</option></select>${r.promote?' <span class="pill trend">ready</span>':''}</td>
-   <td class="n">${r.bt_trades??'–'}</td><td class="n">${fmt(r.bt_win,1)}</td><td class="n">${fmt(r.bt_avg,0)}</td><td class="n">${r.bt_years??'–'}</td>
-   <td class="n">${r.fw_trades??0}</td><td class="n">${fmt(r.fw_win,1)}</td><td class="n ${cls(r.fw_rs)}">${fmt(r.fw_rs,0)}</td><td class="small">${r.exit}</td></tr>`).join('');
+   <td class="n">${R.trades??'–'}</td><td class="n">${fmt(R.win,1)}</td><td class="n ${cls(R.rs)}"><b>${R.rs!=null?(R.rs>0?'+':'')+fmt(R.rs,0):'–'}</b></td><td class="n">${R.years??'–'}</td>
+   <td class="n">${r.fw_trades??0}</td><td class="n">${fmt(r.fw_win,1)}</td><td class="n ${cls(r.fw_rs)}">${fmt(r.fw_rs,0)}</td><td class="small">${r.exit}</td></tr>`;}).join('');
   document.querySelectorAll('select.tier').forEach(s=>s.onchange=async()=>{await j('/api/strategies/'+s.dataset.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:s.dataset.ix,tier:s.value})});});
   const bd=await j('/api/budget');
   $('#bud').innerHTML=bd.summary.length?'<tr><th>Band</th><th class="n">Trades</th><th class="n">Win %</th><th class="n">Avg %</th><th class="n">Avg cost / lot</th><th class="n">Avg ₹ / lot</th><th class="n">Total ₹ / lot</th></tr>'+
@@ -266,8 +290,10 @@ function draw(){
 addEventListener('resize',()=>{if(tab==='chart')draw();});
 ['#csym','#ctf','#cdays'].forEach(s=>$(s).onchange=()=>chart());
 async function settings(){const s=await j('/api/settings');$('#maxso').value=s.max_stopouts_per_day;$('#maxsp').value=s.max_spread_pct;$('#sbudget').value=s.stock_budget;$('#srunner').checked=!!s.stock_runner;
-  $('#tgst').innerHTML=s.telegram?'<span class="up">Connected</span>':'<span class="dn">Not connected</span> - run Setup-Telegram.bat';$('#about').textContent='Data folder: '+s.data_folder;}
-$('#saveset').onclick=async()=>{await j('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({max_stopouts_per_day:+$('#maxso').value,max_spread_pct:+$('#maxsp').value,stock_budget:+$('#sbudget').value,stock_runner:$('#srunner').checked})});$('#setmsg').textContent='Saved';};
+  $('#tgst').innerHTML=s.telegram?'<span class="up">Connected</span>':'<span class="dn">Not connected</span> - run Setup-Telegram.bat';$('#about').textContent='Data folder: '+s.data_folder;
+  $('#tkmode').value=s.ticker_mode||'compare'; $('#tknow').innerHTML=s.ticker_now?'<span class="mut">Now:</span> '+esc(s.ticker_now):'<span class="mut">Stream status shows while the app is running.</span>';}
+$('#saveset').onclick=async()=>{await j('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({max_stopouts_per_day:+$('#maxso').value,max_spread_pct:+$('#maxsp').value,stock_budget:+$('#sbudget').value,stock_runner:$('#srunner').checked,ticker_mode:$('#tkmode').value})});$('#setmsg').textContent='Saved';};
+$('#savetk').onclick=async()=>{await j('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker_mode:$('#tkmode').value})});$('#tkmsg').textContent='Saved - applies at the next start';};
 $('#tgtest').onclick=async()=>{const r=await j('/api/telegram/test',{method:'POST'});$('#tgmsg').textContent=r.ok?'Sent':'Failed';};
 $('#showall').onchange=()=>today();
 let mode='index';
@@ -277,9 +303,12 @@ async function scalp(){
   const s=await j('/api/scalp'); $('#clock').textContent=s.now+' IST';
   const lg=(l,t)=>`${l.label} ${l.symbol}<br><span class="mut">₹${fmt(l.entry)} → ₹${fmt(t.status==='open'?l.now:l.exit)}</span> <b class="${cls(l.pnl)}">${l.pnl>0?'+':''}${fmt(l.pnl,1)}%</b>`;
   $('#sctrades').innerHTML=s.trades.length?'<tr><th>In</th><th>Out</th><th>Strategy</th><th>Index</th><th>Side</th><th>Options</th><th>Exit</th></tr>'+s.trades.slice().reverse().map(t=>`<tr><td>${t.time}</td><td>${t.exit_time||'open'}</td><td><b>${t.strategy}</b> <span class="small mut">${esc(t.reason)}</span></td><td>${t.index}</td>
-    <td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td class="small">${t.legs.map(l=>lg(l,t)).join('<br>')}</td><td class="small">${esc(t.exit_reason||'')}</td></tr>`).join(''):'<tr><td class="mut">No scalps yet today. SC3 trades several times a day; SC1/SC2 only on trend days.</td></tr>';
-  $('#scres').innerHTML='<tr><th>Strategy</th><th class="n">Trades</th><th class="n">Win %</th><th class="n">Avg % (ITM)</th><th class="n">Avg ₹/lot</th><th class="n">Total ₹/lot</th><th>5-year model</th></tr>'+
-    s.results.map(r=>`<tr><td><b>${r.strategy}</b></td><td class="n">${r.trades}</td><td class="n">${fmt(r.win,1)}</td><td class="n ${cls(r.avg_pnl)}">${fmt(r.avg_pnl,1)}</td><td class="n ${cls(r.avg_rs)}">${fmt(r.avg_rs,0)}</td><td class="n ${cls(r.total_rs)}">${fmt(r.total_rs,0)}</td><td class="small mut">${esc(r.backtest)}</td></tr>`).join('');
+    <td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td class="small">${t.legs.map(l=>lg(l,t)).join('<br>')}</td><td class="small">${esc(t.exit_reason||'')}</td></tr>`).join(''):'<tr><td class="mut">No scalps yet today.</td></tr>';
+  const rr=x=>x?`<span class="rl">${fmt(x.win,0)}% · <b class="${cls(x.rs)}">${x.rs>0?'+':(x.rs<0?'−':'')}₹${fmt(Math.abs(x.rs),0)}</b> <span class="mut">(${x.trades})</span></span>`:'–';
+  const score=r=>{const a=(r.real||{}); return ((a.NIFTY||{}).rs??-999)+((a.SENSEX||{}).rs??-999);};
+  $('#scres').innerHTML='<tr><th>Strategy</th><th>What it does</th><th>5 yrs real · NIFTY<br><span class="mut small">won · ₹/trade (trades)</span></th><th>5 yrs real · SENSEX</th><th class="n">In this app</th><th class="n">Win %</th><th class="n">Avg ₹/lot</th><th class="n">Total ₹/lot</th></tr>'+
+    s.results.slice().sort((a,b)=>score(b)-score(a)).map(r=>`<tr><td><b>${r.strategy}</b></td><td class="small mut">${esc(r.backtest)}</td><td>${rr((r.real||{}).NIFTY)}</td><td>${rr((r.real||{}).SENSEX)}</td>
+      <td class="n">${r.trades}</td><td class="n">${fmt(r.win,1)}</td><td class="n ${cls(r.avg_rs)}">${fmt(r.avg_rs,0)}</td><td class="n ${cls(r.total_rs)}">${fmt(r.total_rs,0)}</td></tr>`).join('');
   auto();
   $('#scfeed').innerHTML=s.messages.map(m=>`<div><span class="mut">${m.time}</span> ${esc(m.text)}</div>`).join('')||'<div class="mut">No scalp messages yet.</div>';
 }
