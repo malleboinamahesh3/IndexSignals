@@ -1,0 +1,57 @@
+
+### NIFTY: train 2021-12-08..2024-12-02 (125,120 rows), TEST 2024-12-03..2026-11-30 (83,468 rows never seen)
+  all minutes (no filter): win 67.4%  Rs/trade -127
+  model top 50.0% (p >= 0.699): TEST  43817 trades 89.24/day win  79.2% Rs     23   | train win  83.3% Rs     66
+  model top 20.0% (p >= 0.825): TEST  16540 trades 33.69/day win  86.7% Rs    174   | train win  91.1% Rs    205
+  model top 10.0% (p >= 0.871): TEST   7996 trades 16.29/day win  90.4% Rs    252   | train win  94.3% Rs    275
+  model top  5.0% (p >= 0.902): TEST   3920 trades  7.98/day win  92.8% Rs    328   | train win  96.2% Rs    336
+  model top  2.0% (p >= 0.930): TEST   1602 trades  3.26/day win  95.1% Rs    422   | train win  97.9% Rs    409
+  model top  1.0% (p >= 0.945): TEST    795 trades  1.62/day win  95.7% Rs    470   | train win  98.7% Rs    450
+  what matters most (test data): rsi2_3m_s 0.152, prem_own 0.059, rsi2_s 0.025, dist_e21_s 0.013, iv_own 0.005, rsi14_s 0.004, macd_h_s 0.004, mom5_s 0.004, vix 0.003, gap_s 0.002, atr14 0.001, iv_chg 0.001
+
+### SENSEX: train 2023-05-15..2025-06-26 (88,944 rows), TEST 2025-06-27..2026-11-30 (59,500 rows never seen)
+  all minutes (no filter): win 68.2%  Rs/trade -127
+  model top 50.0% (p >= 0.650): TEST  32119 trades 91.77/day win  77.4% Rs    -32   | train win  79.2% Rs     51
+  model top 20.0% (p >= 0.769): TEST  12223 trades 34.92/day win  83.2% Rs     86   | train win  87.6% Rs    221
+  model top 10.0% (p >= 0.817): TEST   6031 trades 17.23/day win  85.5% Rs    149   | train win  91.6% Rs    311
+  model top  5.0% (p >= 0.850): TEST   3055 trades  8.73/day win  87.1% Rs    189   | train win  94.0% Rs    393
+  model top  2.0% (p >= 0.882): TEST   1249 trades  3.57/day win  88.9% Rs    230   | train win  96.3% Rs    462
+  model top  1.0% (p >= 0.899): TEST    635 trades  1.81/day win  90.6% Rs    281   | train win  98.0% Rs    524
+  what matters most (test data): rsi2_3m_s 0.127, prem_own 0.054, rsi2_s 0.014, dist_e21_s 0.009, vix 0.003, rsi14_s 0.002, iv_own 0.002, mom5_s 0.002, atr14 0.001, macd_h_s 0.001, dist_vwap_s 0.001, wd 0.001
+=== ABOVE: LEAKED (3-min RSI looked 2 min ahead) - INVALID. BELOW: fixed ===
+
+### NIFTY: train 2021-12-08..2024-12-02 (125,120 rows), TEST 2024-12-03..2026-11-30 (83,468 rows never seen)
+  all minutes (no filter): win 67.4%  Rs/trade -127
+  model top 50.0% (p >= 0.707): TEST  42865 trades 87.30/day win  71.7% Rs   -147   | train win  80.1% Rs     -7
+  model top 20.0% (p >= 0.763): TEST  16566 trades 33.74/day win  71.5% Rs   -163   | train win  87.6% Rs    143
+  model top 10.0% (p >= 0.790): TEST   7378 trades 15.03/day win  71.7% Rs   -152   | train win  91.8% Rs    238
+  model top  5.0% (p >= 0.811): TEST   3321 trades  6.76/day win  71.8% Rs   -168   | train win  94.5% Rs    322
+  model top  2.0% (p >= 0.832): TEST   1279 trades  2.60/day win  71.7% Rs   -188   | train win  96.2% Rs    402
+  model top  1.0% (p >= 0.847): TEST    585 trades  1.19/day win  71.8% Rs   -206   | train win  98.0% Rs    465
+  what matters most (test data): prem_own 0.075, iv_own 0.006, vix 0.003, gap_s 0.003, rsi2_s 0.002, iv_chg 0.002, pos_s 0.001, pcr_chg_s 0.001, pcr_s 0.001, rsi14_s 0.001, dist_vwap_s 0.001, dist_e50_s 0.000
+
+### SENSEX: train 2023-05-15..2025-06-26 (88,944 rows), TEST 2025-06-27..2026-11-30 (59,500 rows never seen)
+  all minutes (no filter): win 68.2%  Rs/trade -127
+  model top 50.0% (p >= 0.663): TEST  29690 trades 84.83/day win  71.7% Rs   -163   | train win  78.0% Rs      2
+  model top 20.0% (p >= 0.728): TEST  11495 trades 32.84/day win  70.8% Rs   -201   | train win  86.0% Rs    173
+  model top 10.0% (p >= 0.759): TEST   5810 trades 16.60/day win  69.5% Rs   -227   | train win  89.4% Rs    245
+  model top  5.0% (p >= 0.786): TEST   3153 trades  9.01/day win  67.9% Rs   -241   | train win  93.0% Rs    318
+  model top  2.0% (p >= 0.816): TEST   1552 trades  4.43/day win  65.5% Rs   -281   | train win  96.1% Rs    384
+  model top  1.0% (p >= 0.834): TEST    958 trades  2.74/day win  65.9% Rs   -283   | train win  98.5% Rs    443
+  what matters most (test data): prem_own 0.071, vix 0.008, iv_own 0.004, dist_vwap_s 0.002, atr14 0.001, macd_h_s 0.001, mom3_s 0.001, mom30_s 0.000, iv_chg 0.000, dist_e21_s 0.000, mom5_s 0.000, rsi2_s 0.000
+NIFTY SL 20% straddle: 1235 days win  51.7%  Rs/day     36 (old   104 / new   -66)  worst day   -6202  years+ 4/6  total    44,241
+NIFTY SL 20% fly     : 1235 days win  47.9%  Rs/day     83 (old   209 / new  -106)  worst day   -8256  years+ 3/6  total   102,442
+NIFTY SL 25% straddle: 1235 days win  54.9%  Rs/day     22 (old    69 / new   -48)  worst day   -7631  years+ 3/6  total    27,412
+NIFTY SL 25% fly     : 1235 days win  50.4%  Rs/day     69 (old   174 / new   -88)  worst day   -9295  years+ 4/6  total    85,614
+NIFTY SL 30% straddle: 1235 days win  58.9%  Rs/day     56 (old    68 / new    37)  worst day   -9125  years+ 5/6  total    68,703
+NIFTY SL 30% fly     : 1235 days win  53.1%  Rs/day    103 (old   173 / new    -2)  worst day  -10153  years+ 4/6  total   126,905
+NIFTY SL 40% straddle: 1235 days win  60.0%  Rs/day     84 (old    69 / new   106)  worst day  -11274  years+ 5/6  total   103,264
+NIFTY SL 40% fly     : 1235 days win  56.3%  Rs/day    131 (old   174 / new    66)  worst day  -12935  years+ 5/6  total   161,465
+SENSEX SL 20% straddle: 860 days win  57.9%  Rs/day     47 (old   145 / new  -100)  worst day   -8960  years+ 2/4  total    40,134
+SENSEX SL 20% fly     : 860 days win  50.7%  Rs/day    250 (old   366 / new    78)  worst day  -11751  years+ 4/4  total   215,367
+SENSEX SL 25% straddle: 860 days win  57.3%  Rs/day    -28 (old    93 / new  -210)  worst day   -9664  years+ 1/4  total   -24,307
+SENSEX SL 25% fly     : 860 days win  50.7%  Rs/day    175 (old   314 / new   -32)  worst day  -12002  years+ 4/4  total   150,926
+SENSEX SL 30% straddle: 860 days win  57.0%  Rs/day     53 (old   204 / new  -174)  worst day   -9462  years+ 3/4  total    45,472
+SENSEX SL 30% fly     : 860 days win  52.3%  Rs/day    257 (old   425 / new     4)  worst day  -12253  years+ 4/4  total   220,706
+SENSEX SL 40% straddle: 860 days win  60.3%  Rs/day    252 (old   362 / new    86)  worst day   -9964  years+ 4/4  total   216,573
+SENSEX SL 40% fly     : 860 days win  56.5%  Rs/day    456 (old   583 / new   264)  worst day  -12755  years+ 4/4  total   391,807

@@ -274,3 +274,11 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   SC7M/SC8 +4-5 pts and Rs40-100 better; OI/PCR features: no consistent effect.
   => Do NOT run scalps live. Next: re-test the index (real-alert) strategies on real prices; IV<15 filter; option-selling
   (hedged credit spreads) research - where the 5-yr data says the money goes (time decay).
+- 07-Dec 07:40 MOVE MAP (research/scripts/move_map.py): every 3 min 09:30-13:44, 5 yrs, real ATM CE+PE bought at k+1
+  with scalp exits, labelled win/loss; 30+ indicator/OI/IV features at k; gradient boosting trained on older years,
+  tested on unseen newer years. First run showed 90-95% test win = LOOK-AHEAD LEAK (3-min RSI used the forming candle);
+  fixed + leak test (changing future prices must not change past features). Clean result: random entries 67-68% win,
+  -Rs127; model's best picks on unseen years 66-72% win, WORSE Rs (train 98% = overfit). => our indicators do not predict
+  5-30 min option outcomes; scalp "win rates" come from the exit design, not the entries.
+  SELL TEST (sell_test.py): 09:20 short straddle / iron fly, per-leg SL: NIFTY +Rs20..+130/day, SENSEX -28..+456/day,
+  50-60% days won, worst day -6k..-13k, recent years weaker with tight SL; SL 40% best. Thin edge, needs filters.
