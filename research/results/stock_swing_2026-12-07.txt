@@ -156,3 +156,14 @@ date
 2024  19  63.2   151
 2025  55  60.0  -478
 2026  66  77.3  1178
+
+== REAL PRICES (08-Dec): Dhan OPTSTK rolling ATM+/-3, 564 stock-days with data (191 empty = illiquid/old contracts)
+R1A-ref  real: 148 trades, 64.9% won, avg Rs139/lot | model on same trades 64.9%, Rs293
+S-BNC    real: 110 trades, 64.5% won, avg Rs-407/lot | model on same trades 66.4%, Rs252   -> model too optimistic (IV after selloffs)
+S-WLP    real: 288 trades, 70.5% won, avg Rs321/lot  | model on same trades 69.4%, Rs403   -> holds
+Exit variants on real prices:
+  app exits 22/60 trail+10->+4   R1A-ref 65% +139 | S-BNC 65% -407 | S-WLP 70% +321
+  stop30 tgt60 trail             R1A-ref 72% +223 | S-BNC 72% +156 | S-WLP 76% +445   <- chosen for S-WLP/S-BNC
+  wider trail / no trail / tgt30 all worse
+Same change on the 5-yr model: S-WLP 71->76% won, Rs446->563, 5/5 yrs; S-BNC 63.5->69.6%, Rs298->481; R1A-ref 63.5->68.3%.
+Real S-WLP by year (stop22): 2022 58%/+289, 2023 54%/-297, 2024 75%/-737 (8 trades), 2025 80%/+1035, 2026 69%/+116.

@@ -328,3 +328,7 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - Data bug found and fixed in research: rolling 200-day average needs min_periods (missing days blanked most stocks before 2025).
 - Real-price check: Download-DhanStockOptions.bat fetches Dhan OPTSTK (MONTH, ATM+/-3) only for the ~755 stock-days in
   research/swing/needed_days.csv (~1 h); then research/scripts/swing_real.py re-runs the trades. Promote only if real prices agree.
+- 08-Dec REAL-PRICE CHECK (Dhan stock options, 564 stock-days): S-WLP holds (288 trades, 70.5% won, Rs321/lot);
+  S-BNC fails (-Rs407/lot; model ignored IV falling after selloffs); R1A-like reference 65% / Rs139.
+  A -30% stop beat -22% on BOTH real prices and the 5-yr model for all three -> S-WLP/S-BNC now use (60,30,10,6).
+  S-R1A (live) left at -22% for now: proposed to user, not changed. real trades: research/swing/real_trades.csv

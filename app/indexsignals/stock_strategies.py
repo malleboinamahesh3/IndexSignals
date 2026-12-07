@@ -10,9 +10,11 @@ S-WLP  paper  09:24-11:04  (added 07-Dec, PUT only) evening watchlist: stock in 
                            avg) that closed within 3% of its 20-day low. Morning: a 5-min close below the 20-day low,
                            1.5x usual volume, stock down 1%+, breadth <= 40%, and >= 15% of F&O stocks in downtrends.
                            5 yrs (model): 348 alerts, 71% won, Rs446/lot avg; lost in 2023 (bull year) -> paper.
+                           REAL Dhan option prices (288 trades): 70.5% won, Rs321/lot; with -30% stop 76%, Rs445.
 S-BNC  paper  09:24-11:04  (added 07-Dec, CALL only) bounce after a selloff: yesterday the stock fell 2%+ and closed below
                            its 20-day low while < 30% of F&O stocks closed up. Morning: a 5-min close back above
                            yesterday's high on usual volume. 5 yrs (model): 181 alerts, 63.5% won, Rs298/lot, 5/5 years.
+                           REAL prices (110 trades): LOST Rs407/lot with -22% stop; +Rs156 with -30% -> weak, watch.
 Both are checked on 5-minute closes (as researched): the FIRST 5-min close beyond the level decides - if a filter
 fails then, the stock is skipped for the day.
 """
@@ -75,8 +77,10 @@ class GapGo(StockStrategy):
 
 
 class _FiveMinLevel(StockStrategy):
-    """First 5-minute close beyond a level (research: research/scripts/swing_final.py)."""
+    """First 5-minute close beyond a level (research: research/scripts/swing_final.py).
+    Stop -30% (not -22%): better on both the 5-yr model and real Dhan option prices (08-Dec)."""
     first, last, cap, side = 9, 109, 4, 1
+    main_exit = (60, 30, 10, 6)
     rv_min = 1.0
     book = None                              # set by the engine (market-wide context)
 
