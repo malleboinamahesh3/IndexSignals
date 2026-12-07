@@ -303,3 +303,7 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   EX1 = expiry day, after 11:00, first 20-min move >= 0.5% -> same-day ATM, stop -50%, target +100%, else 15:15
   (app code on real prices: NIFTY 33 trades 45% +Rs504, SENSEX 23 trades 65% +Rs1,285, both halves positive);
   EX1T = same entry, stop -40% + ladder x3 (SENSEX 70% +Rs696; NIFTY -Rs166). Small samples -> paper, re-check monthly.
+- 07-Dec 15:20: Monday compare-mode stream review: connected all day, 0 reconnects, age 0.2-0.4 s, same price as REST
+  92-96%. Laptop settings.json "ticker": {"mode": "on"} from 08-Dec (applies at next app start). No real alerts on 07-Dec
+  was correct: replay of all index strategies on the day's data = app exactly (only paper B1, P1, P3; NIFTY day move
+  0.35x avg range < 0.75x trend-day need, no gap).
