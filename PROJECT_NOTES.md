@@ -332,3 +332,4 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   S-BNC fails (-Rs407/lot; model ignored IV falling after selloffs); R1A-like reference 65% / Rs139.
   A -30% stop beat -22% on BOTH real prices and the 5-yr model for all three -> S-WLP/S-BNC now use (60,30,10,6).
   S-R1A (live) left at -22% for now: proposed to user, not changed. real trades: research/swing/real_trades.csv
+- 08-Dec 08:55: user approved -30% stop for S-R1A (live) too -> main_exit (60,30,10,6).

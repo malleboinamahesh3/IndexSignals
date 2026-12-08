@@ -42,6 +42,7 @@ class StockStrategy:
 class R1A(StockStrategy):
     id = "S-R1A"; name = "Early momentum (R1, grade A)"; tier = "live"; first = 15; last = 90; cap = 4
     chg, rv, br, nifty, dist = 2.5, 4.0, 75, 0.3, 0.5
+    main_exit = (60, 30, 10, 6)          # 08-Dec: -30% stop (real option prices 65% -> 72% won), user approved
 
     def check(self, st, minute, breadth, nifty_chg):
         if breadth is None or nifty_chg is None: return 0, ""
@@ -58,6 +59,7 @@ class R1A(StockStrategy):
 
 class R1B(R1A):
     id = "S-R1B"; name = "Momentum (R1, grade B)"; tier = "paper"; first = 60; last = 105; cap = 4
+    main_exit = (60, 22, 10, 6)          # paper; keeps the old stop (only S-R1A changed 08-Dec)
     chg, rv, br, nifty, dist = 3.0, 3.5, 60, 0.3, 0.5
 
 
