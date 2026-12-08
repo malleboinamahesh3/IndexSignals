@@ -142,7 +142,7 @@ kite = types.SimpleNamespace(tokens={"NSE:NIFTY 50": 256265, "BSE:SENSEX": 265, 
 eng = types.SimpleNamespace(ticker=StubTicker(), ticker_mode="on", kite=kite, _t_rest=0.0, trades=[], gap_marks={}, stocks=None,
                             auto=types.SimpleNamespace(symbols=lambda: {"NFO:X"}), option_ltp={}, settings={"market": {"candle_fetch_delay_seconds": 99}},
                             market=types.SimpleNamespace(SYMS=["NIFTY", "SENSEX", "VIX"], quote_name=E.Market.quote_name, ltp={}),
-                            _manage_premiums=lambda now: None, _manage_budget=lambda now: None, _gap_marking=lambda now: None,
+                            _manage_premiums=lambda now: None, _manage_budget=lambda now: None, _gap_marking=lambda now: None, _guard=lambda name, fn, *a: fn(*a),
                             ticks=[], _health_sent=True, _last_refresh=None)
 eng._auto = lambda fn, *a: eng.ticks.append(fn)
 eng._streaming = lambda: E.Engine._streaming(eng)

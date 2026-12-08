@@ -28,6 +28,29 @@ def watch():
     mk.run()
 
 
+class _Tee:
+    """Everything printed in the app window also goes to logs/app_<date>.log (so problems can be checked later)."""
+    def __init__(self, *streams): self.streams = streams
+    def write(self, s):
+        for x in self.streams:
+            try: x.write(s); x.flush()
+            except Exception: pass
+    def flush(self):
+        for x in self.streams:
+            try: x.flush()
+            except Exception: pass
+
+
+def _log_to_file(config):
+    import os, time
+    try:
+        f = open(os.path.join(config.LOGS, f"app_{time.strftime('%Y-%m-%d')}.log"), "a", encoding="utf-8", buffering=1)
+        f.write(f"\n===== started {time.strftime('%H:%M:%S')} =====\n")
+        sys.stdout = _Tee(sys.__stdout__, f); sys.stderr = _Tee(sys.__stderr__, f)
+    except Exception as ex:
+        print(f"(log file not available: {ex})")
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     if cmd == "check":
@@ -41,6 +64,7 @@ def main():
         from .engine import Engine
         from .telegram import Telegram
         config.ensure_folders()
+        _log_to_file(config)
         with socket.socket() as sk:                       # already running? never start a second engine (duplicate alerts)
             if sk.connect_ex(("127.0.0.1", 8765)) == 0:
                 print("IndexSignals is already running - opening its dashboard.")

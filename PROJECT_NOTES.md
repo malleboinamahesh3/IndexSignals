@@ -333,3 +333,14 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   A -30% stop beat -22% on BOTH real prices and the 5-yr model for all three -> S-WLP/S-BNC now use (60,30,10,6).
   S-R1A (live) left at -22% for now: proposed to user, not changed. real trades: research/swing/real_trades.csv
 - 08-Dec 08:55: user approved -30% stop for S-R1A (live) too -> main_exit (60,30,10,6).
+
+## 08-Dec BUG (fixed same day): main loop failed from 10:44 to close
+- Cause: SC3 is target-only (exits step 0). Its first LIVE alert (SENSEX 10:44) got a 🎯 budget leg with step 0 ->
+  _manage_budget did best/step -> ZeroDivisionError every tick. The exception skipped the rest of tick(): candle refresh
+  (no new index/scalp signals after 10:44), stock section (no recording, no stops, no 15:00 exit -> stock legs closed at
+  15:36 'end of day'), and the SC3 🎯 leg itself (its +Rs12,563 'end of day' result is NOT valid).
+  Exits of trades already open still worked (premium manager runs earlier in tick()).
+- Fix: budget legs use trail_level() with the alert's own ladder / target; each loop step wrapped in _guard() (an error is
+  printed + saved as an 'error' event but never blocks the rest); app window output now also saved to logs/app_<date>.log.
+  Test: research/dev-tests/test_budget_guard.py.
+- Price stream 'on' mode: 124 reconnects today (TimeoutError) vs 0 in compare mode on 07-Dec - to be checked with the new log.

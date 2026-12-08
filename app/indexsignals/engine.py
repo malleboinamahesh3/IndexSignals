@@ -53,6 +53,8 @@ class BudgetLeg:
     status: str = "open"
     exit_reason: str = ""
     exit_time: datetime = None
+    ladder: tuple = None   # 🎯 legs follow the alert's own exits (ladder / fixed target)
+    target: float = None
 
     def pnl(self, price=None):
         p = self.leg.last if price is None else price
@@ -385,6 +387,18 @@ class Engine:
         if ltp: self.option_ltp[symbol] = ltp
         return ltp, bid, ask
 
+    def _guard(self, name, fn, *a):
+        """Run one part of the minute loop; an error is reported (once a minute) but never blocks the rest of the loop."""
+        try:
+            fn(*a)
+        except Exception as ex:
+            key = (name, type(ex).__name__, time.strftime("%H:%M"))
+            if getattr(self, "_guard_last", None) != key:
+                self._guard_last = key
+                print(f"[{name}] {type(ex).__name__}: {ex}", flush=True)
+                try: self.ledger.event(self.clock(), None, "error", f"{name}: {type(ex).__name__}: {ex}"[:300])
+                except Exception: pass
+
     def _auto(self, fn, *a):
         if self.auto is None: return
         try:
@@ -451,10 +465,10 @@ class Engine:
             if q in prices: self.market.ltp[s] = (prices[q], now)
         for o in opts:
             if o in prices: self.option_ltp[o] = prices[o]
-        self._manage_premiums(now)
+        self._guard("premiums", self._manage_premiums, now)
         if not streaming: self._auto("tick", now)                             # streaming: the fast loop manages orders
-        self._manage_budget(now)
-        self._gap_marking(now)
+        self._guard("budget", self._manage_budget, now)
+        self._guard("gap marks", self._gap_marking, now)
         if self.stocks is not None and self.stocks.ready:
             try:
                 self.stocks.on_prices(prices, now)
@@ -642,7 +656,8 @@ class Engine:
         _, _, k, n, px, ltp = min(ok)                 # nearest to ATM inside the band
         lots = self.sweet_lots.get(ix, 1); lot = self.options.lot.get(ix, 1)
         leg = Leg(f"🎯 ₹{lo:.0f}–{hi:.0f}", n, float(k), px, lot * lots, last=ltp or px)
-        b = BudgetLeg(leg.label, leg, t.stop, t.step, t.gap, level=-t.stop)
+        b = BudgetLeg(leg.label, leg, t.stop, t.step, t.gap, level=-t.stop,
+                      ladder=getattr(t.strategy, "trail_ladder", None), target=getattr(t.strategy, "premium_target", None))
         b.lots = lots; b.same_day = (exp == self.options.today)
         t.budget.append(b)
         self.option_ltp[n] = leg.last
@@ -713,16 +728,22 @@ class Engine:
         for t in self.trades:
             for b in t.budget:
                 if b.status != "open": continue
-                if b.leg.symbol in self.option_ltp: b.leg.last = self.option_ltp[b.leg.symbol]
-                pct = b.pnl(); b.best = max(b.best, pct)
-                new = (np.floor(b.best / b.step) * b.step - b.gap) if b.best >= b.step else -b.stop
-                if new > b.level:
-                    b.level = new
-                    self._notify(t, f"🔼 <b>MOVE STOP</b> — {'' if b.label.startswith('🎯') else 'Budget '}{b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id})\n"
-                                    f"Profit reached +{b.best:.0f}%. New stop ₹{b.leg.entry * (1 + b.level / 100):.2f} "
-                                    f"(entry {'+' if b.level >= 0 else ''}{b.level:.0f}%, now ₹{b.leg.last:.2f})", live=True, kind="move")
-                if pct <= b.level:
-                    self._budget_exit(t, b, now, "stop hit" if b.level < 0 else f"trailing stop (+{b.level:.0f}% locked)")
+                try:
+                    if b.leg.symbol in self.option_ltp: b.leg.last = self.option_ltp[b.leg.symbol]
+                    pct = b.pnl(); b.best = max(b.best, pct)
+                    if b.target is not None and pct >= b.target:
+                        self._budget_exit(t, b, now, f"target +{b.target:.0f}% reached"); continue
+                    # 08-Dec fix: SC3 has step 0 (target only) -> the old "best / step" crashed every tick from 10:44
+                    new = trail_level(b.best, b.stop, b.step, b.gap, b.ladder)
+                    if new > b.level:
+                        b.level = new
+                        self._notify(t, f"🔼 <b>MOVE STOP</b> — {'' if b.label.startswith('🎯') else 'Budget '}{b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id})\n"
+                                        f"Profit reached +{b.best:.0f}%. New stop ₹{b.leg.entry * (1 + b.level / 100):.2f} "
+                                        f"(entry {'+' if b.level >= 0 else ''}{b.level:.0f}%, now ₹{b.leg.last:.2f})", live=True, kind="move")
+                    if pct <= b.level:
+                        self._budget_exit(t, b, now, "stop hit" if b.level < 0 else f"trailing stop (+{b.level:.0f}% locked)")
+                except Exception as ex:
+                    print(f"[budget] {t.index} {t.strategy.id} {b.label}: {type(ex).__name__}: {ex}", flush=True)
 
     def _budget_exit(self, t, b, now, reason):
         if b.status != "open": return
