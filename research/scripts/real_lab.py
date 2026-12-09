@@ -27,6 +27,8 @@ def load(sym):
     for side in ("CALL", "PUT"):
         for i, p in enumerate(POS):
             name = f"{sym}_{side}_ATM{'' if p == 0 else ('+' if p > 0 else '-') + str(abs(p))}.csv.gz"
+            if not os.path.exists(os.path.join(DH, name)):
+                print(f"  (missing {name} - that strike column stays empty)", flush=True); continue
             d = pd.read_csv(os.path.join(DH, name))
             d["day"] = d.time.str[:10]; hh = d.time.str[11:13].astype(int); mm = d.time.str[14:16].astype(int)
             d["m"] = (hh * 60 + mm) - (9 * 60 + 15)

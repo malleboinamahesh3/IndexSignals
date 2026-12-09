@@ -349,3 +349,7 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   now) would have sent qty 25 -> rejected. Now: lot per expiry (Options.lot_for), legs use the contract's own lot_size.
 - 09-Dec Finest: 10 SENSEX trades, 7 won, +Rs10,060 (avg +3.8%/trade; wins ~+7.5%, losses ~-4.9% => tight ~5% stop,
   quick exits). Ours: SC3 family 32/34 won (target +5%); wide-stop scalps (SC4/5/6/7M, P3) lost on a choppy day.
+- 09-Dec Finest-style exits test (REAL Dhan prices, 5 yrs, all scalps, NIFTY+SENSEX, research/results/finest_exits_2026-12-09.csv):
+  tight stop + quick exit LOWERS win rate (stop5/tgt7 36%, stop5/tgt5 41%, stop3/tgt7 25%, stop7/tgt7 44%) vs our
+  exits 62.5%; Rs/trade all negative (-98 to -129; ours -122). No variant profitable in any year. 5% of an ATM weekly
+  premium is inside 1-2 minute noise. Finest's 70% on 09-Dec = one choppy day / their entries, not the exit rule. Not adopted.
