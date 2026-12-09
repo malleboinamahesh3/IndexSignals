@@ -353,3 +353,6 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   tight stop + quick exit LOWERS win rate (stop5/tgt7 36%, stop5/tgt5 41%, stop3/tgt7 25%, stop7/tgt7 44%) vs our
   exits 62.5%; Rs/trade all negative (-98 to -129; ours -122). No variant profitable in any year. 5% of an ATM weekly
   premium is inside 1-2 minute noise. Finest's 70% on 09-Dec = one choppy day / their entries, not the exit rule. Not adopted.
+- 09-Dec GO-LIVE decision: user waits one more week (review on 18-Dec). Proposed Group 1 (NIFTY, 1 lot, Take-order button):
+  A1, N8, N5, N1, N9, N4, A5; Group 2 (watch): N2R, N6 NIFTY, IX, N5/A5 SENSEX. Not live: all scalps, P1-P3, A4, A2, B2,
+  N3/N7 SENSEX, stock strategies (paper). Rules: 1 lot, Rs3k daily loss limit, max 3 trades/day, pause at -Rs10k, review after 20 trades.
