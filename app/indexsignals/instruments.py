@@ -32,15 +32,21 @@ class Options:
                 if old.startswith("instruments_") and old != os.path.basename(cache):
                     try: os.remove(os.path.join(config.ROOT, old))
                     except OSError: pass
-        exps = {}
+        exps = {}; self.lot_by_exp = {}
         for r in rows:
             e = datetime.strptime(r["expiry"], "%Y-%m-%d").date()
             if e < self.today: continue
             self.by_key[(r["index"], e, float(r["strike"]), r["instrument_type"])] = r
             exps.setdefault(r["index"], set()).add(e)
-            self.lot[r["index"]] = int(float(r["lot_size"]))
+            self.lot_by_exp[(r["index"], e)] = int(float(r["lot_size"]))
         self.expiries = {k: sorted(v) for k, v in exps.items()}
+        # 09-Dec fix: lot sizes differ by expiry (SENSEX 20 now, 25 from Jan-2027). Default = nearest expiry's lot,
+        # not the last row read (which was a far expiry -> SENSEX showed 25).
+        self.lot = {k: self.lot_by_exp[(k, v[0])] for k, v in self.expiries.items()}
         return self
+
+    def lot_for(self, index, expiry):
+        return self.lot_by_exp.get((index, expiry), self.lot.get(index, 1))
 
     def expiry_for(self, index, next_week_on_expiry=True):
         ex = self.expiries.get(index, [])

@@ -344,3 +344,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   printed + saved as an 'error' event but never blocks the rest); app window output now also saved to logs/app_<date>.log.
   Test: research/dev-tests/test_budget_guard.py.
 - Price stream 'on' mode: 124 reconnects today (TimeoutError) vs 0 in compare mode on 07-Dec - to be checked with the new log.
+- 09-Dec BUG fixed: lot size came from the LAST instrument row read (a far SENSEX expiry, lot 25). Current SENSEX lot is 20
+  (25 from Jan-2027 expiries). Effect: SENSEX ₹ results 25% too high since the Kite list changed; live auto-orders (shadow
+  now) would have sent qty 25 -> rejected. Now: lot per expiry (Options.lot_for), legs use the contract's own lot_size.
+- 09-Dec Finest: 10 SENSEX trades, 7 won, +Rs10,060 (avg +3.8%/trade; wins ~+7.5%, losses ~-4.9% => tight ~5% stop,
+  quick exits). Ours: SC3 family 32/34 won (target +5%); wide-stop scalps (SC4/5/6/7M, P3) lost on a choppy day.

@@ -595,7 +595,7 @@ class Engine:
             entry = ask if ask > 0 else ltp
             if entry <= 0: continue
             if bid > 0 and ask > 0: spreads.append((ask - bid) / ((ask + bid) / 2) * 100)
-            legs[lab] = Leg(lab, name, float(contracts[lab]["strike"]), entry, self.options.lot.get(sym, 1), last=ltp or entry)
+            legs[lab] = Leg(lab, name, float(contracts[lab]["strike"]), entry, int(float(contracts[lab].get("lot_size") or self.options.lot.get(sym, 1))), last=ltp or entry)
         if not legs: return
         spread = max(spreads) if spreads else 0.0
         if spread > self.max_spread:
@@ -654,7 +654,7 @@ class Engine:
             if lo <= px <= hi and spread <= self.max_spread and oi > 0: ok.append((abs(k - spot), abs(px - mid), k, n, px, ltp))
         if not ok: return
         _, _, k, n, px, ltp = min(ok)                 # nearest to ATM inside the band
-        lots = self.sweet_lots.get(ix, 1); lot = self.options.lot.get(ix, 1)
+        lots = self.sweet_lots.get(ix, 1); lot = self.options.lot_for(ix, exp)
         leg = Leg(f"🎯 ₹{lo:.0f}–{hi:.0f}", n, float(k), px, lot * lots, last=ltp or px)
         b = BudgetLeg(leg.label, leg, t.stop, t.step, t.gap, level=-t.stop,
                       ladder=getattr(t.strategy, "trail_ladder", None), target=getattr(t.strategy, "premium_target", None))
@@ -700,7 +700,7 @@ class Engine:
             pick = min(ok, key=lambda x: abs(x[0] - spot)) if ok else None
             if pick is None: continue
             k, n, px, ltp, spread, oi = pick
-            leg = Leg(f"₹{lo:.0f}–{hi:.0f}", n, float(k), px, self.options.lot.get(ix, 1), last=ltp or px)
+            leg = Leg(f"₹{lo:.0f}–{hi:.0f}", n, float(k), px, self.options.lot_for(ix, exp), last=ltp or px)
             b = BudgetLeg(leg.label, leg, stop, stp, gap, level=-stop)
             t.budget.append(b)
             self.option_ltp[n] = leg.last
