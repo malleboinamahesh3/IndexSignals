@@ -47,8 +47,15 @@ class Telegram:
                 if r.status_code == 429: time.sleep(int(r.json().get("parameters", {}).get("retry_after", 2)))
                 else: print(f"[telegram] {r.status_code} {r.text[:120]}"); return False
             except requests.RequestException as ex:
-                print(f"[telegram] {ex}"); time.sleep(2)
+                print(f"[telegram] {self._hide(ex)}"); time.sleep(2)
         return False
+
+    def _hide(self, ex):
+        """error text without the bot token (the request URL contains it) - 10-Dec fix: logs must never hold secrets"""
+        import re
+        t = str(ex)
+        if self.token: t = t.replace(self.token, "<token>")
+        return re.sub(r"/bot[0-9]+:[A-Za-z0-9_-]+", "/bot<token>", t)
 
 
 def setup():

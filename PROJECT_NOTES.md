@@ -356,3 +356,6 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - 09-Dec GO-LIVE decision: user waits one more week (review on 18-Dec). Proposed Group 1 (NIFTY, 1 lot, Take-order button):
   A1, N8, N5, N1, N9, N4, A5; Group 2 (watch): N2R, N6 NIFTY, IX, N5/A5 SENSEX. Not live: all scalps, P1-P3, A4, A2, B2,
   N3/N7 SENSEX, stock strategies (paper). Rules: 1 lot, Rs3k daily loss limit, max 3 trades/day, pause at -Rs10k, review after 20 trades.
+- 10-Dec: laptop internet (DNS) dropped twice: ~10:08-10:28 and 14:44-15:16 (no alerts, no stop/trail management; open
+  trades closed at 15:16). Telegram errors printed the request URL incl. the BOT TOKEN into logs/app_*.log (local only,
+  logs/ is git-ignored) -> telegram.py now redacts it; today's log cleaned.
