@@ -1,6 +1,7 @@
 """Telegram alerts. Bot token and chat id live in IndexSignals\\settings.local.json (in this folder) (private)."""
 import json
 import os
+import threading
 import time
 
 import requests
@@ -27,10 +28,56 @@ def save(token, chat_id):
         json.dump(data, f, indent=2)
 
 
+OUTBOX = os.path.join(config.LOGS, "telegram_outbox.json")   # git-ignored folder
+
+
 class Telegram:
-    def __init__(self):
+    """outbox=True (the running app only): a message that cannot be sent because the internet is down is kept and
+    re-sent automatically when the connection is back, marked as delayed (10-Dec: day summary was lost at 15:36)."""
+
+    def __init__(self, outbox=False):
         c = load()
         self.token, self.chat = c.get("bot_token"), c.get("chat_id")
+        self.outbox = outbox; self._lock = threading.Lock(); self._thread = None
+        if outbox and self._pending(): self._start()
+
+    def _pending(self):
+        try:
+            with open(OUTBOX, encoding="utf-8") as f: return json.load(f)
+        except (OSError, ValueError):
+            return []
+
+    def _save(self, items):
+        try:
+            os.makedirs(os.path.dirname(OUTBOX), exist_ok=True)
+            with open(OUTBOX, "w", encoding="utf-8") as f: json.dump(items, f)
+        except OSError as ex:
+            print(f"[telegram] outbox not saved: {ex}")
+
+    def _queue(self, text):
+        with self._lock:
+            items = self._pending(); items.append({"t": time.time(), "text": text}); self._save(items[-200:])
+        print(f"[telegram] not sent (no connection) - kept, will be re-sent when the internet is back ({len(items)} waiting)")
+        self._start()
+
+    def _start(self):
+        if self._thread is None or not self._thread.is_alive():
+            self._thread = threading.Thread(target=self._flush_loop, daemon=True, name="telegram-outbox"); self._thread.start()
+
+    def _flush_loop(self):
+        while True:
+            time.sleep(30)
+            with self._lock:
+                items = self._pending()
+                if not items: return
+                keep = []
+                for i, it in enumerate(items):
+                    if time.time() - it["t"] > 3 * 86400: continue          # older than 3 days: drop
+                    when = time.strftime("%d-%b %H:%M", time.localtime(it["t"]))
+                    if self._post(f"⏳ <i>Delayed message from {when} (no internet then)</i>\n{it['text']}") is None:
+                        keep = items[i:]; break                               # still offline: try again later
+                self._save(keep)
+                if not keep: print("[telegram] waiting messages delivered"); return
 
     @property
     def ready(self):
@@ -39,6 +86,12 @@ class Telegram:
     def send(self, text):
         if not self.ready:
             return False
+        r = self._post(text)
+        if r is None and self.outbox: self._queue(text)
+        return bool(r)
+
+    def _post(self, text):
+        """True = sent, False = Telegram refused it (don't retry), None = network problem"""
         for attempt in range(3):
             try:
                 r = requests.post(f"https://api.telegram.org/bot{self.token}/sendMessage",
@@ -48,7 +101,7 @@ class Telegram:
                 else: print(f"[telegram] {r.status_code} {r.text[:120]}"); return False
             except requests.RequestException as ex:
                 print(f"[telegram] {self._hide(ex)}"); time.sleep(2)
-        return False
+        return None
 
     def _hide(self, ex):
         """error text without the bot token (the request URL contains it) - 10-Dec fix: logs must never hold secrets"""

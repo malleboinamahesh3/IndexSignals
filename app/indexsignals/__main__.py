@@ -72,7 +72,7 @@ def main():
         now = config.now_ist()
         if "--auto" in sys.argv and (now.weekday() >= 5 or now.hour * 60 + now.minute > 15 * 60 + 30):
             print(f"Auto start: market is closed now ({now:%a %d-%b %H:%M}). Nothing to do."); return
-        tg = Telegram()
+        tg = Telegram(outbox=True)
         if not tg.ready:
             print("Telegram is not set up yet - alerts will show only in this window. Run Setup-Telegram.bat to connect it.")
         import threading, webbrowser
