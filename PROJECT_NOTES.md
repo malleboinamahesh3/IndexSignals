@@ -359,3 +359,4 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - 10-Dec: laptop internet (DNS) dropped twice: ~10:08-10:28 and 14:44-15:16 (no alerts, no stop/trail management; open
   trades closed at 15:16). Telegram errors printed the request URL incl. the BOT TOKEN into logs/app_*.log (local only,
   logs/ is git-ignored) -> telegram.py now redacts it; today's log cleaned.
+- 10-Dec Finest: 8 SENSEX CALLS (0-DTE expiry day) bought into a falling market 12:20-13:53, 2 won, -Rs21,886; stops -14% to -40%. Our SENSEX puts 13:18-14:00 (SC7M +2397, SC6 +1592, A2 live +331) caught that fall.
