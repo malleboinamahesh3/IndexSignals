@@ -179,6 +179,9 @@ class Engine:
         self.budget_bands = [(float(a), float(b)) for a, b in bud.get("bands", [[100, 150], [50, 100]])]   # one budget line per price band
         self.budget_exit = tuple(float(x) for x in bud.get("exit", [30, 10, 6]))   # stop %, trail step %, trail gap %
         self.budget_on = bool(bud.get("enabled", True))
+        # 11-Dec (user): SENSEX alerts everywhere (live, paper, scalps) use ONE strike priced ₹180–250 - the most
+        # liquid, fastest-moving one (nearest the money inside the band) - instead of ATM/ITM (~₹600 for SENSEX).
+        self.strike_band = {k: tuple(float(x) for x in v) for k, v in self.settings.get("strike_band", {"SENSEX": [180, 250]}).items() if v}
         sw = self.settings.get("sweet", {})            # 🎯 line: Finest-style premium band, own index, same-day expiry allowed
         self.sweet_on = bool(sw.get("enabled", True))
         self.sweet_band = tuple(float(x) for x in sw.get("band", [200, 320]))
@@ -583,6 +586,13 @@ class Engine:
             exp, contracts = self.options.pick(sym, spot, sig.direction, s.next_week_on_expiry)
         if not contracts:
             print(f"[engine] no option contracts found for {sym} {exp}"); return
+        band = self.strike_band.get(sym)
+        if band:
+            c = self._band_contract(sym, exp, sig.direction, spot, band)
+            if c is None:
+                self._notify(None, f"Skipped {s.id} {sym}: no liquid {sym} strike priced ₹{band[0]:.0f}–{band[1]:.0f} right now", live=False, kind="skip")
+                return
+            contracts = {"ATM": c}
         names = {lab: quote_name(c) for lab, c in contracts.items()}
         q = self.kite.quote(list(names.values()))
         time.sleep(self.quote_pause)                     # Kite allows about one quote call per second
@@ -595,7 +605,8 @@ class Engine:
             entry = ask if ask > 0 else ltp
             if entry <= 0: continue
             if bid > 0 and ask > 0: spreads.append((ask - bid) / ((ask + bid) / 2) * 100)
-            legs[lab] = Leg(lab, name, float(contracts[lab]["strike"]), entry, int(float(contracts[lab].get("lot_size") or self.options.lot.get(sym, 1))), last=ltp or entry)
+            shown = f"₹{band[0]:.0f}–{band[1]:.0f}" if band else lab
+            legs[lab] = Leg(shown, name, float(contracts[lab]["strike"]), entry, int(float(contracts[lab].get("lot_size") or self.options.lot.get(sym, 1))), last=ltp or entry)
         if not legs: return
         spread = max(spreads) if spreads else 0.0
         if spread > self.max_spread:
@@ -608,12 +619,12 @@ class Engine:
         t.id = self.ledger.new(t)
         self.trades.append(t)
         for l in legs.values(): self.option_ltp[l.symbol] = l.last
-        if tier == "live" and self.sweet_on:
+        if tier == "live" and self.sweet_on and not band:     # banded index: the alert's own strike already is the cheap one
             try:
                 self._pick_sweet(t, s)
             except Exception as ex:
                 print(f"[sweet] {ex}")
-        if tier == "live" and self.budget_on:
+        if tier == "live" and self.budget_on and not band:
             try:
                 self._pick_budget(t, s)
             except Exception as ex:
@@ -624,6 +635,29 @@ class Engine:
         else:
             self._notify(t, self._entry_text(t, spread), live=(tier == "live"), kind="entry")
             self._auto("on_signal", t, now)
+
+    def _band_contract(self, ix, exp, direction, spot, band):
+        """The strike priced inside `band` (ask) that is nearest the money (moves fastest), with a spread within the
+        limit and open interest; ties -> more volume. None if no strike qualifies."""
+        step = config.INDICES[ix]["step"]; atm = round(spot / step) * step
+        typ = "CE" if direction > 0 else "PE"
+        cands = []
+        for j in range(-3, 21):                      # 3 in-the-money .. 20 out-of-the-money
+            k = atm + j * step if direction > 0 else atm - j * step
+            c = self.options.contract(ix, exp, k, typ)
+            if c: cands.append((k, c))
+        if not cands: return None
+        q = self.kite.quote([quote_name(c) for _, c in cands])
+        time.sleep(self.quote_pause)
+        lo, hi = band; ok = []
+        for k, c in cands:
+            d = q.get(quote_name(c), {}); depth = d.get("depth", {})
+            bid = float((depth.get("buy") or [{}])[0].get("price") or 0); ask = float((depth.get("sell") or [{}])[0].get("price") or 0)
+            px = ask if ask > 0 else float(d.get("last_price") or 0)
+            spread = (ask - bid) / ((ask + bid) / 2) * 100 if bid > 0 and ask > 0 else 99.0
+            if lo <= px <= hi and spread <= self.max_spread and float(d.get("oi") or 0) > 0:
+                ok.append((abs(k - spot), -float(d.get("volume") or 0), c))
+        return min(ok, key=lambda x: (x[0], x[1]))[2] if ok else None
 
     # ------------------------------------------------------------------ 🎯 line: premium ₹200–320 like the Finest platform
     def _pick_sweet(self, t, s):
@@ -799,7 +833,7 @@ class Engine:
         for lab_ in ("ATM", "ITM"):
             l = t.legs.get(lab_)
             if l:
-                lines.append(f"{lab_}: <b>{l.symbol.split(':')[1]}</b> @ ₹{l.entry:.2f} → stop ₹{l.entry * (1 - t.stop / 100):.2f} (−{t.stop:.0f}%)")
+                lines.append(f"{l.label}: <b>{l.symbol.split(':')[1]}</b> @ ₹{l.entry:.2f} → stop ₹{l.entry * (1 - t.stop / 100):.2f} (−{t.stop:.0f}%)")
         tgt = getattr(t.strategy, "premium_target", None)
         lad = getattr(t.strategy, "trail_ladder", None)
         if t.step or lad:
@@ -829,7 +863,7 @@ class Engine:
                        f"Profit reached +{t.best:.0f}%. New stop = entry {'+' if t.level >= 0 else ''}{t.level:.0f}%:"]
                 for lab in ("ATM", "ITM"):
                     l = t.legs.get(lab)
-                    if l: txt.append(f"{lab} {l.symbol.split(':')[1]}: stop ₹{l.entry * (1 + t.level / 100):.2f} (now ₹{l.last:.2f})")
+                    if l: txt.append(f"{l.label} {l.symbol.split(':')[1]}: stop ₹{l.entry * (1 + t.level / 100):.2f} (now ₹{l.last:.2f})")
                 self._notify(t, "\n".join(txt), live=(t.tier == "live"), kind="move")
             self._fib_update(t, now, pct)
             if pct <= t.level:
@@ -874,7 +908,7 @@ class Engine:
         res = []
         for lab in ("ATM", "ITM"):
             l = t.legs.get(lab)
-            if l: res.append(f"{lab} {l.symbol.split(':')[1]}: ₹{l.entry:.2f} → ₹{l.exit:.2f} ({t.pnl(l, l.exit):+.1f}%, ₹{(l.exit - l.entry) * l.lot - 60:+,.0f}/lot)")
+            if l: res.append(f"{l.label} {l.symbol.split(':')[1]}: ₹{l.entry:.2f} → ₹{l.exit:.2f} ({t.pnl(l, l.exit):+.1f}%, ₹{(l.exit - l.entry) * l.lot - 60:+,.0f}/lot)")
         icon = "✅" if t.pnl(t.ref, t.ref.exit) > 0 else "⛔"
         self._notify(t, f"{icon} <b>EXIT</b> — {t.index} {t.strategy.id} ({'CALL' if t.direction > 0 else 'PUT'}): {reason}\n" + "\n".join(res),
                      live=(t.tier == "live"), kind="exit")
