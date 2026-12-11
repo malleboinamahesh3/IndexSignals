@@ -123,7 +123,7 @@ def create_app(engine=None, strategies=None):
                             + (" (open)" if b.status == "open" and t.status != "open" else ""),
                             "symbol": b.leg.symbol.split(":")[1], "entry": _num(b.leg.entry), "now": _num(b.leg.last), "exit": _num(b.leg.exit),
                             "pnl": _num(b.pnl(b.leg.exit if b.status != "open" else None), 1), "lot": b.leg.lot, "budget_open": b.status == "open",
-                            "pos": lines.get(f"{t.id}|B:{b.label}")} for b in getattr(t, "budget", [])],
+                            "pos": lines.get(f"{t.id}|B:{b.label}")} for b in getattr(t, "budget", []) if not getattr(b, "silent", False)],
                        "status": t.status, "exit_reason": t.exit_reason,
                        "exit_time": f"{t.exit_time:%H:%M}" if t.exit_time else ""}
                 if getattr(t.strategy, "section", "index") == "scalp":
@@ -313,7 +313,7 @@ def create_app(engine=None, strategies=None):
     @app.route("/api/budget")
     def budget_api():
         try:
-            con = db(); t = pd.read_sql("SELECT * FROM budget WHERE exit IS NOT NULL ORDER BY day DESC, trade_id DESC", con); con.close()
+            con = db(); t = pd.read_sql("SELECT * FROM budget WHERE exit IS NOT NULL AND label != 'ATM-ref' ORDER BY day DESC, trade_id DESC", con); con.close()
         except Exception:
             t = pd.DataFrame()
         if len(t) == 0:

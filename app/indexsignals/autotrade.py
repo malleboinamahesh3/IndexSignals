@@ -771,7 +771,7 @@ class AutoTrader:
             old = self.find(t.id, leg_key)
             if old is not None and old.state in ACTIVE: return False, "You already have an order on this line."
             if leg_key.startswith("B:"):
-                b = next((x for x in t.budget if x.label == leg_key[2:] and x.status == "open"), None)
+                b = next((x for x in t.budget if x.label == leg_key[2:] and x.status == "open" and not getattr(x, "silent", False)), None)
                 if b is None: return False, "This budget line is no longer open."
                 leg, (stop, step, gap) = b.leg, (b.stop, b.step, b.gap)
                 base_lots = getattr(b, "lots", 1)

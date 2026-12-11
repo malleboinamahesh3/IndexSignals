@@ -55,6 +55,7 @@ class BudgetLeg:
     exit_time: datetime = None
     ladder: tuple = None   # 🎯 legs follow the alert's own exits (ladder / fixed target)
     target: float = None
+    silent: bool = False   # ATM-ref: recorded for comparison only (no Telegram, no alert line, no order button)
 
     def pnl(self, price=None):
         p = self.leg.last if price is None else price
@@ -587,6 +588,7 @@ class Engine:
         if not contracts:
             print(f"[engine] no option contracts found for {sym} {exp}"); return
         band = self.strike_band.get(sym)
+        atm_ref = contracts.get("ATM") if band else None      # the true ATM, kept silently to compare with the banded strike
         if band:
             c = self._band_contract(sym, exp, sig.direction, spot, band)
             if c is None:
@@ -629,6 +631,11 @@ class Engine:
                 self._pick_budget(t, s)
             except Exception as ex:
                 print(f"[budget] {ex}")
+        if band and atm_ref is not None:
+            try:
+                self._pick_atm_ref(t, atm_ref, exp)
+            except Exception as ex:
+                print(f"[atm-ref] {ex}")
         if tier == "confirm":
             self._notify(t, f"➕ {s.id} {s.name} also agrees: {sym} {'CALL' if sig.direction > 0 else 'PUT'} "
                             f"(already in trade from {lead.strategy.id} at {lead.signal_time:%H:%M}). {sig.reason}", live=True, kind="confirm")
@@ -658,6 +665,25 @@ class Engine:
             if lo <= px <= hi and spread <= self.max_spread and float(d.get("oi") or 0) > 0:
                 ok.append((abs(k - spot), -float(d.get("volume") or 0), c))
         return min(ok, key=lambda x: (x[0], x[1]))[2] if ok else None
+
+    # ------------------------------------------------------------------ silent ATM reference (banded indices)
+    def _pick_atm_ref(self, t, c, exp):
+        """Background record of the ATM option for a banded alert: same entry time and the alert's own stop / trail /
+        target on its own premium, closed with the alert. Never sent to Telegram, never shown on the alert, no orders."""
+        name = quote_name(c)
+        if name == t.ref.symbol: return
+        d = self.kite.quote([name]).get(name, {})
+        time.sleep(self.quote_pause)
+        ltp = float(d.get("last_price") or 0)
+        ask = float((d.get("depth", {}).get("sell") or [{}])[0].get("price") or 0)
+        px = ask if ask > 0 else ltp
+        if px <= 0: return
+        leg = Leg("ATM-ref", name, float(c["strike"]), px, self.options.lot_for(t.index, exp), last=ltp or px)
+        b = BudgetLeg("ATM-ref", leg, t.stop, t.step, t.gap, level=-t.stop, silent=True,
+                      ladder=getattr(t.strategy, "trail_ladder", None), target=getattr(t.strategy, "premium_target", None))
+        t.budget.append(b)
+        self.option_ltp[name] = leg.last
+        self.ledger.budget(t, b)
 
     # ------------------------------------------------------------------ 🎯 line: premium ₹200–320 like the Finest platform
     def _pick_sweet(self, t, s):
@@ -702,7 +728,7 @@ class Engine:
         """For each price band (₹100–150, ₹50–100): the NIFTY strike nearest to ATM whose ask is inside the band, with a spread within the limit and open interest. SENSEX alerts also use NIFTY (the two move together)."""
         ix = "NIFTY"
         held = next((o for o in self.trades if o is not t and o.direction == t.direction
-                     and any(b.status == "open" and not b.label.startswith("🎯") for b in o.budget)), None)
+                     and any(b.status == "open" and not b.silent and not b.label.startswith("🎯") for b in o.budget)), None)
         if held is not None:          # NIFTY and SENSEX alerts together: one budget trade, not two of the same option
             t.extra = {**(t.extra or {}), "budget_note": f"💰 Budget: already running from {held.index} {held.strategy.id} at {held.signal_time:%H:%M} (no new budget trade)"}
             return
@@ -742,11 +768,11 @@ class Engine:
 
     def _budget_text(self, t):
         out = []
-        for b in [x for x in t.budget if x.label.startswith("🎯")]:
+        for b in [x for x in t.budget if x.label.startswith("🎯") and not x.silent]:
             l = b.leg
             out.append(f"🎯 {b.label[2:]}{' (same-day expiry)' if getattr(b, 'same_day', False) else ''}: <b>{l.symbol.split(':')[1]}</b> @ ₹{l.entry:.2f} · "
                        f"{getattr(b, 'lots', 1)} lots = {l.lot} qty ≈ ₹{l.entry * l.lot:,.0f} → stop ₹{l.entry * (1 - b.stop / 100):.2f} (−{b.stop:.0f}%), same trail as above")
-        bud = [x for x in t.budget if not x.label.startswith("🎯")]
+        bud = [x for x in t.budget if not x.label.startswith("🎯") and not x.silent]
         if not bud:
             note = (t.extra or {}).get("budget_note")
             return out + ([note] if note else [])
@@ -771,7 +797,7 @@ class Engine:
                     new = trail_level(b.best, b.stop, b.step, b.gap, b.ladder)
                     if new > b.level:
                         b.level = new
-                        self._notify(t, f"🔼 <b>MOVE STOP</b> — {'' if b.label.startswith('🎯') else 'Budget '}{b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id})\n"
+                        if not b.silent: self._notify(t, f"🔼 <b>MOVE STOP</b> — {'' if b.label.startswith('🎯') else 'Budget '}{b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id})\n"
                                         f"Profit reached +{b.best:.0f}%. New stop ₹{b.leg.entry * (1 + b.level / 100):.2f} "
                                         f"(entry {'+' if b.level >= 0 else ''}{b.level:.0f}%, now ₹{b.leg.last:.2f})", live=True, kind="move")
                     if pct <= b.level:
@@ -786,6 +812,9 @@ class Engine:
         self.ledger.budget(t, b)
         lots = getattr(b, "lots", 1)
         p = b.pnl(b.leg.exit); rs = (b.leg.exit - b.leg.entry) * b.leg.lot - 60 * lots
+        if b.silent:
+            print(f"[atm-ref] {t.index} {t.strategy.id} {b.leg.symbol.split(':')[1]}: {reason} {p:+.1f}% ₹{rs:+,.0f}/lot", flush=True)
+            return
         self._notify(t, f"{'✅' if p > 0 else '⛔'} <b>EXIT</b> — {'' if b.label.startswith('🎯') else 'Budget '}{b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id}): {reason}\n"
                         f"₹{b.leg.entry:.2f} → ₹{b.leg.exit:.2f} ({p:+.1f}%, ₹{rs:+,.0f}{f' for {lots} lots' if lots > 1 else '/lot'})", live=True, kind="exit")
 
@@ -890,6 +919,15 @@ class Engine:
         if t.status != "open": return
         t.status, t.exit_reason, t.exit_time = "closed", reason, now
         for l in t.legs.values(): l.exit = l.last
+        for b in t.budget:                           # ATM-ref: also note its price at the alert's own exit (same exit time)
+            if b.silent:
+                try:
+                    if b.leg.symbol in self.option_ltp: b.leg.last = self.option_ltp[b.leg.symbol]
+                    self.ledger.event(now, t.id, "atmref", f"ATM-ref {b.leg.symbol.split(':')[1]} at alert exit: ₹{b.leg.entry:.2f} → ₹{b.leg.last:.2f} "
+                                      f"({b.pnl():+.1f}%, ₹{(b.leg.last - b.leg.entry) * b.leg.lot - 60:+,.0f}/lot) · banded {t.ref.symbol.split(':')[1]} "
+                                      f"{t.pnl(t.ref, t.ref.exit):+.1f}%, ₹{(t.ref.exit - t.ref.entry) * t.ref.lot - 60:+,.0f}/lot · {reason}")
+                except Exception as ex:
+                    print(f"[atm-ref] {ex}")
         if not (reason.startswith("stop hit") or reason.startswith("trailing stop")):
             for b in t.budget:                       # the set-up itself ended (strategy exit, index stop/target, 15:15)
                 if b.leg.symbol in self.option_ltp: b.leg.last = self.option_ltp[b.leg.symbol]

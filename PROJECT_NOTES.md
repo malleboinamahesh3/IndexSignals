@@ -373,3 +373,7 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - SENSEX: no robust edge after lot fix (best: N5 alone 4/4 yrs +Rs88) -> paper.
 - Proposed plan sent to user 11-Dec (build CF as paper, decide at 18-Dec review).
 - 11-Dec (user): SENSEX alerts everywhere (live/paper/scalps/index) now use ONE strike priced Rs180-250: nearest the money inside the band (fastest), spread <= limit, OI > 0, ties -> volume. No ATM/ITM, 🎯 or budget lines on SENSEX alerts; skipped with a note if no strike qualifies. Setting: settings.json strike_band {SENSEX:[180,250]}. DB atm_* columns hold that strike for SENSEX from 12-Dec.
+- 11-Dec (user "yes, add it"): silent ATM reference for banded (SENSEX) alerts, all tiers. BudgetLeg label "ATM-ref", silent=True:
+  entry at the ATM ask at the same time, alert's own stop/trail/target on its own premium, closed with the alert (non-stop exits) or by its own stop.
+  No Telegram, not in alert text, hidden on dashboard cards and /api/budget, no order button. Results: DB budget table label='ATM-ref';
+  events kind='atmref' hold both strikes' % and Rs at the alert's exit (same exit time). Compare at the 18-Dec review.
