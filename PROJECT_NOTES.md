@@ -361,3 +361,14 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   logs/ is git-ignored) -> telegram.py now redacts it; today's log cleaned.
 - 10-Dec Finest: 8 SENSEX CALLS (0-DTE expiry day) bought into a falling market 12:20-13:53, 2 won, -Rs21,886; stops -14% to -40%. Our SENSEX puts 13:18-14:00 (SC7M +2397, SC6 +1592, A2 live +331) caught that fall.
 - 11-Dec: Finest 4 NIFTY trades 3 won +Rs1,438 (4 lots). Ours: real -Rs4,891 (index -583, scalps -4,308), paper +24,132 (trend afternoon), first S-WLP paper trades +3,394 (PIIND +4,193). Internet down 09:15-09:36 (no opening alerts) and ~14:07-14:11; Telegram outbox delivered the held message.
+
+## 11-Dec CONSOLIDATION study (REAL prices, 5 yrs, SENSEX lot 20) - research/scripts/consolidate.py, results/consolidate_2026-12-11.txt
+- Overlap (same day+side within 30 min): N6 takes 93% of N2R's trades, N7 77% of N2R, P2 95% of P3, N1 81% inside N4,
+  EX1 = EX1T entries, A5/A2 -> P1 70-85%. Many strategies are the same trade.
+- KEY: signals CONFIRMED by another good strategy within 30 min win 67-82% (Rs150-900/lot); LONE signals of most
+  strategies LOSE (A5 alone 54%/-391, A2 -210, A3 -224, P1 -175, N2R -644). Exceptions that pay alone: A1, N8.
+- Design 'confluence': NIFTY voters N1,N4,N9,N2R,A5 -> trade when 2+ agree (max 2 open) + A1, N8 alone:
+  841 trades (~14/month), 69.1% won, Rs260/lot avg, Rs218k total on 1 lot, 6/6 years (+9k..+62k/yr), max DD Rs19.6k.
+  vs one-position-first-signal: Rs90k; ranked dedupe: negative (lone signals of lower strategies lose).
+- SENSEX: no robust edge after lot fix (best: N5 alone 4/4 yrs +Rs88) -> paper.
+- Proposed plan sent to user 11-Dec (build CF as paper, decide at 18-Dec review).
