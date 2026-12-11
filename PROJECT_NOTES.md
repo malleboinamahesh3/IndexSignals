@@ -360,3 +360,4 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   trades closed at 15:16). Telegram errors printed the request URL incl. the BOT TOKEN into logs/app_*.log (local only,
   logs/ is git-ignored) -> telegram.py now redacts it; today's log cleaned.
 - 10-Dec Finest: 8 SENSEX CALLS (0-DTE expiry day) bought into a falling market 12:20-13:53, 2 won, -Rs21,886; stops -14% to -40%. Our SENSEX puts 13:18-14:00 (SC7M +2397, SC6 +1592, A2 live +331) caught that fall.
+- 11-Dec: Finest 4 NIFTY trades 3 won +Rs1,438 (4 lots). Ours: real -Rs4,891 (index -583, scalps -4,308), paper +24,132 (trend afternoon), first S-WLP paper trades +3,394 (PIIND +4,193). Internet down 09:15-09:36 (no opening alerts) and ~14:07-14:11; Telegram outbox delivered the held message.
