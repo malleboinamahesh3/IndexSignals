@@ -228,12 +228,12 @@ br2.book[p.sl_id]["status"] = "CANCELLED"; run(a, 3)
 check("M19 stop cancelled in Kite, position open: app closes it safely", p.state == "CLOSED", p.exit_reason)
 
 
-# M20 auto-trade exits = the paper alert's: scalps carry the ladder, SC3 keeps target and no trail, old 4/2 widened
+# M20 auto-trade exits = the paper alert's: scalps carry the ladder, SC3V keeps target and no trail, old 4/2 widened
 from indexsignals.strategies import scalp as SCM
 from indexsignals.strategies.base import trail_level, SCALP_LADDER
-a, br = make({"strategies": ["SC1", "SC4", "SC3", "OLD"]})
+a, br = make({"strategies": ["SC1", "SC4", "SC3V", "OLD"]})
 for n, (cls, want) in enumerate(((SCM.SC4, (10, 5, 2, SCALP_LADDER, None)), (SCM.SC1, (20, 5, 2, SCALP_LADDER, None)),
-                                 (SCM.SC3, (20, 0, 0, None, 5.0)))):
+                                 (SCM.SC3V, (20, 0, 0, None, 5.0)))):
     s = cls(); st, sp, gp = s.exits["NIFTY"]
     t = types.SimpleNamespace(id=80 + n, strategy=s, index="NIFTY", legs={"ATM": types.SimpleNamespace(symbol=ATM, lot=65)},
                               ref=None, stop=st, step=sp, gap=gp)

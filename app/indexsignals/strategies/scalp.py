@@ -21,6 +21,7 @@ SC7   Trend dip (Connors RSI(2), Finest pattern): 3-min close above EMA50 and ab
       SC3V/SC7/SC7M/SC8 (and SC4 with trend_filter): no new entries after 13:45; SC3V also skips while VIX is falling (since 09:20).
       5 yrs (model, research/scripts/scalp_lab.py): 71-75% won (+5% target) / 66-69% (ladder), best of 25 rules tested.
 SC7M  Momentum twin of SC7: same trend + VWAP filter, RSI(2) > 95 -> CALL (buy strength).   71% / 62-63%, more trades.
+      13-Dec: SC3 merged into SC3V (option "vwap_filter": false = plain SC3) and SC7 into SC7M (option "dip_entries": true).
 EX1   EXPIRY-DAY gamma burst (07-Dec, designed on 5 yrs of REAL same-day option prices): on the index's expiry day,
       after 11:00, the first 20-min move of >= 0.5% -> buy the SAME-DAY ATM option that way; stop -50%, target +100%,
       else 15:15. Real prices: NIFTY 33 trades 45% won +Rs504/trade, SENSEX 23 trades 65% won +Rs1,285 (both halves +).
@@ -98,9 +99,9 @@ class SC2(_Scalp):
         return []
 
 
-class SC3(_Scalp):
-    id = "SC3"; name = "Scalp benchmark: EMA 9/21 cross + RSI filter (platform style)"
-    source = "Copy of the Finest 'EMA crossover with RSI' idea; 5 yrs (model): ~68% won, -Rs290-330/trade"
+class _EmaRsi(_Scalp):
+    """EMA 9/21 cross + RSI (the old SC3 rules). Only SC3V uses it now."""
+    abstract = True
     first_min = 15
     momentum = False                                # option: RSI as momentum (> 70 calls, < 30 puts) - was SC3M
     use_ladder = False                              # option: ladder trail instead of the +5% target - was SC3T
@@ -254,55 +255,66 @@ def _avg_range(f, d, n=10):
 LAST_ENTRY = 269          # 13:44 - session study: entries after 13:45 win 6-8 pts less (too little time before 15:15)
 
 
-class SC3V(SC3):
-    id = "SC3V"; name = "Scalp test: SC3 + VWAP side"
+class SC3V(_EmaRsi):
+    """13-Dec: the single EMA-cross scalp (SC3 merged in). 1-min EMA 9/21 cross + RSI, only on the day's VWAP side, not while
+    VIX is falling since 09:20, no entries after 13:45. Options: "vwap_filter": false = plain SC3 (no VWAP / VIX / 13:45
+    rules); "momentum": true = RSI as momentum (was SC3M); "use_ladder": true = ladder trail, no +5% target (was SC3T)."""
+    id = "SC3V"; name = "Scalp: EMA 9/21 cross + RSI, VWAP side"
     source = "SC3 filtered by the day's VWAP side, VIX not falling, no entries after 13:45; 5 yrs (model): +2-4 pts won vs SC3"
-    last_min = LAST_ENTRY
+    vwap_filter = True
+    params = ("vwap_filter", "momentum", "use_ladder")
+
+    @property
+    def last_min(self):
+        return LAST_ENTRY if self.vwap_filter else 345
 
     def minute_entries(self, f, d, k):
         sig = super().minute_entries(f, d, k)
-        if not sig: return []
+        if not sig or not self.vwap_filter: return sig
         o, h, l, c, _ = f.minute_data(d); v = _vwap(h[:k + 1], l[:k + 1], c[:k + 1])[-1]
         v0, vk = f.vix_at(d, 5, None), f.vix_at(d, k, None)
         if v0 is not None and vk is not None and vk - v0 <= -0.3: return []      # VIX falling since 09:20: skip
         return [x for x in sig if (x.direction > 0) == (c[k] > v)]
 
 
-class SC7(_Scalp):
+class _RsiTrend(_Scalp):
     """Trend dip, Finest pattern with Connors' RSI(2): the bigger trend (3-min EMA50) and the day's VWAP agree, and the last
     3-min candles dipped hard against it (RSI(2) < 5 in an up-trend) -> buy WITH the trend at the cheaper moment."""
-    id = "SC7"; name = "Scalp test: trend dip (3-min RSI(2) < 5 in an up-trend / > 95 in a down-trend, VWAP side)"
-    source = "Connors RSI(2) + EMA50 trend + VWAP; 5 yrs (model): 71-75% won (+5% target) / 66-69% (ladder), best of 25 rules"
+    abstract = True
     first_min = 15
     last_min = LAST_ENTRY
-    momentum = False
-    min_range = 0.5          # SC7: today's range so far must be >= half the 10-day average range (quiet days = noise)
+    momentum_entries = True   # buy strength: RSI(2) > 95 in an up-trend / < 5 in a down-trend (SC7M)
+    dip_entries = False       # buy the dip: RSI(2) < 5 in an up-trend / > 95 in a down-trend (was SC7)
+    min_range = 0.5           # dip entries only: today's range so far >= half the 10-day average range (quiet days = noise)
 
     def minute_entries(self, f, d, k):
         x = self._data(f, d, k)
         if x is None or (k + 1) % 3 != 0: return []
-        if self.min_range:
+        dip_ok = self.dip_entries
+        if dip_ok and self.min_range:
             ar = _avg_range(f, d); o_, h_, l_, c_ = x
-            if ar and (h_.max() - l_.min()) < self.min_range * ar: return []
+            if ar and (h_.max() - l_.min()) < self.min_range * ar: dip_ok = False
+        if not (self.momentum_entries or dip_ok): return []
         H, L, C, n = _bars_hist(f, d, k, 3)
         if len(C) < 60 or n < 1: return []
         e50 = _ema(C, 50)[-1]; r = _rsi(C, 2)[-1]
         o, h, l, c = x; v = _vwap(h, l, c)[-1]; px = C[-1]
         up, dn = px > e50 and px > v, px < e50 and px < v
-        if self.momentum:
+        if self.momentum_entries:
             if up and r > 95: return [Signal(1, f"up-trend (3-min EMA50 {e50:,.0f}, above VWAP) and RSI(2) {r:.0f} > 95: buying strength")]
             if dn and r < 5: return [Signal(-1, f"down-trend (3-min EMA50 {e50:,.0f}, below VWAP) and RSI(2) {r:.0f} < 5: buying weakness")]
-        else:
+        if dip_ok:
             if up and r < 5: return [Signal(1, f"up-trend (3-min EMA50 {e50:,.0f}, above VWAP), short dip RSI(2) {r:.0f} < 5: buying the dip")]
             if dn and r > 95: return [Signal(-1, f"down-trend (3-min EMA50 {e50:,.0f}, below VWAP), short bounce RSI(2) {r:.0f} > 95: buying the bounce")]
         return []
 
 
-class SC7M(SC7):
-    id = "SC7M"; name = "Scalp test: trend momentum (3-min RSI(2) > 95 in an up-trend, VWAP side)"
-    source = "Momentum twin of SC7 (same filters, buys strength); 5 yrs (model): 71% won (+5% target) / 62-63% (ladder)"
-    momentum = True
-    min_range = 0            # tested for SC7 only
+class SC7M(_RsiTrend):
+    """13-Dec: the single RSI(2)-trend scalp (SC7 merged in). Options: "momentum_entries" (default on) buys strength;
+    "dip_entries": true also buys the dip (was SC7, with its own moving-day check "min_range")."""
+    id = "SC7M"; name = "Scalp: trend momentum (3-min RSI(2), EMA50 trend, VWAP side)"
+    source = "Connors RSI(2) + EMA50 trend + VWAP; momentum 5 yrs (model) 71% won (+5% target) / 62-63% (ladder); dip (SC7) 66-75%"
+    params = ("momentum_entries", "dip_entries", "min_range")
 
 
 class SC8(_Scalp):

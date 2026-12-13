@@ -388,3 +388,7 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   (was SC4T, incl. no entries after 13:45), SC5 "use_st" (was SC6). Verified: identical signals and exits vs the old classes
   on the last 40 days, both indices. Past trades of the removed ids stay in the DB. Remaining scalps: SC1 SC2 SC3 SC3V SC4
   SC5 SC7 SC7M SC8 (+ EX1/EX1T expiry). Next: user to review the related-but-not-duplicate ones.
+- 13-Dec (user): merged pairs. SC3 -> SC3V (option "vwap_filter": false = plain SC3; momentum / use_ladder options moved
+  with it). SC7 -> SC7M (option "dip_entries": true adds SC7's dip buys with its min_range check; "momentum_entries" default
+  on). Abstract bases _EmaRsi / _RsiTrend. Verified identical signals + exits vs old SC3, SC3V, SC7, SC7M on the last 40 days
+  (both on = exact union). Defaults = the live behaviour. Scalps now: SC1 SC2 SC3V SC4 SC5 SC7M SC8 (+ EX1/EX1T).
