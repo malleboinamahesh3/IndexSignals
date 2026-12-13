@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IndexSignals</title>
 <style>
+#st tr.sg td{border-top:2px solid #d5dbe3}
+#st tr.sg2 td{border-top:1px dashed #eceff3}
 .chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 12px;max-height:420px;overflow:auto;border:1px solid #ddd;border-radius:6px;padding:6px 8px}
 .chk .ci{display:flex;gap:6px;align-items:center;cursor:pointer;padding:2px 0}
 .chk .pill{font-size:10px;padding:0 5px}
@@ -210,15 +212,25 @@ async function today(){
 }
 async function strategies(){
   const d=await j('/api/strategies'); $('#stinfo').innerHTML=`<b>Real prices</b> = ${esc(d.real_note||'')}${d.real_stamp?' (run '+d.real_stamp+')':''}. <b>In this app</b> = trades recorded live since 30-Nov. Change a strategy between real alerts (Telegram) and paper with its Tier box.`;
-  d.rows.sort((a,b)=>(a.tier===b.tier?0:(a.tier==='live'?-1:1))||((b.real||{}).rs??-1e9)-((a.real||{}).rs??-1e9));
-  let lastTier=null;
+  // 13-Dec: one block per strategy - the strategy cell spans its NIFTY and SENSEX rows
+  const G={}; d.rows.forEach(r=>{(G[r.id]=G[r.id]||{id:r.id,rows:[]}).rows.push(r);});
+  const sec=g=>g.rows[0].section==='scalp'?2:(g.rows.some(r=>r.tier==='live')?0:1);
+  const best=g=>Math.max(...g.rows.map(r=>(r.real||{}).rs??-1e9));
+  const groups=Object.values(G).sort((a,b)=>sec(a)-sec(b)||best(b)-best(a));
+  groups.forEach(g=>g.rows.sort((a,b)=>a.index.localeCompare(b.index)));
+  const SN=['INDEX · REAL ALERTS on at least one index (sent to Telegram)','INDEX · PAPER only (dashboard)','SCALPING'];
+  let last=null;
   $('#st').innerHTML='<tr><th>Strategy</th><th>Index</th><th>Tier</th><th class="n">Real prices: trades</th><th class="n">Win %</th><th class="n">₹ / trade</th><th class="n">Good years</th><th class="n">In this app</th><th class="n">Win %</th><th class="n">₹ total</th><th>Exit</th></tr>'+
-  d.rows.map(r=>{const R=r.real||{}; const g=r.tier!==lastTier?`<tr class="grp"><td colspan="11">${r.tier==='live'?'REAL ALERTS (sent to Telegram)':'PAPER (dashboard only)'}</td></tr>`:''; lastTier=r.tier;
-   return g+`<tr><td title="${esc(r.doc)}">${snm(r.id,r.name)}<div class="mut small">${esc(r.source)}</div></td><td>${r.index}</td>
-   <td><select data-id="${r.id}" data-ix="${r.index}" class="tier"><option ${r.tier==='live'?'selected':''} value="live">live</option><option ${r.tier==='paper'?'selected':''} value="paper">paper</option></select>${r.promote?' <span class="pill trend">ready</span>':''}</td>
-   <td class="n">${R.trades??'–'}</td><td class="n">${fmt(R.win,1)}</td><td class="n ${cls(R.rs)}"><b>${R.rs!=null?(R.rs>0?'+':'')+fmt(R.rs,0):'–'}</b></td><td class="n">${R.years??'–'}</td>
-   <td class="n">${r.fw_trades??0}</td><td class="n">${fmt(r.fw_win,1)}</td><td class="n ${cls(r.fw_rs)}">${fmt(r.fw_rs,0)}</td><td class="small">${r.exit}</td></tr>`;}).join('');
-  document.querySelectorAll('select.tier').forEach(s=>s.onchange=async()=>{await j('/api/strategies/'+s.dataset.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:s.dataset.ix,tier:s.value})});});
+  groups.map(g=>{const n=g.rows.length, r0=g.rows[0], sameExit=g.rows.every(r=>r.exit===r0.exit);
+    const h=sec(g)!==last?`<tr class="grp"><td colspan="11">${SN[sec(g)]}</td></tr>`:''; last=sec(g);
+    return h+g.rows.map((r,i)=>{const R=r.real||{};
+      return `<tr class="${i===0?'sg':'sg2'}">`+(i===0?`<td rowspan="${n}" title="${esc(r.doc)}" style="vertical-align:top">${snm(r.id,r.name)}<div class="mut small">${esc(r.source)}</div></td>`:'')+
+      `<td><b>${r.index}</b></td>
+      <td><select data-id="${r.id}" data-ix="${r.index}" class="tier"><option ${r.tier==='live'?'selected':''} value="live">live</option><option ${r.tier==='paper'?'selected':''} value="paper">paper</option></select>${r.promote?' <span class="pill trend">ready</span>':''}</td>
+      <td class="n">${R.trades??'–'}</td><td class="n">${fmt(R.win,1)}</td><td class="n ${cls(R.rs)}"><b>${R.rs!=null?(R.rs>0?'+':'')+fmt(R.rs,0):'–'}</b></td><td class="n">${R.years??'–'}</td>
+      <td class="n">${r.fw_trades??0}</td><td class="n">${fmt(r.fw_win,1)}</td><td class="n ${cls(r.fw_rs)}">${fmt(r.fw_rs,0)}</td>`+
+      (sameExit?(i===0?`<td class="small" rowspan="${n}" style="vertical-align:top">${r.exit}</td>`:''):`<td class="small">${r.exit}</td>`)+'</tr>';}).join('');}).join('');
+  document.querySelectorAll('select.tier').forEach(s=>s.onchange=async()=>{await j('/api/strategies/'+s.dataset.id,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({index:s.dataset.ix,tier:s.value})});strategies();});
   const bd=await j('/api/budget');
   $('#bud').innerHTML=bd.summary.length?'<tr><th>Band</th><th class="n">Trades</th><th class="n">Win %</th><th class="n">Avg %</th><th class="n">Avg cost / lot</th><th class="n">Avg ₹ / lot</th><th class="n">Total ₹ / lot</th></tr>'+
     bd.summary.map(x=>`<tr><td><b>${x.label}</b></td><td class="n">${x.trades}</td><td class="n">${fmt(x.win,1)}</td><td class="n ${cls(x.avg_pnl)}">${fmt(x.avg_pnl,1)}</td><td class="n">${fmt(x.avg_cost,0)}</td><td class="n ${cls(x.avg_rs)}">${fmt(x.avg_rs,0)}</td><td class="n ${cls(x.total_rs)}">${fmt(x.total_rs,0)}</td></tr>`).join('')

@@ -430,3 +430,6 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   532 trades: real alerts 73 -> real +0.06% vs test -0.33%; trades that reached the target (86): real +9.5% vs test +9.1%;
   better 40 / worse 38 -> no benefit. Also moot now: index exits come from the user's settings. DB table fibtest kept (history).
   Budget-lines note on the Strategies tab now says they follow the index exit settings.
+- 13-Dec (user): Strategies table grouped per strategy - one strategy cell spanning its NIFTY + SENSEX rows (Exit spans too
+  when equal). Sections: Index real alerts on at least one index / Index paper only / Scalping; sorted by the best real
+  Rs/trade. Tier change re-renders. Scalp rows now show their 5-yr real results (REAL["scalp"]). API rows carry "section".

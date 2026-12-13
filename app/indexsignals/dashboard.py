@@ -395,9 +395,9 @@ def create_app(engine=None, strategies=None):
         ndays = bt.date.nunique() if bt is not None else 1
         for s in strategies:
             for sym in s.indices:
-                r = {"id": s.id, "name": s.name, "source": s.source, "index": sym, "tier": s.tier(sym),
+                r = {"id": s.id, "name": s.name, "source": s.source, "index": sym, "tier": s.tier(sym), "section": getattr(s, "section", "index"),
                      "exit": _exit_text(s, sym), "doc": (s.__doc__ or "").strip(),
-                     "real": REAL["index"].get(f"{s.id}|{sym}")}
+                     "real": REAL["scalp" if getattr(s, "section", "index") == "scalp" else "index"].get(f"{s.id}|{sym}")}
                 if bt is not None:
                     b = bt[(bt.strategy == s.id) & (bt["index"] == sym)]
                     if len(b):
