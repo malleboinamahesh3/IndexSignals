@@ -404,3 +404,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   N2R as before), "bands" (Bollinger width > bbw_min 0.6 = old N6), "either". Verified on 250 days: default = old N2R,
   bands = old N6 (same alerts), either = exact union. Laptop: the 4 removed modules are overwritten with empty stubs
   (no device shell to delete) - safe to delete by hand. Index strategies now: A1 A2 A3 A4 A5 B1 B2 B4 IX N1 N2R N3 N4 N5 N8 N9 P1.
+- 13-Dec (user "yes, do it"): CF - Confluence alert, NIFTY, PAPER (settings "confluence"). Engine._confluence after each
+  voter/specialist trade is created: voters N1 N4 N9 N2R A5 -> CF when 2+ DIFFERENT voters same side within 30 min (this one
+  included); specialists A1, N8 -> CF alone; max 2 CF open. CF trade = copy of the trigger strategy (id "CF", allow_stack,
+  cf_trigger) -> same option pick, stop/trail, strategy exit; reason lists the voters. Individual alerts unchanged.
+  SENSEX: no CF (no robust combination on 5 yrs; new Rs180-250 strike needs fresh data). Review at 18-Dec + 1 week.

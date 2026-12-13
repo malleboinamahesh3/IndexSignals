@@ -9,6 +9,7 @@ Every few seconds (tick):
        - 15:15: everything still open is closed
 Real ('live') strategies send Telegram messages; 'paper' ones are only recorded (dashboard + ledger).
 """
+import copy
 import json
 import sqlite3
 import threading
@@ -27,6 +28,10 @@ from .strategies import load_all
 from .strategies.base import trail_level, trail_text, scalp_exit_plan, scalp_exit_text
 
 ARROW = {1: "🟢 BUY CALL", -1: "🔴 BUY PUT"}
+
+
+CF_DEFAULT = {"on": True, "index": "NIFTY", "voters": ["N1", "N4", "N9", "N2R", "A5"], "specialists": ["A1", "N8"],
+              "need": 2, "window": 30, "max_open": 2, "tier": "paper"}
 
 
 @dataclass
@@ -186,6 +191,8 @@ class Engine:
         # 11-Dec (user): SENSEX alerts everywhere (live, paper, scalps) use ONE strike priced ₹180–250 - the most
         # liquid, fastest-moving one (nearest the money inside the band) - instead of ATM/ITM (~₹600 for SENSEX).
         self.strike_band = {k: tuple(float(x) for x in v) for k, v in self.settings.get("strike_band", {"SENSEX": [180, 250]}).items() if v}
+        self.cf = {**CF_DEFAULT, **(self.settings.get("confluence") or {})}
+        self.cf_seen = {}                    # (index, day) -> [(minute, direction, voter id)]
         sw = self.settings.get("sweet", {})            # 🎯 line: Finest-style premium band, own index, same-day expiry allowed
         self.sweet_on = bool(sw.get("enabled", True))
         self.sweet_band = tuple(float(x) for x in sw.get("band", [200, 320]))
@@ -568,7 +575,7 @@ class Engine:
     # ------------------------------------------------------------------ entries
     def _enter(self, s, f, sig, k, i, now):
         sym = f.sym; tier = s.tier(sym)
-        if any(t.strategy.id == s.id and t.index == sym and (t.direction == sig.direction or s.one_at_a_time) for t in self._open(sym)):
+        if not getattr(s, "allow_stack", False) and any(t.strategy.id == s.id and t.index == sym and (t.direction == sig.direction or s.one_at_a_time) for t in self._open(sym)):
             return
         if self.max_stopouts and self.stopouts >= self.max_stopouts and tier == "live":
             tier = "paper"
@@ -649,6 +656,11 @@ class Engine:
         else:
             self._notify(t, self._entry_text(t, spread), live=(tier == "live"), kind="entry")
             self._auto("on_signal", t, now)
+        if not getattr(s, "allow_stack", False):
+            try:
+                self._confluence(s, f, sig, k, i, now)
+            except Exception as ex:
+                print(f"[confluence] {type(ex).__name__}: {ex}", flush=True)
 
     def _band_contract(self, ix, exp, direction, spot, band):
         """The strike priced inside `band` (ask) that is nearest the money (moves fastest), with a spread within the
@@ -672,6 +684,32 @@ class Engine:
             if lo <= px <= hi and spread <= self.max_spread and float(d.get("oi") or 0) > 0:
                 ok.append((abs(k - spot), -float(d.get("volume") or 0), c))
         return min(ok, key=lambda x: (x[0], x[1]))[2] if ok else None
+
+    def _confluence(self, s, f, sig, k, i, now):
+        """CF - Confluence (NIFTY): one combined alert when 2+ DIFFERENT voters (N1, N4, N9, N2R, A5) gave the same side
+        within 30 minutes (this one included); the specialists A1 and N8 pass alone. At most 2 CF trades open. Each CF trade
+        copies the triggering strategy's option, stop / trail and strategy exit. 5 yrs real prices: 841 trades, 69% won,
+        Rs260/lot, 6/6 years. Tier from settings "confluence" (default paper)."""
+        c = self.cf
+        sym = f.sym
+        if not c.get("on") or sym != c["index"]: return
+        voters, spec = list(c["voters"]), list(c["specialists"])
+        if s.id not in voters and s.id not in spec: return
+        seen = self.cf_seen.setdefault((sym, now.date()), [])
+        if s.id in voters:
+            seen.append((int(k), sig.direction, s.id))
+            agree = sorted({v for kk, dd, v in seen if dd == sig.direction and int(k) - kk <= int(c["window"])})
+            if len(agree) < int(c["need"]): return
+            why = f"{len(agree)} strategies agree ({' + '.join(agree)}) within {int(c['window'])} min"
+        else:
+            why = f"{s.id} on its own (pays alone on 5 yrs)"
+        if sum(1 for t in self._open(sym) if t.strategy.id == "CF") >= int(c["max_open"]): return
+        p = copy.copy(s)
+        p.id, p.name, p.allow_stack, p.cf_trigger = "CF", "Confluence", True, s.id
+        p.tiers = {sym: c.get("tier", "paper")}
+        sig2 = copy.copy(sig)
+        sig2.reason = f"{why}. Trigger {s.id}: {sig.reason}"
+        self._enter(p, f, sig2, k, i, now)
 
     def _scalp_exit_cfg(self):
         """Live-scalp stop / lock settings: the running auto-trader's (Save on the dashboard applies at once), else settings.json."""
