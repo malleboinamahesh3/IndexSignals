@@ -53,6 +53,11 @@ class Strategy:
         return False
 
     # helpers
+    @property
+    def title(self):
+        """How alerts show the strategy: scalps 'SC7M-Trend Momentum', others 'A1 <name>'."""
+        return f"{self.id}-{self.name}" if getattr(self, "section", "") == "scalp" else f"{self.id} {self.name}"
+
     def tier(self, sym):
         return self.tiers.get(sym, "paper")
 

@@ -397,3 +397,6 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   +Rs504, SENSEX 23 +Rs1,285; EX1T NIFTY -Rs166, SENSEX +Rs696 -> EX1's exit kept as default. Both paper.
 - 13-Dec (user): "use_ladder" removed from SC3V (SC3T's exit gone for good). SC3V own exit = -20% stop / +5% target, used
   only on paper or if live scalp exits are switched off; live SC3V follows auto.scalp_exit. EX1 keeps its use_ladder option.
+- 13-Dec (user): scalp names by role, shown as "ID-Name" (Strategy.title; dashboard snm()): SC1-Trend-Day Pullback,
+  SC2-Trend-Day Breakout, SC3V-VWAP EMA Cross, SC4-EMA Cross Fade, SC5-MACD Cross, SC7M-Trend Momentum,
+  SC8-Inside-Bar Breakout, EX1-Expiry-Day Burst. IDs unchanged (settings, live list, history). Index alerts keep "ID Name".

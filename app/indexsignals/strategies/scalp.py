@@ -67,7 +67,7 @@ class _Scalp(Strategy):
 
 
 class SC1(_Scalp):
-    id = "SC1"; name = "Scalp: trend-day pullback"
+    id = "SC1"; name = "Trend-Day Pullback"
     source = "Own design; 5 yrs NIFTY 58.5% won +Rs130/trade, SENSEX 56.9% +Rs74 (model)"
 
     def minute_entries(self, f, d, k):
@@ -84,7 +84,7 @@ class SC1(_Scalp):
 
 
 class SC2(_Scalp):
-    id = "SC2"; name = "Scalp: trend-day 15-min breakout"
+    id = "SC2"; name = "Trend-Day Breakout"
     source = "Own design; 5 yrs NIFTY 57.7% won +Rs88/trade, SENSEX 57.5% +Rs107 (model)"
 
     def minute_entries(self, f, d, k):
@@ -132,7 +132,7 @@ class SC4(_Scalp):
     tight trail (at +4% stop +2%, every +4% - about the platform's +10 pts start / 5 pts gap on a ~Rs260 option).
     5 yrs (model): no edge - about 49% won and -1% per trade on SENSEX, 61% / -0.8% on NIFTY. Kept on paper because the
     model is weakest for same-day options; live prices decide."""
-    id = "SC4"; name = "Scalp test: Finest-style fade (against the 3-min EMA 9/15 cross)"
+    id = "SC4"; name = "EMA Cross Fade"
     source = "Pattern of the Finest platform trades on 03-Dec-2026; 5 yrs (model): ~49-61% won, about -1%/trade"
     exits = {"NIFTY": (10, 5, 2), "SENSEX": (10, 5, 2)}     # stop -10%, ladder trail
     next_week_on_expiry = False
@@ -180,7 +180,7 @@ class SC5(_Scalp):
     """Finest 'MACD' strategy as they publish it: MACD(12,26,9) line crosses the signal line -> CALL (up) / PUT (down),
     one trade at a time, 09:15-15:00. Timeframe not published; 1-minute like SC3. Exits: -20% stop, ladder trail.
     5 yrs (model, research/scripts/macd_study.py): 1-min ~60-62% won, about -1% per trade, follow or fade."""
-    id = "SC5"; name = "Scalp test: Finest MACD (1-min MACD 12/26/9 cross)"
+    id = "SC5"; name = "MACD Cross"
     source = "Finest 'MACD' strategy (published rules, 04-Dec-2026); 5 yrs (model): ~60% won, about -1%/trade"
     first_min = 40                                  # MACD needs ~35 candles of today's data
     use_st = False                                  # option: only when Supertrend(10,3) agrees - was SC6
@@ -250,7 +250,7 @@ class SC3V(_EmaRsi):
     """13-Dec: the single EMA-cross scalp (SC3 merged in). 1-min EMA 9/21 cross + RSI, only on the day's VWAP side, not while
     VIX is falling since 09:20, no entries after 13:45. Options: "vwap_filter": false = plain SC3 (no VWAP / VIX / 13:45
     rules); "momentum": true = RSI as momentum (was SC3M). (13-Dec: SC3T's ladder option removed - live uses your scalp exits.)"""
-    id = "SC3V"; name = "Scalp: EMA 9/21 cross + RSI, VWAP side"
+    id = "SC3V"; name = "VWAP EMA Cross"
     source = "SC3 filtered by the day's VWAP side, VIX not falling, no entries after 13:45; 5 yrs (model): +2-4 pts won vs SC3"
     vwap_filter = True
     params = ("vwap_filter", "momentum")
@@ -303,7 +303,7 @@ class _RsiTrend(_Scalp):
 class SC7M(_RsiTrend):
     """13-Dec: the single RSI(2)-trend scalp (SC7 merged in). Options: "momentum_entries" (default on) buys strength;
     "dip_entries": true also buys the dip (was SC7, with its own moving-day check "min_range")."""
-    id = "SC7M"; name = "Scalp: trend momentum (3-min RSI(2), EMA50 trend, VWAP side)"
+    id = "SC7M"; name = "Trend Momentum"
     source = "Connors RSI(2) + EMA50 trend + VWAP; momentum 5 yrs (model) 71% won (+5% target) / 62-63% (ladder); dip (SC7) 66-75%"
     params = ("momentum_entries", "dip_entries", "min_range")
 
@@ -311,7 +311,7 @@ class SC7M(_RsiTrend):
 class SC8(_Scalp):
     """5-min inside bar (inside the previous bar's range) while the 5-min EMA20 slopes with the trend and price is on that
     side of it and of VWAP; buy when a 1-min candle breaks the mother bar's high (low for a put) within the next 2 bars."""
-    id = "SC8"; name = "Scalp test: inside-bar breakout in trend (5-min, VWAP side)"
+    id = "SC8"; name = "Inside-Bar Breakout"
     source = "Inside-bar breakout + EMA20 slope + VWAP; 5 yrs (model): 70-71% won (+5% target) / 64% (ladder), ~2.4 a day"
     first_min = 15
     last_min = LAST_ENTRY
@@ -345,7 +345,7 @@ LADDER3 = ((15, 9), (24, 15), (30, 24), (45, 39), (60, 54))       # scalp ladder
 class EX1(_Scalp):
     """Expiry-day gamma burst: only on the index's weekly expiry day, after 11:00, the FIRST time the index has moved
     >= 0.5% over the last 20 minutes -> buy the same-day ATM option in that direction. One trade per expiry day."""
-    id = "EX1"; name = "Expiry-day burst: 20-min move >= 0.5% after 11:00 -> same-day ATM (stop -50%, target +100%)"
+    id = "EX1"; name = "Expiry-Day Burst"
     source = "Designed on 5 yrs of real same-day option prices (Dhan); NIFTY 45% won +Rs504, SENSEX 65% won +Rs1,285 per trade"
     next_week_on_expiry = False                       # the SAME-DAY option is the point on expiry day
     first_min = 105                                   # 11:00

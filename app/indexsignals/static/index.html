@@ -166,6 +166,7 @@ button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8
 </section>
 </main>
 <script>
+const snm=(i,n)=>`<b>${i}</b>${/^(SC|EX)\d/.test(i)?'-':' '}${n}`;   // scalps: SC7M-Trend Momentum
 const $=s=>document.querySelector(s), fmt=(x,d=2)=>x==null?'–':Number(x).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
 const cls=x=>x==null?'':(x>0?'up':(x<0?'dn':''));
 let tab='today';
@@ -211,10 +212,10 @@ async function today(){
     return `<div class="ln">${l.label} ${l.symbol}<br><span class="mut">₹${fmt(l.entry)} → ₹${fmt(l.now??l.exit)}</span> <b class="${cls(l.pnl)}">${l.pnl>0?'+':''}${fmt(l.pnl,1)}%</b>${a}</div>`; };
   const legs=t=>t.legs.map(l=>line(l,t)).join('');
   const head='<tr><th>Time</th><th>Strategy</th><th>Index</th><th>Side</th><th>Tier</th><th>Options</th><th class="n">Stop at</th><th>Why</th></tr>';
-  $('#open').innerHTML=s.open.length?head+s.open.map(t=>`<tr><td>${t.time}</td><td><b>${t.strategy}</b> ${t.name}${t.label&&t.label!=='normal'?` <span class="pill">${t.label}</span>`:''}</td><td>${t.index}</td>
+  $('#open').innerHTML=s.open.length?head+s.open.map(t=>`<tr><td>${t.time}</td><td>${snm(t.strategy,t.name)}${t.label&&t.label!=='normal'?` <span class="pill">${t.label}</span>`:''}</td><td>${t.index}</td>
     <td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td><span class="pill ${t.tier}">${t.tier}</span></td><td>${legs(t)}</td><td class="n">${t.level>=0?'+':''}${fmt(t.level,0)}%</td><td class="small">${esc(t.reason)}</td></tr>`).join(''):'<tr><td class="mut">No open real trades.</td></tr>'; if(hiddenOpen) $('#open').innerHTML+=`<tr><td colspan="8" class="mut small">${hiddenOpen} paper / also-agrees trade(s) hidden</td></tr>`;
   $('#closed').innerHTML=s.today.length?'<tr><th>In</th><th>Out</th><th>Strategy</th><th>Index</th><th>Side</th><th>Tier</th><th>Options</th><th>Exit</th></tr>'+s.today.slice().reverse().map(t=>`<tr><td>${t.time}</td><td>${t.exit_time}</td>
-    <td><b>${t.strategy}</b> ${t.name}</td><td>${t.index}</td><td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td><span class="pill ${t.tier}">${t.tier}</span></td><td>${legs(t)}</td><td class="small">${esc(t.exit_reason)}</td></tr>`).join(''):'<tr><td class="mut">Nothing closed yet.</td></tr>'; if(hiddenDone) $('#closed').innerHTML+=`<tr><td colspan="8" class="mut small">${hiddenDone} paper / also-agrees trade(s) hidden</td></tr>`;
+    <td>${snm(t.strategy,t.name)}</td><td>${t.index}</td><td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td><span class="pill ${t.tier}">${t.tier}</span></td><td>${legs(t)}</td><td class="small">${esc(t.exit_reason)}</td></tr>`).join(''):'<tr><td class="mut">Nothing closed yet.</td></tr>'; if(hiddenDone) $('#closed').innerHTML+=`<tr><td colspan="8" class="mut small">${hiddenDone} paper / also-agrees trade(s) hidden</td></tr>`;
   document.querySelectorAll('button.tk').forEach(b=>b.onclick=async()=>{const d=b.dataset, now=+d.n, mv=(now/(+d.e)-1)*100;
     let q=`Buy ${d.q} × ${d.s}\nat about ₹${fmt(now)} (cost about ₹${fmt(now*d.q,0)})\nAlert price ₹${fmt(+d.e)} → now ${mv>0?'+':''}${fmt(mv,1)}%`;
     if(Math.abs(mv)>=(s.orders.warn_move||10)) q+=`\n\n⚠️ The price has moved ${fmt(mv,1)}% since the alert.`;
@@ -235,7 +236,7 @@ async function strategies(){
   let lastTier=null;
   $('#st').innerHTML='<tr><th>Strategy</th><th>Index</th><th>Tier</th><th class="n">Real prices: trades</th><th class="n">Win %</th><th class="n">₹ / trade</th><th class="n">Good years</th><th class="n">In this app</th><th class="n">Win %</th><th class="n">₹ total</th><th>Exit</th></tr>'+
   d.rows.map(r=>{const R=r.real||{}; const g=r.tier!==lastTier?`<tr class="grp"><td colspan="11">${r.tier==='live'?'REAL ALERTS (sent to Telegram)':'PAPER (dashboard only)'}</td></tr>`:''; lastTier=r.tier;
-   return g+`<tr><td title="${esc(r.doc)}"><b>${r.id}</b> ${r.name}<div class="mut small">${esc(r.source)}</div></td><td>${r.index}</td>
+   return g+`<tr><td title="${esc(r.doc)}">${snm(r.id,r.name)}<div class="mut small">${esc(r.source)}</div></td><td>${r.index}</td>
    <td><select data-id="${r.id}" data-ix="${r.index}" class="tier"><option ${r.tier==='live'?'selected':''} value="live">live</option><option ${r.tier==='paper'?'selected':''} value="paper">paper</option></select>${r.promote?' <span class="pill trend">ready</span>':''}</td>
    <td class="n">${R.trades??'–'}</td><td class="n">${fmt(R.win,1)}</td><td class="n ${cls(R.rs)}"><b>${R.rs!=null?(R.rs>0?'+':'')+fmt(R.rs,0):'–'}</b></td><td class="n">${R.years??'–'}</td>
    <td class="n">${r.fw_trades??0}</td><td class="n">${fmt(r.fw_win,1)}</td><td class="n ${cls(r.fw_rs)}">${fmt(r.fw_rs,0)}</td><td class="small">${r.exit}</td></tr>`;}).join('');
@@ -253,7 +254,7 @@ async function backtest(){
   const s=await j('/api/backtest'); $('#btstat').textContent=s.status==='running'?'Running… (1–3 minutes)':(s.status==='error'?'Error: '+s.error:(s.result?'Period '+s.result.period:''));
   if(s.result){const rows=s.result.rows.sort((a,b)=>(a.tier===b.tier?0:(a.tier==='live'?-1:1))||(b['win%']||0)-(a['win%']||0));
     $('#bt').innerHTML='<tr><th>Strategy</th><th>Index</th><th>Tier</th><th class="n">Trades</th><th class="n">Per day</th><th class="n">Win %</th><th class="n">First 60%</th><th class="n">Last 40%</th><th class="n">Avg ₹</th><th class="n">Total ₹</th><th class="n">Prof. yrs</th></tr>'+
-    rows.map(r=>`<tr style="cursor:pointer" data-id="${r.id}" data-ix="${r.index}"><td><b>${r.id}</b> ${r.name}</td><td>${r.index}</td><td><span class="pill ${r.tier}">${r.tier}</span></td><td class="n">${r.trades}</td><td class="n">${fmt(r.per_day,2)}</td>
+    rows.map(r=>`<tr style="cursor:pointer" data-id="${r.id}" data-ix="${r.index}"><td>${snm(r.id,r.name)}</td><td>${r.index}</td><td><span class="pill ${r.tier}">${r.tier}</span></td><td class="n">${r.trades}</td><td class="n">${fmt(r.per_day,2)}</td>
      <td class="n">${fmt(r['win%'],1)}</td><td class="n">${fmt(r['win% first 60%'],1)}</td><td class="n">${fmt(r['win% last 40%'],1)}</td><td class="n">${fmt(r['avg Rs'],0)}</td><td class="n ${cls(r['total Rs'])}">${fmt(r['total Rs'],0)}</td><td class="n">${r['profitable years']??'–'}</td></tr>`).join('');
     document.querySelectorAll('#bt tr[data-id]').forEach(tr=>tr.onclick=async()=>{const t=await j(`/api/backtest/trades?id=${tr.dataset.id}&index=${tr.dataset.ix}`);
       $('#bttitle').textContent=`Last trades: ${tr.dataset.id} ${tr.dataset.ix}`;$('#bttitle').classList.remove('hide');$('#btwrap').classList.remove('hide');

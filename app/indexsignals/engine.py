@@ -644,7 +644,7 @@ class Engine:
             except Exception as ex:
                 print(f"[atm-ref] {ex}")
         if tier == "confirm":
-            self._notify(t, f"➕ {s.id} {s.name} also agrees: {sym} {'CALL' if sig.direction > 0 else 'PUT'} "
+            self._notify(t, f"➕ {s.title} also agrees: {sym} {'CALL' if sig.direction > 0 else 'PUT'} "
                             f"(already in trade from {lead.strategy.id} at {lead.signal_time:%H:%M}). {sig.reason}", live=True, kind="confirm")
         else:
             self._notify(t, self._entry_text(t, spread), live=(tier == "live"), kind="entry")
@@ -870,7 +870,7 @@ class Engine:
 
     def _entry_text(self, t, spread):
         lab = f" [{t.label}]" if t.label and t.label != "normal" else (" [normal]" if t.label == "normal" else "")
-        lines = [f"🔷 INDEX · <b>{ARROW[t.direction]} — {t.index}</b> | {t.strategy.id} {t.strategy.name}{lab}",
+        lines = [f"🔷 INDEX · <b>{ARROW[t.direction]} — {t.index}</b> | {t.strategy.title}{lab}",
                  f"Why: {t.reason}"]
         for lab_ in ("ATM", "ITM"):
             l = t.legs.get(lab_)
