@@ -379,6 +379,24 @@ def create_app(engine=None, strategies=None):
         rows = [{k: (None if (isinstance(v, float) and not np.isfinite(v)) else v) for k, v in r.items()} for r in t.head(100).to_dict("records")]
         return jsonify({"summary": {"all": summ(t), "live": summ(t[t.tier == "live"])}, "rows": rows})
 
+    def _exit_text(s, sym):
+        """The exit that alerts of this strategy follow NOW (your settings where they apply, else the strategy's own)."""
+        from .autotrade import INDEX_DEFAULTS
+        from .strategies.base import SCALP_EXIT_DEFAULT
+        st_ = config.load_settings()
+        if getattr(s, "section", "index") == "scalp":
+            c = {**SCALP_EXIT_DEFAULT, **((st_.get("auto") or {}).get("scalp_exit") or {})}
+            mine = c.get("on") and s.tier(sym) == "live" and s.id.startswith("SC")
+        else:
+            c = {**INDEX_DEFAULTS["index_exit"], **((st_.get("auto_index") or {}).get("index_exit") or {})}
+            mine = bool(c.get("on"))
+        if mine:
+            return f"your settings: stop {c['stop']:g}%, lock +{c['min_lock']:g}% once crossed, raise every {c['lock_step']:g}%"
+        stop, step, gap = s.exit_rule(sym)
+        if getattr(s, "premium_target", None): return f"stop {stop:g}%, target +{s.premium_target:g}%"
+        if getattr(s, "trail_ladder", None): return f"stop {stop:g}%, ladder trail"
+        return f"stop {stop:g}%, trail {step:g}/{gap:g}"
+
     @app.route("/api/strategies")
     def strategies_api():
         bt, stamp = latest_backtest()
@@ -394,7 +412,7 @@ def create_app(engine=None, strategies=None):
         for s in strategies:
             for sym in s.indices:
                 r = {"id": s.id, "name": s.name, "source": s.source, "index": sym, "tier": s.tier(sym),
-                     "exit": "stop {}%, trail {}/{}".format(*s.exit_rule(sym)), "doc": (s.__doc__ or "").strip(),
+                     "exit": _exit_text(s, sym), "doc": (s.__doc__ or "").strip(),
                      "real": REAL["index"].get(f"{s.id}|{sym}")}
                 if bt is not None:
                     b = bt[(bt.strategy == s.id) & (bt["index"] == sym)]

@@ -422,3 +422,6 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   strategies + CF; scalp: SC*/EX1) with their live/paper tiers; Save sends the ticked ids. Saved ids that no longer exist
   still show (ticked, "no longer exists") so nothing is dropped silently. Also 13-Dec 19:35: the laptop had TWO app copies
   running and the old code had saved the Index panel into "auto" -> fixed settings (scalp SC7M/SC8/SC3V, index A1/IX); user restarted.
+- 13-Dec (user "verify after renames"): Strategies page - "Exit" column now shows the rule alerts follow NOW (_exit_text:
+  your index/scalp settings where they apply, else the strategy's own). real_results.json index part refreshed from the 11-Dec
+  re-run (SENSEX lot 20) - was 7-Dec (e.g. A1 NIFTY +475 -> +344); deleted ids dropped from both parts. No other stale ids in app code.
