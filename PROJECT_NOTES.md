@@ -395,3 +395,5 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - 13-Dec (user): EX1T merged into EX1 - option "use_ladder": true = EX1T's exit (stop -40% + LADDER3, no target); default
   = EX1 (stop -50%, target +100%). Same entries; verified identical signals/exits. Real prices (5 yrs): EX1 NIFTY 33 trades
   +Rs504, SENSEX 23 +Rs1,285; EX1T NIFTY -Rs166, SENSEX +Rs696 -> EX1's exit kept as default. Both paper.
+- 13-Dec (user): "use_ladder" removed from SC3V (SC3T's exit gone for good). SC3V own exit = -20% stop / +5% target, used
+  only on paper or if live scalp exits are switched off; live SC3V follows auto.scalp_exit. EX1 keeps its use_ladder option.

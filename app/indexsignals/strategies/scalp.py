@@ -6,7 +6,7 @@ SC2   Trend-day breakout: on such a day, a 1-minute close beyond the last 15 min
 SC3   Platform benchmark (Finest 'EMA crossover with RSI'): 1-minute EMA 9/21 cross, RSI below 70 for calls /
       above 30 for puts, +5% target, -20% stop, one trade at a time.     5 yrs (model): ~68% won but -Rs 290-330/trade
       Options (settings.json "strategies" -> "SC3"): "momentum": true = RSI as momentum (calls only when RSI > 70, puts < 30;
-      was SC3M); "use_ladder": true = ladder trail instead of the +5% target (was SC3T).
+      was SC3M). SC3T (ladder exit) removed 13-Dec: live SC3V follows your own scalp exit settings.
 SC4   Finest-style fade (03-Dec platform trades): buy against a fresh 3-min EMA 9/15 cross, same-day expiry on expiry days,
       stop -10%, ladder trail (was 4/2 until 04-Dec).                    5 yrs (model): ~49-61% won, about -1%/trade
 SC5   Finest 'MACD' (published rules, added to the account 04-Dec): 1-min MACD(12,26,9) crosses its signal line.
@@ -31,7 +31,7 @@ EX1T  (now EX1 option) Same entry, stop -40% + the scalp ladder x3 (+15->+9, +24
 SC8   Inside-bar breakout in trend: 5-min inside bar, EMA20 sloping with the trend, VWAP side; buy the mother bar's break
       within 2 bars.                                                       5 yrs (model): 70-71% / 64%, ~2.4 a day.
 
-EXITS (from 05-Dec, the same for paper alerts and real orders): no fixed target except SC3 (unless use_ladder); stop -20% (SC4 -10%);
+EXITS (from 05-Dec, the same for paper alerts and real orders): no fixed target except SC3V (+5%); stop -20% (SC4 -10%);
 ladder trail +5->+3, +8->+5, +10->+8, +15->+13, +20->+18, then every +5% locks that level -2%.
 """
 import numpy as np
@@ -105,20 +105,10 @@ class _EmaRsi(_Scalp):
     abstract = True
     first_min = 15
     momentum = False                                # option: RSI as momentum (> 70 calls, < 30 puts) - was SC3M
-    use_ladder = False                              # option: ladder trail instead of the +5% target - was SC3T
-    params = ("momentum", "use_ladder")
-
-    @property
-    def exits(self):
-        return {"NIFTY": (20, 5, 2), "SENSEX": (20, 5, 2)} if self.use_ladder else {"NIFTY": (20, 0, 0), "SENSEX": (20, 0, 0)}
-
-    @property
-    def trail_ladder(self):
-        return SCALP_LADDER if self.use_ladder else None
-
-    @property
-    def premium_target(self):
-        return None if self.use_ladder else 5.0
+    params = ("momentum",)
+    exits = {"NIFTY": (20, 0, 0), "SENSEX": (20, 0, 0)}     # own exit (paper / live exits off): -20% stop, +5% target
+    trail_ladder = None
+    premium_target = 5.0
 
     def minute_entries(self, f, d, k):
         x = self._data(f, d, k)
@@ -259,11 +249,11 @@ LAST_ENTRY = 269          # 13:44 - session study: entries after 13:45 win 6-8 p
 class SC3V(_EmaRsi):
     """13-Dec: the single EMA-cross scalp (SC3 merged in). 1-min EMA 9/21 cross + RSI, only on the day's VWAP side, not while
     VIX is falling since 09:20, no entries after 13:45. Options: "vwap_filter": false = plain SC3 (no VWAP / VIX / 13:45
-    rules); "momentum": true = RSI as momentum (was SC3M); "use_ladder": true = ladder trail, no +5% target (was SC3T)."""
+    rules); "momentum": true = RSI as momentum (was SC3M). (13-Dec: SC3T's ladder option removed - live uses your scalp exits.)"""
     id = "SC3V"; name = "Scalp: EMA 9/21 cross + RSI, VWAP side"
     source = "SC3 filtered by the day's VWAP side, VIX not falling, no entries after 13:45; 5 yrs (model): +2-4 pts won vs SC3"
     vwap_filter = True
-    params = ("vwap_filter", "momentum", "use_ladder")
+    params = ("vwap_filter", "momentum")
 
     @property
     def last_min(self):
