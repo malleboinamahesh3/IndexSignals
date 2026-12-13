@@ -171,14 +171,12 @@ def create_app(engine=None, strategies=None):
         REAL = {"index": {}, "scalp": {}, "stamp": None, "note": ""}
 
     SCALP_BT = {"SC1": "trend-day pullback to the 1-min EMA20", "SC2": "trend-day 15-min breakout",
-                "SC3": "1-min EMA 9/21 cross + RSI, +5% target (Finest-style copy)", "SC3M": "SC3 cross with RSI as momentum",
-                "SC3T": "SC3 entries, trailing-ladder exit (no target)", "SC3V": "SC3 only on the VWAP side, VIX not falling",
-                "SC4": "fade a fresh 3-min EMA 9/15 cross (-10% stop)", "SC4T": "SC4 only with the bigger trend + VWAP",
+                "SC3": "1-min EMA 9/21 cross + RSI, +5% target (Finest-style copy)", "SC3V": "SC3 only on the VWAP side, VIX not falling",
+                "SC4": "fade a fresh 3-min EMA 9/15 cross (-10% stop)",
                 "SC7": "trend dip: 3-min RSI(2) extreme inside the EMA50 trend, VWAP side, moving day",
                 "SC7M": "SC7 filters, buying strength instead of the dip", "SC8": "5-min inside-bar breakout in the trend",
                 "EX1": "EXPIRY DAY: first 20-min 0.5% burst after 11:00, same-day ATM, -50% / +100%",
-                "EX1T": "EX1 entry with a ladder x3 exit", "SC5": "Finest 'MACD' (1-min 12/26/9 cross)",
-                "SC6": "Finest 'MACD + Supertrend' (1-min)"}
+                "EX1T": "EX1 entry with a ladder x3 exit", "SC5": "Finest 'MACD' (1-min 12/26/9 cross)"}
 
     @app.route("/api/scalp")
     def scalp_api():

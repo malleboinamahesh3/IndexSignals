@@ -11,7 +11,7 @@ self = types.SimpleNamespace(trades=[], option_ltp={}, _notify=lambda *a, **k: m
 self._budget_exit = lambda t, b, now, r: (setattr(b, "status", "closed"), msgs.append("EXIT " + r))
 t = types.SimpleNamespace(index="SENSEX", strategy=scalp.SC3(), budget=[], tier="live"); self.trades.append(t)
 b = E.BudgetLeg("🎯 ₹200–320", E.Leg("🎯", "BFO:X", 1, 300.0, 125, last=300.0), 20, 0, 0, level=-20,
-                ladder=scalp.SC3.trail_ladder, target=scalp.SC3.premium_target); t.budget.append(b)
+                ladder=scalp.SC3().trail_ladder, target=scalp.SC3().premium_target); t.budget.append(b)
 self.option_ltp["BFO:X"] = 316; E.Engine._manage_budget(self, None)
 check("B1 SC3 budget leg (step 0) no crash, target +5% exits", b.status == "closed" and "target" in msgs[-1], msgs[-1])
 t2 = types.SimpleNamespace(index="NIFTY", strategy=scalp.SC8(), budget=[], tier="live"); self.trades.append(t2)

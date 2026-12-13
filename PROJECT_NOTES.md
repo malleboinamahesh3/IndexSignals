@@ -383,3 +383,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   ladder ((m,m),(m+2s,m+s)) then every +s: min 5 step 5 -> +5 locks 5, +15 locks 10, +20 locks 15. No fixed target.
   Paper scalps / index alerts keep their own exits. Lots per auto trade now configurable 1-10 (was hard 1).
   Max-premium check is per lot. Starting values 20/5/5 - user sets their own. Trade has ladder/target/own_exit fields.
+- 13-Dec (user): duplicate scalps deleted - SC3M, SC3T, SC4T, SC6. Their rules kept as options on the originals (default off,
+  set in settings.json "strategies" -> id): SC3 "momentum" (was SC3M), SC3 "use_ladder" (was SC3T), SC4 "trend_filter"
+  (was SC4T, incl. no entries after 13:45), SC5 "use_st" (was SC6). Verified: identical signals and exits vs the old classes
+  on the last 40 days, both indices. Past trades of the removed ids stay in the DB. Remaining scalps: SC1 SC2 SC3 SC3V SC4
+  SC5 SC7 SC7M SC8 (+ EX1/EX1T expiry). Next: user to review the related-but-not-duplicate ones.

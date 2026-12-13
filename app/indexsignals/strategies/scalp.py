@@ -5,18 +5,20 @@ SC1   Trend-day pullback: the day has moved 0.75x its usual range from the open;
 SC2   Trend-day breakout: on such a day, a 1-minute close beyond the last 15 minutes' high (low).   57-58%, +Rs 88-107
 SC3   Platform benchmark (Finest 'EMA crossover with RSI'): 1-minute EMA 9/21 cross, RSI below 70 for calls /
       above 30 for puts, +5% target, -20% stop, one trade at a time.     5 yrs (model): ~68% won but -Rs 290-330/trade
-SC3M  Same cross with RSI used as momentum: calls only when RSI > 70, puts when RSI < 30.
+      Options (settings.json "strategies" -> "SC3"): "momentum": true = RSI as momentum (calls only when RSI > 70, puts < 30;
+      was SC3M); "use_ladder": true = ladder trail instead of the +5% target (was SC3T).
 SC4   Finest-style fade (03-Dec platform trades): buy against a fresh 3-min EMA 9/15 cross, same-day expiry on expiry days,
       stop -10%, ladder trail (was 4/2 until 04-Dec).                    5 yrs (model): ~49-61% won, about -1%/trade
 SC5   Finest 'MACD' (published rules, added to the account 04-Dec): 1-min MACD(12,26,9) crosses its signal line.
       -20% stop, ladder trail.                                            5 yrs (model): ~60% won, about -1%/trade
-SC6   Finest 'MACD + Supertrend': the same cross, only when Supertrend(10,3) agrees.  5 yrs (model): ~61%, about -1%
-SC3T  SC3's entries with the ladder trail instead of the +5% target (05-Dec): which exit earns more on real prices.
+      Option "use_st": true = only when Supertrend(10,3) agrees (was SC6, Finest 'MACD + Supertrend').
 SC3V  SC3 only on the matching side of the day's VWAP (calls above, puts below).  5 yrs (model): +1-2 pts won, Rs40-50 less loss.
-SC4T  SC4 only when the fade = the bigger trend (3-min EMA50 side) and the VWAP side - the Finest pattern in full.
+      SC4 option "trend_filter": true = only when the fade = the bigger trend (3-min EMA50 side) and the VWAP side, no entries
+      after 13:45 (was SC4T, the Finest pattern in full).
+      13-Dec: duplicates SC3M, SC3T, SC4T, SC6 removed - their rules live on as these options (default off).
 SC7   Trend dip (Connors RSI(2), Finest pattern): 3-min close above EMA50 and above VWAP with RSI(2) < 5 -> CALL (mirror PUT);
       only when today's range so far >= half the 10-day average (05-Dec session study: 69-72% won, ~break-even in model).
-      SC3V/SC4T/SC7/SC7M/SC8: no new entries after 13:45; SC3V also skips while VIX is falling (since 09:20).
+      SC3V/SC7/SC7M/SC8 (and SC4 with trend_filter): no new entries after 13:45; SC3V also skips while VIX is falling (since 09:20).
       5 yrs (model, research/scripts/scalp_lab.py): 71-75% won (+5% target) / 66-69% (ladder), best of 25 rules tested.
 SC7M  Momentum twin of SC7: same trend + VWAP filter, RSI(2) > 95 -> CALL (buy strength).   71% / 62-63%, more trades.
 EX1   EXPIRY-DAY gamma burst (07-Dec, designed on 5 yrs of REAL same-day option prices): on the index's expiry day,
@@ -27,7 +29,7 @@ EX1T  Same entry, stop -40% + the scalp ladder x3 (+15->+9, +24->+15, +30->+24, 
 SC8   Inside-bar breakout in trend: 5-min inside bar, EMA20 sloping with the trend, VWAP side; buy the mother bar's break
       within 2 bars.                                                       5 yrs (model): 70-71% / 64%, ~2.4 a day.
 
-EXITS (from 05-Dec, the same for paper alerts and real orders): no fixed target except SC3/SC3M; stop -20% (SC4 -10%);
+EXITS (from 05-Dec, the same for paper alerts and real orders): no fixed target except SC3 (unless use_ladder); stop -20% (SC4 -10%);
 ladder trail +5->+3, +8->+5, +10->+8, +15->+13, +20->+18, then every +5% locks that level -2%.
 """
 import numpy as np
@@ -99,11 +101,22 @@ class SC2(_Scalp):
 class SC3(_Scalp):
     id = "SC3"; name = "Scalp benchmark: EMA 9/21 cross + RSI filter (platform style)"
     source = "Copy of the Finest 'EMA crossover with RSI' idea; 5 yrs (model): ~68% won, -Rs290-330/trade"
-    exits = {"NIFTY": (20, 0, 0), "SENSEX": (20, 0, 0)}
-    trail_ladder = None                             # fixed +5% target, no trail (SC3T tests the trail)
-    premium_target = 5.0
     first_min = 15
-    momentum = False
+    momentum = False                                # option: RSI as momentum (> 70 calls, < 30 puts) - was SC3M
+    use_ladder = False                              # option: ladder trail instead of the +5% target - was SC3T
+    params = ("momentum", "use_ladder")
+
+    @property
+    def exits(self):
+        return {"NIFTY": (20, 5, 2), "SENSEX": (20, 5, 2)} if self.use_ladder else {"NIFTY": (20, 0, 0), "SENSEX": (20, 0, 0)}
+
+    @property
+    def trail_ladder(self):
+        return SCALP_LADDER if self.use_ladder else None
+
+    @property
+    def premium_target(self):
+        return None if self.use_ladder else 5.0
 
     def minute_entries(self, f, d, k):
         x = self._data(f, d, k)
@@ -121,20 +134,6 @@ class SC3(_Scalp):
         return []
 
 
-class SC3M(SC3):
-    id = "SC3M"; name = "Scalp test: EMA 9/21 cross + RSI momentum (>70 CE, <30 PE)"
-    source = "Variant of SC3 with RSI used as momentum"
-    momentum = True
-
-
-class SC3T(SC3):
-    id = "SC3T"; name = "Scalp test: SC3 entries with the ladder trail (no fixed target)"
-    source = "SC3's EMA 9/21 + RSI entries; exit test against SC3's +5% target (from 05-Dec-2026)"
-    exits = {"NIFTY": (20, 5, 2), "SENSEX": (20, 5, 2)}
-    trail_ladder = SCALP_LADDER
-    premium_target = None
-
-
 class SC4(_Scalp):
     """Finest-style fade, from their 03-Dec trades: buy AGAINST a fresh 3-minute EMA 9/15 cross (calls after a down-cross,
     puts after an up-cross), same-day expiry options on expiry days (ATM/ITM, usually Rs200-320 there), stop -10%,
@@ -146,8 +145,20 @@ class SC4(_Scalp):
     exits = {"NIFTY": (10, 5, 2), "SENSEX": (10, 5, 2)}     # stop -10%, ladder trail
     next_week_on_expiry = False
     first_min = 15
+    trend_filter = False      # option: fade only with the bigger trend (3-min EMA50) + VWAP side, none after 13:45 - was SC4T
+    params = ("trend_filter",)
 
     def minute_entries(self, f, d, k):
+        sig = self._fade(f, d, k)
+        if not sig or not self.trend_filter: return sig
+        if k > LAST_ENTRY: return []
+        H, L, C, _ = _bars_hist(f, d, k, 3)
+        if len(C) < 60: return []
+        e50 = _ema(C, 50)[-1]
+        o, h, l, c, _ = f.minute_data(d); v = _vwap(h[:k + 1], l[:k + 1], c[:k + 1])[-1]
+        return [x for x in sig if (x.direction > 0) == (C[-1] > e50) == (c[k] > v)]
+
+    def _fade(self, f, d, k):
         x = self._data(f, d, k)
         if x is None or (k + 1) % 3 != 0 or k < 50: return []
         o, h, l, c = x
@@ -180,7 +191,8 @@ class SC5(_Scalp):
     id = "SC5"; name = "Scalp test: Finest MACD (1-min MACD 12/26/9 cross)"
     source = "Finest 'MACD' strategy (published rules, 04-Dec-2026); 5 yrs (model): ~60% won, about -1%/trade"
     first_min = 40                                  # MACD needs ~35 candles of today's data
-    use_st = False
+    use_st = False                                  # option: only when Supertrend(10,3) agrees - was SC6
+    params = ("use_st",)
 
     def minute_entries(self, f, d, k):
         x = self._data(f, d, k)
@@ -194,12 +206,6 @@ class SC5(_Scalp):
         tag = " and Supertrend(10,3) agrees" if self.use_st else ""
         if s[-1] > 0: return [Signal(1, f"1-min MACD crossed ABOVE its signal line{tag}")]
         return [Signal(-1, f"1-min MACD crossed BELOW its signal line{tag}")]
-
-
-class SC6(SC5):
-    id = "SC6"; name = "Scalp test: Finest MACD + Supertrend (1-min)"
-    source = "Finest 'MACD + Supertrend' strategy (published rules, 04-Dec-2026); 5 yrs (model): ~61% won, about -1%/trade"
-    use_st = True
 
 
 # ---------------------------------------------------------------------------------------------- 05-Dec: Finest-pattern scalps
@@ -260,21 +266,6 @@ class SC3V(SC3):
         v0, vk = f.vix_at(d, 5, None), f.vix_at(d, k, None)
         if v0 is not None and vk is not None and vk - v0 <= -0.3: return []      # VIX falling since 09:20: skip
         return [x for x in sig if (x.direction > 0) == (c[k] > v)]
-
-
-class SC4T(SC4):
-    id = "SC4T"; name = "Scalp test: SC4 fade only with the bigger trend + VWAP (Finest pattern)"
-    source = "SC4 + 3-min EMA50 trend and VWAP side must agree with the trade; 5 yrs (model): +1 pt won, Rs13-40 less loss"
-    last_min = LAST_ENTRY
-
-    def minute_entries(self, f, d, k):
-        sig = super().minute_entries(f, d, k)
-        if not sig: return []
-        H, L, C, _ = _bars_hist(f, d, k, 3)
-        if len(C) < 60: return []
-        e50 = _ema(C, 50)[-1]
-        o, h, l, c, _ = f.minute_data(d); v = _vwap(h[:k + 1], l[:k + 1], c[:k + 1])[-1]
-        return [x for x in sig if (x.direction > 0) == (C[-1] > e50) == (c[k] > v)]
 
 
 class SC7(_Scalp):
