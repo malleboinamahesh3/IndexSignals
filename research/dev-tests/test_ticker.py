@@ -145,6 +145,7 @@ eng = types.SimpleNamespace(ticker=StubTicker(), ticker_mode="on", kite=kite, _t
                             _manage_premiums=lambda now: None, _manage_budget=lambda now: None, _gap_marking=lambda now: None, _guard=lambda name, fn, *a: fn(*a),
                             ticks=[], _health_sent=True, _last_refresh=None)
 eng._auto = lambda fn, *a: eng.ticks.append(fn)
+eng._books = lambda: [x for x in (eng.auto,) if x is not None]
 eng._streaming = lambda: E.Engine._streaming(eng)
 eng._compare_prices = lambda p, now: None
 import datetime as _dt

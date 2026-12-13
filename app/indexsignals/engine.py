@@ -220,6 +220,14 @@ class Engine:
                                    db_path=self.ledger.path)
         except Exception as ex:
             print(f"[auto] not started: {type(ex).__name__}: {ex}")
+        self.auto_index = None
+        try:                                                  # 13-Dec: separate automatic-orders book for INDEX strategies
+            from .autotrade import AutoTrader
+            self.auto_index = AutoTrader(self.settings, self.clock, lambda text, tg: self._auto_notify(text, tg, kind="index_auto"),
+                                         self._auto_price, self._auto_quote, kite=kite, db_path=self.ledger.path,
+                                         book="index", ip_source=self.auto)
+        except Exception as ex:
+            print(f"[auto index] not started: {type(ex).__name__}: {ex}")
         self.stocks = None
         if self.settings.get("stocks", {}).get("enabled", True):
             try:
@@ -286,9 +294,9 @@ class Engine:
             if hit: tk.order_event.clear()
             try:
                 now = self.clock(); mins = now.hour * 60 + now.minute
-                if mins < OPEN_MIN or mins > 15 * 60 + 31 or self.auto is None or not self.auto.active() or not tk.healthy():
+                if mins < OPEN_MIN or mins > 15 * 60 + 31 or not any(a.active() for a in self._books()) or not tk.healthy():
                     continue
-                for s in self.auto.symbols():
+                for s in set().union(*[a.symbols() for a in self._books()]):
                     px = tk.price(s)
                     if px: self.option_ltp[s] = px
                 if hit or time.time() - self._t_auto >= 1.0:
@@ -354,15 +362,15 @@ class Engine:
         if self.stocks is not None:
             if self.stocks.ready: ok.append(f"stocks: {len(self.stocks.book.stocks)} F&O stocks ready")
             else: bad.append("stocks section not ready yet (still loading or failed - see the app window)")
-        if self.auto is not None:
-            a = self.auto
+        for a in self._books():
+            nm = "index auto orders" if a.book == "index" else "scalp auto orders"
             if a.mode == "live":
                 ipok = a._ip_ok()
-                (ok if ipok and not a.halted else bad).append(f"auto orders LIVE ({', '.join(a.cfg['strategies'])}, 1 lot) - "
+                (ok if ipok and not a.halted else bad).append(f"{nm} LIVE ({', '.join(a.cfg['strategies']) or 'no strategies'}, {a.cfg.get('lots', 1)} lot) - "
                                                                + (f"IP OK ({a._ip[1]})" if ipok else f"this PC is on IP {a._ip[1]}, registered: {', '.join(a.allowed_ips()) or '(none)'}")
                                                                + (f" - HALTED: {a.halted}" if a.halted else ""))
             else:
-                ok.append(f"auto orders: {a.mode}")
+                ok.append(f"{nm}: {a.mode}")
         if self.ticker is not None:
             (ok if self.ticker.connected or self.ticker_mode != "on" else bad).append(self.ticker_summary())
         txt = ("✅ Morning check OK" if not bad else "⚠️ Morning check: PROBLEM") + f" {now:%H:%M}\n" + \
@@ -370,10 +378,10 @@ class Engine:
         self._notify(None, txt, live=True, kind="info")
 
     # ------------------------------------------------------------------ automatic orders: adapters
-    def _auto_notify(self, text, telegram):
+    def _auto_notify(self, text, telegram, kind="scalp_auto"):
         now = self.clock()
         with self.lock:
-            self.messages.append((now, "scalp_auto", text, telegram))
+            self.messages.append((now, kind, text, telegram))
             self.messages = self.messages[-300:]
         print(f"[{now:%H:%M:%S}] {text}\n", flush=True)
         self.ledger.event(now, None, "auto", text)
@@ -413,12 +421,21 @@ class Engine:
                 try: self.ledger.event(self.clock(), None, "error", f"{name}: {type(ex).__name__}: {ex}"[:300])
                 except Exception: pass
 
+    def _books(self):
+        return [a for a in (self.auto, getattr(self, "auto_index", None)) if a is not None]
+
+    def book_for(self, t):
+        """Scalp alerts -> the scalp book, index alerts (incl. CF) -> the index book."""
+        return self.auto if getattr(t.strategy, "section", "index") == "scalp" else getattr(self, "auto_index", None)
+
     def _auto(self, fn, *a):
-        if self.auto is None: return
-        try:
-            getattr(self.auto, fn)(*a)
-        except Exception as ex:
-            print(f"[auto] {fn}: {type(ex).__name__}: {ex}", flush=True)
+        books = [self.book_for(a[0])] if fn in ("on_signal", "on_trade_exit") else self._books()
+        for b in books:
+            if b is None: continue
+            try:
+                getattr(b, fn)(*a)
+            except Exception as ex:
+                print(f"[auto {b.book}] {fn}: {type(ex).__name__}: {ex}", flush=True)
 
     # ------------------------------------------------------------------ main loop
     def run(self, stop_event=None):
@@ -454,8 +471,8 @@ class Engine:
         opts |= {b.leg.symbol for t in self.trades for b in t.budget if b.status == "open"}
         if self.stocks is not None and self.stocks.ready:
             opts |= self.stocks.leg_symbols()
-        if self.auto is not None:
-            opts |= self.auto.symbols()
+        for a in self._books():
+            opts |= a.symbols()
         for m in self.gap_marks.values():
             opts |= {m["CE"][0], m["PE"][0]}
         allnames = names + sorted(opts)
@@ -559,7 +576,8 @@ class Engine:
             for i in bars:
                 k = int(f.kclose[i])
                 for t in self._open(sym):
-                    if t.i0 is not None and t.strategy.exit_now(f, i, t):
+                    if t.i0 is not None and not (t.own_exit and getattr(t.strategy, "section", "index") != "scalp") \
+                            and t.strategy.exit_now(f, i, t):
                         self._exit(t, now, "strategy exit")
                 for s in self.strategies:
                     if sym in s.indices and not s.uses_minutes and s.first_k <= k <= s.last_k:
@@ -628,6 +646,11 @@ class Engine:
         if tier == "live" and s.id.startswith("SC"):
             plan = scalp_exit_plan(self._scalp_exit_cfg())
             if plan: (stop, step, gap, ladder, target), own = plan, True
+        if getattr(s, "section", "index") != "scalp":            # 13-Dec: ALL index trades (live, paper, CF) - your settings only
+            plan = scalp_exit_plan(self._index_exit_cfg())
+            if plan:
+                (stop, step, gap, ladder, target), own = plan, True
+                sig.index_stop = sig.index_target = None; sig.stop_on_close = False
         t = Trade(0, s, sym, tier, sig.direction, sig.label, sig.reason, k, now, spot, exp, legs, stop, step, gap,
                   sig.index_stop, sig.index_target, sig.stop_on_close, i0=i, extra=sig.extra, ladder=ladder, target=target, own_exit=own)
         t.level = -stop
@@ -710,6 +733,13 @@ class Engine:
         sig2 = copy.copy(sig)
         sig2.reason = f"{why}. Trigger {s.id}: {sig.reason}"
         self._enter(p, f, sig2, k, i, now)
+
+    def _index_exit_cfg(self):
+        """Index stop / lock settings: the index auto book's (dashboard Save applies at once), else settings.json."""
+        a = getattr(self, "auto_index", None)
+        if a is not None and getattr(a, "cfg", None) is not None: return a.cfg.get("index_exit")
+        from .autotrade import INDEX_DEFAULTS
+        return (self.settings.get("auto_index") or {}).get("index_exit", INDEX_DEFAULTS["index_exit"])
 
     def _scalp_exit_cfg(self):
         """Live-scalp stop / lock settings: the running auto-trader's (Save on the dashboard applies at once), else settings.json."""
@@ -804,7 +834,7 @@ class Engine:
             px = ask if ask > 0 else ltp
             spread = (ask - bid) / ((ask + bid) / 2) * 100 if bid > 0 and ask > 0 else 99.0
             info.append((k, n, px, ltp, spread, oi))
-        stop, stp, gap = self.budget_exit
+        stop, stp, gap = (t.stop, t.step, t.gap) if t.own_exit else self.budget_exit
         for lo, hi in sorted(self.budget_bands, reverse=True):
             # nearest to ATM whose price is inside the band (prices fall as strikes move out of the money)
             ok = [x for x in info if lo <= x[2] <= hi and x[4] <= self.max_spread and x[5] > 0]
@@ -812,7 +842,7 @@ class Engine:
             if pick is None: continue
             k, n, px, ltp, spread, oi = pick
             leg = Leg(f"₹{lo:.0f}–{hi:.0f}", n, float(k), px, self.options.lot_for(ix, exp), last=ltp or px)
-            b = BudgetLeg(leg.label, leg, stop, stp, gap, level=-stop)
+            b = BudgetLeg(leg.label, leg, stop, stp, gap, level=-stop, ladder=t.ladder if t.own_exit else None)
             t.budget.append(b)
             self.option_ltp[n] = leg.last
             self.ledger.budget(t, b)
@@ -832,7 +862,8 @@ class Engine:
             out.append(f"💰 Budget {b.label}: <b>{l.symbol.split(':')[1]}</b> @ ₹{l.entry:.2f} (₹{l.entry * l.lot:,.0f}/lot) → stop ₹{l.entry * (1 - b.stop / 100):.2f} (−{b.stop:.0f}%)")
         b = bud[0]
         note = " · NIFTY option, moves with SENSEX" if t.index != "NIFTY" else ""
-        out.append(f"Budget trail: at +{b.step:.0f}% move stop to +{b.step - b.gap:.0f}%, then every +{b.step:.0f}%{note}")
+        out.append((f"Budget lines: same stop / lock as above{note}" if b.ladder else
+                    f"Budget trail: at +{b.step:.0f}% move stop to +{b.step - b.gap:.0f}%, then every +{b.step:.0f}%{note}"))
         return out
 
     def _manage_budget(self, now):

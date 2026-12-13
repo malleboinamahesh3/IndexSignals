@@ -106,7 +106,7 @@ def scalp_exit_plan(cfg):
 
 def scalp_exit_text(stop, ladder, step):
     m = ladder[0][1]
-    return (f"Your scalp exits: stop −{stop:g}% · once +{m:g}% is crossed, +{m:g}% is locked (falls back to it = sell) · "
+    return (f"Your exits: stop −{stop:g}% · once +{m:g}% is crossed, +{m:g}% is locked (falls back to it = sell) · "
             f"at +{m + 2 * step:g}% lock +{m + step:g}%, then every +{step:g}% (no fixed target)")
 
 

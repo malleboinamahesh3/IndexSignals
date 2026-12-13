@@ -106,8 +106,10 @@ def create_app(engine=None, strategies=None):
                 info.update(avg_range=_num(avg, 1), day_move=_num(move), day_move_peak=_num(peak), trend_day=abs(peak) > 0.75)
             out["indices"][sym] = info
         if engine is not None:
-            auto = getattr(engine, "auto", None)
-            lines = auto.lines() if auto is not None else {}
+            auto = getattr(engine, "auto_index", None) or getattr(engine, "auto", None)    # index alerts' order buttons
+            lines = {}
+            for bk in (getattr(engine, "auto", None), getattr(engine, "auto_index", None)):
+                if bk is not None: lines.update(bk.lines())
             out["orders"] = auto.status() if auto is not None else None
             def leg(l, t):
                 return {"key": l.label, "label": l.label, "symbol": l.symbol.split(":")[1], "entry": _num(l.entry), "now": _num(l.last), "exit": _num(l.exit),
@@ -196,24 +198,38 @@ def create_app(engine=None, strategies=None):
                         "indices": st["indices"]})
 
     # ---------------------------------------------------------------- automatic orders
+    def _book(name):
+        if engine is None: return None
+        return getattr(engine, "auto_index" if name == "index" else "auto", None)
+
     @app.route("/api/auto")
     def auto_api():
-        from .autotrade import DEFAULTS
-        a = getattr(engine, "auto", None) if engine is not None else None
-        cfg = {**DEFAULTS, **(config.load_settings().get("auto") or {})}
+        from .autotrade import DEFAULTS, INDEX_DEFAULTS
+        bk = "index" if request.args.get("book") == "index" else "scalp"
+        a = _book(bk)
+        st_all = config.load_settings()
+        cfg = {**DEFAULTS, **(INDEX_DEFAULTS if bk == "index" else {}), **(st_all.get("auto_index" if bk == "index" else "auto") or {})}
+        if bk == "index": cfg["static_ip"] = (st_all.get("auto") or {}).get("static_ip", "")
         st = a.status() if a is not None else {"mode": cfg["mode"], "halted": None, "strategies": cfg["strategies"],
                                               "indices": cfg["indices"], "max_daily_loss": cfg["max_daily_loss"],
                                               "max_trades": cfg["max_trades"], "entries": 0, "realised": 0, "static_ip": cfg["static_ip"],
                                               "ip_now": None, "open": [], "engine": False}
-        st["saved"] = {k: cfg[k] for k in ("mode", "static_ip", "max_daily_loss", "max_trades", "strategies", "max_premium_per_lot", "manual_lots", "lots")}
+        st["saved"] = {k: cfg[k] for k in ("mode", "static_ip", "max_daily_loss", "max_trades", "strategies", "max_premium_per_lot", "manual_lots", "lots", "leg")}
         from .strategies.base import SCALP_EXIT_DEFAULT
         st["saved"]["scalp_exit"] = {**SCALP_EXIT_DEFAULT, **(cfg.get("scalp_exit") or {})}
+        st["saved"]["index_exit"] = {**INDEX_DEFAULTS["index_exit"], **(cfg.get("index_exit") or {})}
+        st["book"] = bk
         day = config.now_ist().strftime("%Y-%m-%d")
         try:
             con = db()
-            pos = pd.read_sql("SELECT * FROM auto_positions WHERE day=? ORDER BY id", con, params=(day,))
-            orders = pd.read_sql("SELECT * FROM auto_orders WHERE substr(ts,1,10)=? ORDER BY ts DESC LIMIT 60", con, params=(day,))
-            allp = pd.read_sql("SELECT mode, pnl_rs, day FROM auto_positions WHERE status='closed'", con)
+            try:
+                con.execute("ALTER TABLE auto_positions ADD COLUMN book TEXT")
+            except Exception:
+                pass
+            pos = pd.read_sql("SELECT * FROM auto_positions WHERE day=? AND COALESCE(book,'scalp')=? ORDER BY id", con, params=(day, bk))
+            orders = pd.read_sql("SELECT o.* FROM auto_orders o LEFT JOIN auto_positions p ON p.id=o.pos_id WHERE substr(o.ts,1,10)=? "
+                                 "AND COALESCE(p.book,'scalp')=? ORDER BY o.ts DESC LIMIT 60", con, params=(day, bk))
+            allp = pd.read_sql("SELECT mode, pnl_rs, day FROM auto_positions WHERE status='closed' AND COALESCE(book,'scalp')=?", con, params=(bk,))
             con.close()
         except Exception:
             pos = orders = allp = pd.DataFrame()
@@ -226,28 +242,31 @@ def create_app(engine=None, strategies=None):
 
     @app.route("/api/order/take", methods=["POST"])
     def order_take():
-        a = getattr(engine, "auto", None) if engine is not None else None
-        if a is None: return jsonify({"ok": False, "msg": "The live engine is not running."})
+        if engine is None: return jsonify({"ok": False, "msg": "The live engine is not running."})
         b = request.get_json(force=True)
         t = next((x for x in engine.trades if x.id == int(b.get("trade_id", -1))), None)
         if t is None: return jsonify({"ok": False, "msg": "Alert not found."})
+        a = engine.book_for(t)
+        if a is None: return jsonify({"ok": False, "msg": "Automatic orders are not running."})
         if t.tier != "live": return jsonify({"ok": False, "msg": "Order buttons are only for real alerts."})
         ok, msg = a.manual_take(t, str(b.get("leg", "")), engine.clock())
         return jsonify({"ok": ok, "msg": msg})
 
     @app.route("/api/order/close", methods=["POST"])
     def order_close():
-        a = getattr(engine, "auto", None) if engine is not None else None
-        if a is None: return jsonify({"ok": False, "msg": "The live engine is not running."})
+        books = [x for x in (_book("index"), _book("scalp")) if x is not None]
+        if not books: return jsonify({"ok": False, "msg": "The live engine is not running."})
         b = request.get_json(force=True)
         if b.get("all"):
-            n = a.manual_close_all(); return jsonify({"ok": True, "msg": f"Closing {n} order(s)."})
-        ok, msg = a.manual_close(int(b.get("id", -1)))
+            n = sum(x.manual_close_all() for x in books); return jsonify({"ok": True, "msg": f"Closing {n} order(s)."})
+        pid = int(b.get("id", -1))
+        a = next((x for x in books if any(p.id == pid for p in x.positions)), books[0])
+        ok, msg = a.manual_close(pid)
         return jsonify({"ok": ok, "msg": msg})
 
     @app.route("/api/auto/resume", methods=["POST"])
     def auto_resume():
-        a = getattr(engine, "auto", None) if engine is not None else None
+        a = _book((request.get_json(silent=True) or {}).get("book", "index"))
         if a is None: return jsonify({"ok": False, "msg": "The live engine is not running."})
         ok, msg = a.resume()
         return jsonify({"ok": ok, "msg": msg})
@@ -260,37 +279,40 @@ def create_app(engine=None, strategies=None):
 
     @app.route("/api/auto/stop", methods=["POST"])
     def auto_stop():
-        a = getattr(engine, "auto", None) if engine is not None else None
+        a = _book((request.get_json(silent=True) or {}).get("book", "scalp"))
         if a is None: return jsonify({"ok": False, "msg": "the live engine is not running"})
         return jsonify({"ok": True, "msg": a.kill()})
 
     @app.route("/api/auto/settings", methods=["POST"])
     def auto_settings():
         b = request.get_json(force=True); out = {}
+        bk = "index" if b.get("book") == "index" else "scalp"; key = "auto_index" if bk == "index" else "auto"
         if b.get("mode") in ("off", "shadow", "live"): out["mode"] = b["mode"]
-        if "static_ip" in b: out["static_ip"] = str(b["static_ip"]).strip()
+        if "static_ip" in b and bk == "scalp": out["static_ip"] = str(b["static_ip"]).strip()
+        if b.get("leg") in ("ATM", "ITM"): out["leg"] = b["leg"]
+        for ek, nm in (("scalp_exit", "Scalp exits"), ("index_exit", "Index exits")):
+            if not isinstance(b.get(ek), dict) or (ek == "scalp_exit") != (bk == "scalp"): continue
+            se = b[ek]
+            try:
+                stop, m, s_ = float(se["stop"]), float(se["min_lock"]), float(se["lock_step"])
+            except (KeyError, TypeError, ValueError):
+                return jsonify({"ok": False, "msg": f"{nm}: enter numbers for stop, minimum lock and raise-every."})
+            if not (1 <= stop <= 90 and 0.5 <= m <= 100 and 0.5 <= s_ <= 100):
+                return jsonify({"ok": False, "msg": f"{nm}: stop 1-90%, minimum lock 0.5-100%, raise every 0.5-100%."})
+            out[ek] = {"on": bool(se.get("on", True)), "stop": stop, "min_lock": m, "lock_step": s_}
         for k in ("max_daily_loss", "max_trades", "max_premium_per_lot"):
             if k in b: out[k] = float(b[k]) if k != "max_trades" else int(b[k])
         if "manual_lots" in b: out["manual_lots"] = max(1, min(int(b["manual_lots"]), 10))
         if "lots" in b: out["lots"] = max(1, min(int(b["lots"]), 10))
-        if isinstance(b.get("scalp_exit"), dict):
-            se = b["scalp_exit"]
-            try:
-                stop, m, s = float(se["stop"]), float(se["min_lock"]), float(se["lock_step"])
-            except (KeyError, TypeError, ValueError):
-                return jsonify({"ok": False, "msg": "Scalp exits: enter numbers for stop, minimum lock and raise-every."})
-            if not (1 <= stop <= 90 and 0.5 <= m <= 100 and 0.5 <= s <= 100):
-                return jsonify({"ok": False, "msg": "Scalp exits: stop 1-90%, minimum lock 0.5-100%, raise every 0.5-100%."})
-            out["scalp_exit"] = {"on": bool(se.get("on", True)), "stop": stop, "min_lock": m, "lock_step": s}
         if "strategies" in b: out["strategies"] = [x.strip().upper() for x in str(b["strategies"]).split(",") if x.strip()]
-        a = getattr(engine, "auto", None) if engine is not None else None
+        a = _book(bk)
         if a is not None:
             ok, msg = a.apply(out)
             if not ok and "mode" in out and a.mode != out["mode"]:
                 out.pop("mode")                              # keep the running mode in the saved settings too
-            save_settings({"auto": out})
+            save_settings({key: out})
             return jsonify({"ok": ok, "msg": msg})
-        save_settings({"auto": out})
+        save_settings({key: out})
         return jsonify({"ok": True, "msg": "Saved. The live engine isn't running - it will use these settings at its next start."})
 
     @app.route("/api/stocks")

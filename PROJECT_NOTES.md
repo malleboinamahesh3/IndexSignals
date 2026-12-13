@@ -409,3 +409,12 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   included); specialists A1, N8 -> CF alone; max 2 CF open. CF trade = copy of the trigger strategy (id "CF", allow_stack,
   cf_trigger) -> same option pick, stop/trail, strategy exit; reason lists the voters. Individual alerts unchanged.
   SENSEX: no CF (no robust combination on 5 yrs; new Rs180-250 strike needs fresh data). Review at 18-Dec + 1 week.
+- 13-Dec (user): (1) "#" serial column (1 = first of the day) in Index open/closed, Scalps today and both auto-order tables.
+  (2) Separate automatic-orders BOOK for index strategies: AutoTrader(book="index") with settings "auto_index" (mode, strategies,
+  leg ITM/ATM, lots, Take-order lots, daily loss Rs3,000, 3 trades/day, max premium), static IP shared from "auto" (ip_source).
+  auto_positions.book column; each book counts/limits only its own rows; only the scalp book recovers positions after a restart.
+  Engine: auto (scalp) + auto_index; book_for(t) routes on_signal / on_trade_exit / Take order (index + CF -> index book).
+  Dashboard: one panel template abHTML/autoB(book) - Scalping tab ('scalp') and Index > Today ('index'); /api/auto?book=.
+  (3) "index_exit" {on, stop, min_lock, lock_step} applies to ALL index trades (live, paper, CF, 🎯 and 💰 lines, orders):
+  your stop + lock only - strategy exits (exit_now), index stop / target and built-in trails are OFF while on. 15:15 exit stays.
+  Defaults 20 / 5 / 5 until the user sets theirs. Mode shadow, no strategies yet (user adds them).

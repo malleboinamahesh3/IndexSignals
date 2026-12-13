@@ -58,30 +58,7 @@ button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8
   <div class="card"><b>Scalping (paper only)</b><div class="mut small" style="margin-top:6px">Quick trades on NIFTY and SENSEX, tracked on live option prices - nothing goes to Telegram.
     The table at the bottom shows each scalp's <b>5-year result on real option prices</b> next to what it has done in this app so far.
     <b>EX1</b> (expiry-day burst) is the only design that was profitable on real prices; the others are kept as a measuring tool.</div></div>
-  <h2>🤖 Automatic orders <span class="pill" id="aumode">–</span></h2>
-  <div class="card">
-    <div id="aupnl" class="pnl"></div>
-    <div id="austat" class="small"></div>
-    <div style="margin:8px 0"><button id="aukill" style="background:#c0392b;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">■ STOP AUTO-TRADING (close position, no more today)</button> <button id="auresume" style="display:none;background:#1e8e3e;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">▶ RESUME AUTO-TRADING</button> <span id="aumsg" class="small"></span></div>
-    <details><summary class="small">Auto-trading settings</summary>
-      <div class="small" style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;max-width:560px;margin-top:8px">
-        <label>Mode</label><select id="a_mode"><option value="off">off</option><option value="shadow">shadow (simulated, no real orders)</option><option value="live">live (real orders)</option></select>
-        <label>Registered static IP(s)</label><input id="a_ip" placeholder="up to 2, comma separated, e.g. 122.175.38.165, 223.230.2.93 (same as in the Kite developer console)">
-        <label>Strategies</label><input id="a_str" placeholder="SC1,SC2">
-        <label>Daily loss limit ₹</label><input id="a_loss" type="number">
-        <label>Max auto trades / day</label><input id="a_max" type="number">
-        <label>Max premium per lot ₹</label><input id="a_prem" type="number">
-        <label>Lots per "Take order" click</label><input id="a_lots" type="number" min="1" max="10">
-        <label>Lots per auto trade</label><input id="a_alots" type="number" min="1" max="10">
-        <label>Live scalp exits</label><select id="a_se_on"><option value="1">use my settings below</option><option value="0">off (each strategy's own exits)</option></select>
-        <label>Scalp stop-loss %</label><input id="a_se_stop" type="number" step="0.5" min="1" max="90">
-        <label>Scalp minimum profit lock %</label><input id="a_se_min" type="number" step="0.5" min="0.5" title="Once profit crosses this %, it is locked: falling back to it sells">
-        <label>Raise the lock every %</label><input id="a_se_step" type="number" step="0.5" min="0.5" title="e.g. min 5, every 5: +15% locks 10, +20% locks 15">
-        <span></span><button id="a_save">Save (applies immediately)</button>
-      </div></details>
-  </div>
-  <div class="card scroll"><table id="aupos"></table></div>
-  <details class="card"><summary class="small">Order log today (every request sent)</summary><div class="scroll"><table id="auord"></table></div></details>
+  <div id="ab_scalp"></div>
   <h2>Scalps today</h2>
   <div class="card scroll"><table id="sctrades"></table></div>
   <h2>Results: 5 years on real option prices vs this app so far</h2>
@@ -111,6 +88,7 @@ button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8
 <section id="today">
   <div class="grid g3" id="idx"></div>
   <div id="tpnl" class="pnl" style="margin-top:16px"></div>
+  <div id="ab_index"></div>
   <div class="row" style="margin:18px 0 0"><h2 style="margin:0">Open trades <span id="so" class="mut small"></span></h2>
   <label class="mut small" style="margin-left:auto"><input type="checkbox" id="showall"> show paper and "also agrees" trades</label></div>
   <div class="card scroll"><table id="open"></table></div>
@@ -211,11 +189,11 @@ async function today(){
     if(can) a+=`<button class="tk" data-t="${t.id}" data-k="${esc(l.key)}" data-s="${l.symbol}" data-n="${l.now}" data-e="${l.entry}" data-q="${l.lot*(O.manual_lots||1)}">Take order · ${l.lot*(O.manual_lots||1)} qty · ₹${fmt(l.now*l.lot*(O.manual_lots||1),0)}${O.mode==='shadow'?' (shadow)':''}</button>`;
     return `<div class="ln">${l.label} ${l.symbol}<br><span class="mut">₹${fmt(l.entry)} → ₹${fmt(l.now??l.exit)}</span> <b class="${cls(l.pnl)}">${l.pnl>0?'+':''}${fmt(l.pnl,1)}%</b>${a}</div>`; };
   const legs=t=>t.legs.map(l=>line(l,t)).join('');
-  const head='<tr><th>Time</th><th>Strategy</th><th>Index</th><th>Side</th><th>Tier</th><th>Options</th><th class="n">Stop at</th><th>Why</th></tr>';
-  $('#open').innerHTML=s.open.length?head+s.open.map(t=>`<tr><td>${t.time}</td><td>${snm(t.strategy,t.name)}${t.label&&t.label!=='normal'?` <span class="pill">${t.label}</span>`:''}</td><td>${t.index}</td>
-    <td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td><span class="pill ${t.tier}">${t.tier}</span></td><td>${legs(t)}</td><td class="n">${t.level>=0?'+':''}${fmt(t.level,0)}%</td><td class="small">${esc(t.reason)}</td></tr>`).join(''):'<tr><td class="mut">No open real trades.</td></tr>'; if(hiddenOpen) $('#open').innerHTML+=`<tr><td colspan="8" class="mut small">${hiddenOpen} paper / also-agrees trade(s) hidden</td></tr>`;
-  $('#closed').innerHTML=s.today.length?'<tr><th>In</th><th>Out</th><th>Strategy</th><th>Index</th><th>Side</th><th>Tier</th><th>Options</th><th>Exit</th></tr>'+s.today.slice().reverse().map(t=>`<tr><td>${t.time}</td><td>${t.exit_time}</td>
-    <td>${snm(t.strategy,t.name)}</td><td>${t.index}</td><td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td><span class="pill ${t.tier}">${t.tier}</span></td><td>${legs(t)}</td><td class="small">${esc(t.exit_reason)}</td></tr>`).join(''):'<tr><td class="mut">Nothing closed yet.</td></tr>'; if(hiddenDone) $('#closed').innerHTML+=`<tr><td colspan="8" class="mut small">${hiddenDone} paper / also-agrees trade(s) hidden</td></tr>`;
+  const head='<tr><th class="n">#</th><th>Time</th><th>Strategy</th><th>Index</th><th>Side</th><th>Tier</th><th>Options</th><th class="n">Stop at</th><th>Why</th></tr>';
+  $('#open').innerHTML=s.open.length?head+s.open.map((t,i)=>`<tr><td class="n mut">${i+1}</td><td>${t.time}</td><td>${snm(t.strategy,t.name)}${t.label&&t.label!=='normal'?` <span class="pill">${t.label}</span>`:''}</td><td>${t.index}</td>
+    <td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td><span class="pill ${t.tier}">${t.tier}</span></td><td>${legs(t)}</td><td class="n">${t.level>=0?'+':''}${fmt(t.level,0)}%</td><td class="small">${esc(t.reason)}</td></tr>`).join(''):'<tr><td class="mut">No open real trades.</td></tr>'; if(hiddenOpen) $('#open').innerHTML+=`<tr><td colspan="9" class="mut small">${hiddenOpen} paper / also-agrees trade(s) hidden</td></tr>`;
+  $('#closed').innerHTML=s.today.length?'<tr><th class="n">#</th><th>In</th><th>Out</th><th>Strategy</th><th>Index</th><th>Side</th><th>Tier</th><th>Options</th><th>Exit</th></tr>'+s.today.slice().reverse().map((t,i)=>`<tr><td class="n mut">${s.today.length-i}</td><td>${t.time}</td><td>${t.exit_time}</td>
+    <td>${snm(t.strategy,t.name)}</td><td>${t.index}</td><td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td><span class="pill ${t.tier}">${t.tier}</span></td><td>${legs(t)}</td><td class="small">${esc(t.exit_reason)}</td></tr>`).join(''):'<tr><td class="mut">Nothing closed yet.</td></tr>'; if(hiddenDone) $('#closed').innerHTML+=`<tr><td colspan="9" class="mut small">${hiddenDone} paper / also-agrees trade(s) hidden</td></tr>`;
   document.querySelectorAll('button.tk').forEach(b=>b.onclick=async()=>{const d=b.dataset, now=+d.n, mv=(now/(+d.e)-1)*100;
     let q=`Buy ${d.q} × ${d.s}\nat about ₹${fmt(now)} (cost about ₹${fmt(now*d.q,0)})\nAlert price ₹${fmt(+d.e)} → now ${mv>0?'+':''}${fmt(mv,1)}%`;
     if(Math.abs(mv)>=(s.orders.warn_move||10)) q+=`\n\n⚠️ The price has moved ${fmt(mv,1)}% since the alert.`;
@@ -229,6 +207,7 @@ async function today(){
     const r=await j('/api/order/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(all?{all:1}:{id:+b.dataset.id})});
     toast(r.msg,r.ok); today();});
   $('#feed').innerHTML=s.messages.map(m=>`<div><span class="mut">${m.time}</span> ${m.live?'':'<span class="pill">paper</span> '}${esc(m.text)}</div>`).join('')||'<div class="mut">No messages yet.</div>';
+  autoB('index');
 }
 async function strategies(){
   const d=await j('/api/strategies'); $('#stinfo').innerHTML=`<b>Real prices</b> = ${esc(d.real_note||'')}${d.real_stamp?' (run '+d.real_stamp+')':''}. <b>In this app</b> = trades recorded live since 30-Nov. Change a strategy between real alerts (Telegram) and paper with its Tier box.`;
@@ -309,7 +288,7 @@ document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.datase
 async function scalp(){
   const s=await j('/api/scalp'); $('#clock').textContent=s.now+' IST';
   const lg=(l,t)=>`${l.label} ${l.symbol}<br><span class="mut">₹${fmt(l.entry)} → ₹${fmt(t.status==='open'?l.now:l.exit)}</span> <b class="${cls(l.pnl)}">${l.pnl>0?'+':''}${fmt(l.pnl,1)}%</b>`;
-  $('#sctrades').innerHTML=s.trades.length?'<tr><th>In</th><th>Out</th><th>Strategy</th><th>Index</th><th>Side</th><th>Options</th><th>Exit</th></tr>'+s.trades.slice().reverse().map(t=>`<tr><td>${t.time}</td><td>${t.exit_time||'open'}</td><td><b>${t.strategy}</b> <span class="small mut">${esc(t.reason)}</span></td><td>${t.index}</td>
+  $('#sctrades').innerHTML=s.trades.length?'<tr><th class="n">#</th><th>In</th><th>Out</th><th>Strategy</th><th>Index</th><th>Side</th><th>Options</th><th>Exit</th></tr>'+s.trades.slice().reverse().map((t,i)=>`<tr><td class="n mut">${s.trades.length-i}</td><td>${t.time}</td><td>${t.exit_time||'open'}</td><td><b>${t.strategy}</b> <span class="small mut">${esc(t.reason)}</span></td><td>${t.index}</td>
     <td class="${t.side==='CALL'?'up':'dn'}">${t.side}</td><td class="small">${t.legs.map(l=>lg(l,t)).join('<br>')}</td><td class="small">${esc(t.exit_reason||'')}</td></tr>`).join(''):'<tr><td class="mut">No scalps yet today.</td></tr>';
   const rr=x=>x?`<span class="rl">${fmt(x.win,0)}% · <b class="${cls(x.rs)}">${x.rs>0?'+':(x.rs<0?'−':'')}₹${fmt(Math.abs(x.rs),0)}</b> <span class="mut">(${x.trades})</span></span>`:'–';
   const score=r=>{const a=(r.real||{}); return ((a.NIFTY||{}).rs??-999)+((a.SENSEX||{}).rs??-999);};
@@ -319,39 +298,77 @@ async function scalp(){
   auto();
   $('#scfeed').innerHTML=s.messages.map(m=>`<div><span class="mut">${m.time}</span> ${esc(m.text)}</div>`).join('')||'<div class="mut">No scalp messages yet.</div>';
 }
-async function auto(){
-  const a=await j('/api/auto');
-  $('#auresume').style.display=a.can_resume?'inline-block':'none';
-  $('#aumode').textContent=a.mode.toUpperCase()+(a.halted?' · HALTED':''); $('#aumode').className='pill '+(a.mode==='live'?(a.halted?'dn':'up'):'');
+// 13-Dec: two automatic-order books with the same panel - 'scalp' (Scalping tab) and 'index' (Index > Today)
+function abHTML(bk){ const P=bk+'_', idx=bk==='index';
+  return `<h2>🤖 Automatic orders${idx?' · Index':' · Scalping'} <span class="pill" id="${P}mode">–</span></h2>
+  <div class="card">
+    <div id="${P}pnl" class="pnl"></div>
+    <div id="${P}stat" class="small"></div>
+    <div style="margin:8px 0"><button id="${P}kill" style="background:#c0392b;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">■ STOP ${idx?'INDEX ':''}AUTO-TRADING (close position, no more today)</button> <button id="${P}resume" style="display:none;background:#1e8e3e;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">▶ RESUME AUTO-TRADING</button> <span id="${P}msg" class="small"></span></div>
+    <details><summary class="small">${idx?'Index auto-trading settings (strategies, lots, limits, stop / profit lock)':'Auto-trading settings'}</summary>
+      <div class="small" style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;max-width:600px;margin-top:8px">
+        <label>Mode</label><select id="${P}m"><option value="off">off</option><option value="shadow">shadow (simulated, no real orders)</option><option value="live">live (real orders)</option></select>
+        ${idx?`<label>Registered static IP(s)</label><span class="mut">shared with Scalping → Auto-trading settings: <b id="${P}ipv"></b></span>`:`<label>Registered static IP(s)</label><input id="${P}ip" placeholder="up to 2, comma separated, e.g. 122.175.38.165, 223.230.2.93 (same as in the Kite developer console)">`}
+        <label>Strategies (auto orders)</label><input id="${P}str" placeholder="${idx?'e.g. A1,N8,CF':'SC7M,SC8,SC3V'}">
+        ${idx?`<label>Option line to buy</label><select id="${P}leg"><option value="ITM">ITM (as tested)</option><option value="ATM">ATM</option></select>`:''}
+        <label>Daily loss limit ₹</label><input id="${P}loss" type="number">
+        <label>Max auto trades / day</label><input id="${P}max" type="number">
+        <label>Max premium per lot ₹</label><input id="${P}prem" type="number">
+        <label>Lots per "Take order" click</label><input id="${P}lots" type="number" min="1" max="10">
+        <label>Lots per auto trade</label><input id="${P}alots" type="number" min="1" max="10">
+        <label>${idx?'Index exits (ALL index alerts, live + paper)':'Live scalp exits'}</label><select id="${P}se_on"><option value="1">use my settings below</option><option value="0">off (each strategy's own exits)</option></select>
+        <label>Stop-loss %</label><input id="${P}se_stop" type="number" step="0.5" min="1" max="90">
+        <label>Minimum profit lock %</label><input id="${P}se_min" type="number" step="0.5" min="0.5" title="Once profit crosses this %, it is locked: falling back to it sells">
+        <label>Raise the lock every %</label><input id="${P}se_step" type="number" step="0.5" min="0.5" title="e.g. min 5, every 5: +15% locks 10, +20% locks 15">
+        <span></span><button id="${P}save">Save (applies immediately)</button>
+      </div></details>
+  </div>
+  <div class="card scroll"><table id="${P}pos"></table></div>
+  <details class="card"><summary class="small">Order log today (every request sent)</summary><div class="scroll"><table id="${P}ord"></table></div></details>`; }
+const AB={};
+function abInit(bk){ const box=$('#ab_'+bk); if(!box||AB[bk]) return; AB[bk]=1; box.innerHTML=abHTML(bk); const P='#'+bk+'_';
+  $(P+'resume').onclick=()=>resumeAuto(bk);
+  $(P+'kill').onclick=async()=>{if(!confirm(`Stop ${bk} automatic trading for today and close its open auto position?`))return;const r=await j('/api/auto/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({book:bk})});toast(r.msg,r.ok);$(P+'msg').textContent='';autoB(bk);};
+  $(P+'save').onclick=async()=>{ const live=$(P+'m').value==='live';
+    if(live&&bk==='scalp'&&!$(P+'ip').value.trim()){alert('Enter the static IP registered in the Kite developer console first.');return;}
+    if(live&&!confirm(`LIVE mode places REAL ${bk} orders (${$(P+'alots').value||1} lot) from now on. Continue?`))return;
+    const ex={on:$(P+'se_on').value==='1',stop:$(P+'se_stop').value,min_lock:$(P+'se_min').value,lock_step:$(P+'se_step').value};
+    const body={book:bk,mode:$(P+'m').value,strategies:$(P+'str').value,max_daily_loss:$(P+'loss').value,max_trades:$(P+'max').value,max_premium_per_lot:$(P+'prem').value,manual_lots:$(P+'lots').value,lots:$(P+'alots').value};
+    if(bk==='scalp'){body.static_ip=$(P+'ip').value; body.scalp_exit=ex;} else {body.leg=$(P+'leg').value; body.index_exit=ex;}
+    const r=await j('/api/auto/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    $(P+'msg').textContent=r.msg; toast(r.msg,r.ok); $(P+'m').dataset.f=''; autoB(bk);};
+}
+async function autoB(bk){ abInit(bk); const P='#'+bk+'_';
+  const a=await j('/api/auto?book='+bk);
+  $(P+'resume').style.display=a.can_resume?'inline-block':'none';
+  $(P+'mode').textContent=a.mode.toUpperCase()+(a.halted?' · HALTED':''); $(P+'mode').className='pill '+(a.mode==='live'?(a.halted?'dn':'up'):'');
   const ips=a.allowed_ips||[]; const ipok=a.mode!=='live'?'':(a.ip_now?(ips.includes(a.ip_now)?' · IP ✔ '+a.ip_now:' · ⚠️ this PC is on '+a.ip_now+', registered '+(ips.join(', ')||'none')):'');
   const dd=x=>x?x.slice(8,10)+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+x.slice(5,7)-1]:'';
   const tdy=(a.positions||[]).filter(p=>p.status==='closed'), tw=tdy.filter(p=>p.pnl_rs>0).length;
   const box=(lb,v,sb)=>`<div class="bx"><div class="lb">${lb}</div><div class="vl ${cls(v)}">${v>0?'+':(v<0?'−':'')}₹${fmt(Math.abs(v),0)}</div><div class="sb">${sb}</div></div>`;
   const tsum=tdy.reduce((x,p)=>x+(+p.pnl_rs||0),0);
-  $('#aupnl').innerHTML=box(`Today (${a.mode})`,tsum,`${tdy.length} closed · ${tw} won${tdy.length?' ('+Math.round(tw/tdy.length*100)+'%)':''}`)+
+  $(P+'pnl').innerHTML=box(`Today (${a.mode})`,tsum,`${tdy.length} closed · ${tw} won${tdy.length?' ('+Math.round(tw/tdy.length*100)+'%)':''}`)+
     (a.totals||[]).map(t=>box(`Overall ${t.mode} · all days`,t.rs,`${t.trades} trades · ${t.won} won (${t.trades?Math.round(t.won/t.trades*100):0}%)`+
       (t.first?` · ${t.first===t.last?dd(t.first):dd(t.first)+' to '+dd(t.last)}`:''))).join('');
-  $('#austat').innerHTML=(a.engine===false?'<span class="mut">Live engine not running (view only).</span> ':'')+
-    `Trades <b>${a.strategies.join(', ')}</b> on <b>${a.indices.join(', ')}</b>, ${(a.saved&&a.saved.lots)||1} lot(s) · today ${a.entries}/${a.max_trades} trades · result <b class="${cls(a.realised)}">₹${fmt(a.realised,0)}</b> (stop at −₹${fmt(a.max_daily_loss,0)})${ipok}`+
-    (a.halted?`<br><b class="dn">Stopped for today: ${esc(a.halted)}</b>`:'')+
-    '';
-  const sv=a.saved; if(!$('#a_mode').dataset.f){$('#a_mode').value=sv.mode;$('#a_ip').value=sv.static_ip||'';$('#a_str').value=sv.strategies.join(',');$('#a_loss').value=sv.max_daily_loss;$('#a_max').value=sv.max_trades;$('#a_prem').value=sv.max_premium_per_lot;$('#a_lots').value=sv.manual_lots||1;$('#a_alots').value=sv.lots||1;const se=sv.scalp_exit||{};$('#a_se_on').value=se.on===false?'0':'1';$('#a_se_stop').value=se.stop;$('#a_se_min').value=se.min_lock;$('#a_se_step').value=se.lock_step;$('#a_mode').dataset.f=1;}
-  const live={}; (a.open||[]).forEach(o=>live[o.id]=o);
-  $('#aupos').innerHTML=a.positions.length?'<tr><th>In</th><th>Out</th><th>Mode</th><th>Strategy</th><th>Option</th><th class="n">Qty</th><th class="n">Bought</th><th class="n">Now</th><th class="n">Stop</th><th class="n">Sold</th><th class="n">%</th><th class="n">₹</th><th>Status</th></tr>'+
-    a.positions.slice().reverse().map(p=>{const o=live[p.id]; const pct=o?o.pnl_pct:p.pnl_pct, rs=o?o.pnl_rs:p.pnl_rs;
-      return `<tr${o?' style="background:rgba(26,115,232,.07)"':''}><td>${p.entry_time||''}</td><td>${p.exit_time||''}</td><td>${p.mode}</td><td>${p.strategy}${p.source==='manual'?' 🖐':''}</td><td class="small">${esc((p.symbol||'').split(':')[1]||'')}</td><td class="n">${p.qty??''}</td><td class="n">${fmt(p.entry)}</td>`+
+  const sv=a.saved||{}, ex=(bk==='index'?sv.index_exit:sv.scalp_exit)||{};
+  $(P+'stat').innerHTML=(a.engine===false?'<span class="mut">Live engine not running (view only).</span> ':'')+
+    `Trades <b>${(a.strategies||[]).join(', ')||'no strategies yet'}</b> on <b>${(a.indices||[]).join(', ')}</b>${bk==='index'?' · '+(sv.leg||'ITM')+' line':''}, ${sv.lots||1} lot(s) · today ${a.entries}/${a.max_trades} trades · result <b class="${cls(a.realised)}">₹${fmt(a.realised,0)}</b> (stop at −₹${fmt(a.max_daily_loss,0)})${ipok}`+
+    (ex.on===false?'':`<br>Exits${bk==='index'?' for ALL index alerts':' for live scalps'}: stop −${ex.stop}% · lock +${ex.min_lock}% once crossed · raise every ${ex.lock_step}%`)+
+    (a.halted?`<br><b class="dn">Stopped for today: ${esc(a.halted)}</b>`:'');
+  if(!$(P+'m').dataset.f){$(P+'m').value=sv.mode; if(bk==='scalp') $(P+'ip').value=sv.static_ip||''; else {$(P+'ipv').textContent=sv.static_ip||'(none yet)'; $(P+'leg').value=sv.leg||'ITM';}
+    $(P+'str').value=(sv.strategies||[]).join(',');$(P+'loss').value=sv.max_daily_loss;$(P+'max').value=sv.max_trades;$(P+'prem').value=sv.max_premium_per_lot;$(P+'lots').value=sv.manual_lots||1;$(P+'alots').value=sv.lots||1;
+    $(P+'se_on').value=ex.on===false?'0':'1';$(P+'se_stop').value=ex.stop;$(P+'se_min').value=ex.min_lock;$(P+'se_step').value=ex.lock_step;$(P+'m').dataset.f=1;}
+  const live={}; (a.open||[]).forEach(o=>live[o.id]=o); const N=a.positions.length;
+  $(P+'pos').innerHTML=N?'<tr><th class="n">#</th><th>In</th><th>Out</th><th>Mode</th><th>Strategy</th><th>Option</th><th class="n">Qty</th><th class="n">Bought</th><th class="n">Now</th><th class="n">Stop</th><th class="n">Sold</th><th class="n">%</th><th class="n">₹</th><th>Status</th></tr>'+
+    a.positions.slice().reverse().map((p,i)=>{const o=live[p.id]; const pct=o?o.pnl_pct:p.pnl_pct, rs=o?o.pnl_rs:p.pnl_rs;
+      return `<tr${o?' style="background:rgba(26,115,232,.07)"':''}><td class="n mut">${N-i}</td><td>${p.entry_time||''}</td><td>${p.exit_time||''}</td><td>${p.mode}</td><td>${p.strategy}${p.source==='manual'?' 🖐':''}</td><td class="small">${esc((p.symbol||'').split(':')[1]||'')}</td><td class="n">${p.qty??''}</td><td class="n">${fmt(p.entry)}</td>`+
       `<td class="n"><b>${o?fmt(o.now):''}</b></td><td class="n">${o?fmt(o.stop):''}</td><td class="n">${fmt(p.exit)}</td><td class="n ${cls(pct)}">${fmt(pct,1)}</td><td class="n ${cls(rs)}">${fmt(rs,0)}${o?' <span class="mut">live</span>':''}</td>`+
       `<td class="small">${o?'🟢 '+o.state.toLowerCase():p.status}${p.reason?' · '+esc(p.reason):''}</td></tr>`}).join('')
     :'<tr><td class="mut">No automatic trades today.</td></tr>';
-  $('#auord').innerHTML=a.orders.map(o=>`<tr><td>${o.ts.slice(11)}</td><td>${o.mode}</td><td>${esc(o.action)}</td><td class="small">${esc(o.order_id||'')}</td><td class="small mut">${esc(o.detail||'')}</td></tr>`).join('')||'<tr><td class="mut">No orders today.</td></tr>';
+  $(P+'ord').innerHTML=a.orders.map(o=>`<tr><td>${o.ts.slice(11)}</td><td>${o.mode}</td><td>${esc(o.action)}</td><td class="small">${esc(o.order_id||'')}</td><td class="small mut">${esc(o.detail||'')}</td></tr>`).join('')||'<tr><td class="mut">No orders today.</td></tr>';
 }
-async function resumeAuto(){const r=await j('/api/auto/resume',{method:'POST'});toast(r.msg,r.ok);if($('#aumsg'))$('#aumsg').textContent=r.msg;load();}
-$('#auresume').onclick=resumeAuto;
-$('#aukill').onclick=async()=>{if(!confirm('Stop automatic trading for today and close the open auto position?'))return;const r=await j('/api/auto/stop',{method:'POST'});toast(r.msg,r.ok);$('#aumsg').textContent='';auto();};
-$('#a_save').onclick=async()=>{if($('#a_mode').value==='live'&&!$('#a_ip').value.trim()){alert('Enter the static IP registered in the Kite developer console first.');return;}
-  if($('#a_mode').value==='live'&&!confirm('LIVE mode places REAL orders (1 lot) from now on. Continue?'))return;
-  const r=await j('/api/auto/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('#a_mode').value,static_ip:$('#a_ip').value,strategies:$('#a_str').value,max_daily_loss:$('#a_loss').value,max_trades:$('#a_max').value,max_premium_per_lot:$('#a_prem').value,manual_lots:$('#a_lots').value,lots:$('#a_alots').value,scalp_exit:{on:$('#a_se_on').value==='1',stop:$('#a_se_stop').value,min_lock:$('#a_se_min').value,lock_step:$('#a_se_step').value}})});
-  $('#aumsg').textContent=r.msg; toast(r.msg,r.ok); $('#a_mode').dataset.f=''; auto();};
+async function auto(){ return autoB('scalp'); }
+async function resumeAuto(bk){bk=typeof bk==='string'?bk:'index';const r=await j('/api/auto/resume',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({book:bk})});toast(r.msg,r.ok);const m=$('#'+bk+'_msg');if(m)m.textContent=r.msg;load();}
 async function stocks(){
   const s=await j('/api/stocks'); $('#clock').textContent=s.now+' IST'+(s.engine?'':' · stock section not running');
   $('#sbr').textContent=s.breadth==null?'–':fmt(s.breadth,0)+'%'; $('#sbrg').style.left=(s.breadth??50)+'%'; $('#sbud').textContent=s.budget?'₹'+fmt(s.budget,0):'₹20,000';

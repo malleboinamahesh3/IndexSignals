@@ -59,6 +59,16 @@ DEFAULTS = {
     "auto_trail": [5, 2],             # scalp auto-trades: same trail, never tighter (04-Dec: SC4's 4/2 sold at +2% before a +8% run)
     "manual_warn_move_pct": 10,       # dashboard asks again when the option moved this much since the alert
 }
+# 13-Dec: a second, separate book for INDEX strategies (settings "auto_index"), with its own mode, strategies, lots and limits.
+# It shares the scalp book's registered static IP(s). Its trades follow the index stop / lock settings ("index_exit").
+INDEX_DEFAULTS = {
+    "mode": "shadow",
+    "strategies": [],
+    "leg": "ITM",                     # index alerts: the ITM line (as in the 5-year tests); SENSEX alerts have one ₹180–250 line
+    "max_daily_loss": 3000,
+    "max_trades": 3,
+    "index_exit": {"on": True, "stop": 20, "min_lock": 5, "lock_step": 5},   # ALL index trades (live + paper + orders)
+}
 ACTIVE = ("ENTRY", "CANCEL_ENTRY", "OPEN", "EXITING")
 MAX_MODS = 20                          # broker cap is 25 per order; renew the stop order before reaching it
 
@@ -210,8 +220,13 @@ class Position:
 
 
 class AutoTrader:
-    def __init__(self, settings, clock, notify, price_fn, quote_fn, broker=None, db_path=None, kite=None):
-        cfg = {**DEFAULTS, **(settings.get("auto") or {})}
+    def __init__(self, settings, clock, notify, price_fn, quote_fn, broker=None, db_path=None, kite=None, book="scalp", ip_source=None):
+        self.book = "index" if book == "index" else "scalp"
+        self.key = "auto_index" if self.book == "index" else "auto"
+        self.ip_source = ip_source                          # index book: the scalp book's registered IP(s)
+        cfg = {**DEFAULTS, **(INDEX_DEFAULTS if self.book == "index" else {}), **(settings.get(self.key) or {})}
+        if self.book == "index" and not cfg.get("static_ip"):
+            cfg["static_ip"] = (settings.get("auto") or {}).get("static_ip", "")
         cfg["lots"] = max(1, min(int(cfg.get("lots") or 1), 10))
         self.cfg = cfg
         self.mode = cfg["mode"] if cfg["mode"] in ("off", "shadow", "live") else "off"
@@ -238,7 +253,7 @@ class AutoTrader:
         if self.mode == "live":
             if not self.allowed_ips():
                 self.halted = "static IP not set in Settings (auto.static_ip) - live orders are blocked"
-            else:
+            elif self.book == "scalp":            # one book takes over left-over positions after a restart
                 self._recover()
 
     # ------------------------------------------------------------ storage
@@ -252,7 +267,7 @@ class AutoTrader:
         con.execute("""CREATE TABLE IF NOT EXISTS auto_orders (ts TEXT, mode TEXT, pos_id INTEGER, action TEXT, order_id TEXT,
             detail TEXT)""")
         cols = {r[1] for r in con.execute("PRAGMA table_info(auto_positions)")}
-        for c in ("source", "leg"):
+        for c in ("source", "leg", "book"):
             if c not in cols: con.execute(f"ALTER TABLE auto_positions ADD COLUMN {c} TEXT")
         con.commit(); con.close()
 
@@ -260,21 +275,21 @@ class AutoTrader:
 
     def _today_sum(self, col, source="auto"):
         con = self._con()
-        v = con.execute(f"SELECT COALESCE(SUM({col}),0) FROM auto_positions WHERE day=? AND mode=? AND COALESCE(source,'auto')=?",
-                        (self._today(), self.mode, source)).fetchone()[0]
+        v = con.execute(f"SELECT COALESCE(SUM({col}),0) FROM auto_positions WHERE day=? AND mode=? AND COALESCE(source,'auto')=? "
+                        "AND COALESCE(book,'scalp')=?", (self._today(), self.mode, source, self.book)).fetchone()[0]
         con.close(); return float(v)
 
     def _today_count(self):
         con = self._con()
-        v = con.execute("SELECT COUNT(*) FROM auto_positions WHERE day=? AND mode=? AND COALESCE(source,'auto')='auto'",
-                        (self._today(), self.mode)).fetchone()[0]
+        v = con.execute("SELECT COUNT(*) FROM auto_positions WHERE day=? AND mode=? AND COALESCE(source,'auto')='auto' "
+                        "AND COALESCE(book,'scalp')=?", (self._today(), self.mode, self.book)).fetchone()[0]
         con.close(); return int(v)
 
     def _new_row(self, p):
         con = self._con()
-        cur = con.execute("INSERT INTO auto_positions (day, mode, trade_id, strategy, idx, symbol, qty, status, entry_time, source, leg) "
-                          "VALUES (?,?,?,?,?,?,?,?,?,?,?)", (self._today(), self.mode, p.trade_id, p.strategy, p.index, p.symbol, p.qty,
-                                                             p.state, self.clock().strftime("%H:%M:%S"), p.source, p.leg))
+        cur = con.execute("INSERT INTO auto_positions (day, mode, trade_id, strategy, idx, symbol, qty, status, entry_time, source, leg, book) "
+                          "VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (self._today(), self.mode, p.trade_id, p.strategy, p.index, p.symbol, p.qty,
+                                                               p.state, self.clock().strftime("%H:%M:%S"), p.source, p.leg, self.book))
         con.commit(); pid = cur.lastrowid; con.close(); return pid
 
     def _save(self, p, **cols):
@@ -291,8 +306,9 @@ class AutoTrader:
 
     # ------------------------------------------------------------ messages
     def say(self, p, text, important=False):
-        tag = ("🖐 MY ORDER" if p is not None and p.source == "manual" else "🤖 AUTO") if self.mode == "live" else \
-              ("🖐 MY ORDER · SHADOW (no real order)" if p is not None and p.source == "manual" else "🤖 SHADOW (no real order)")
+        bk = " · INDEX" if self.book == "index" else ""
+        tag = ("🖐 MY ORDER" if p is not None and p.source == "manual" else f"🤖 AUTO{bk}") if self.mode == "live" else \
+              ("🖐 MY ORDER · SHADOW (no real order)" if p is not None and p.source == "manual" else f"🤖 SHADOW{bk} (no real order)")
         head = f"{tag} · {p.strategy} {p.tsym}" if p else tag
         to_telegram = self.mode == "live" and (important or self.cfg["telegram_live"])
         self.notify_fn(f"{head}\n{text}", to_telegram)
@@ -314,6 +330,7 @@ class AutoTrader:
         return ip is not None and ip in self.allowed_ips()
 
     def allowed_ips(self):
+        if self.ip_source is not None: return self.ip_source.allowed_ips()
         return [x.strip() for x in str(self.cfg.get("static_ip") or "").replace(";", ",").replace("\n", ",").split(",") if x.strip()][:2]
 
     def halt(self, reason, p=None):
@@ -702,7 +719,7 @@ class AutoTrader:
             else:
                 msg = f"Saved - mode {self.mode.upper()} is active now."
         if mode != old_mode:
-            self.notify_fn(f"🤖 Auto-trading mode changed: {old_mode.upper()} → {self.mode.upper()}", True)
+            self.notify_fn(f"🤖 {'Index' if self.book == 'index' else 'Scalp'} auto-trading mode changed: {old_mode.upper()} → {self.mode.upper()}", True)
         return True, msg
 
     def resume(self):
@@ -712,8 +729,9 @@ class AutoTrader:
             if self.halted != "STOP button pressed" and "insufficient funds" not in self.halted.lower():
                 return False, f"Can't resume: stopped for a safety reason ({self.halted}). It starts fresh tomorrow."
             self.halted = None; self.kill_requested = False
-        self.notify_fn("▶️ Auto-trading resumed (STOP undone) - order buttons and scalp auto-trades are on again.", self.mode == "live")
-        return True, "Resumed: order buttons and scalp auto-trades are on again."
+        what = "index order buttons and index auto-trades" if self.book == "index" else "scalp auto-trades"
+        self.notify_fn(f"▶️ Auto-trading resumed (STOP undone) - {what} are on again.", self.mode == "live")
+        return True, f"Resumed: {what} are on again."
 
     def finish(self, max_s=90):
         """End of day: keep working until nothing is open (called by the engine after 15:15 exits)."""
@@ -847,7 +865,7 @@ class AutoTrader:
 
     # ------------------------------------------------------------ dashboard
     def status(self):
-        return {"mode": self.mode, "halted": self.halted, "strategies": self.cfg["strategies"], "indices": self.cfg["indices"],
+        return {"book": self.book, "mode": self.mode, "halted": self.halted, "strategies": self.cfg["strategies"], "indices": self.cfg["indices"],
                 "max_daily_loss": self.cfg["max_daily_loss"], "max_trades": self.cfg["max_trades"], "entries": self.entries,
                 "realised": round(self.realised, 2), "realised_manual": round(self.realised_manual, 2), "static_ip": self.cfg["static_ip"], "allowed_ips": self.allowed_ips(),
                 "manual_lots": self.cfg.get("manual_lots", 1), "can_take": self.can_take(), "can_resume": bool(self.halted) and (self.halted == "STOP button pressed" or "insufficient funds" in self.halted.lower()), "warn_move": self.cfg.get("manual_warn_move_pct", 10),
