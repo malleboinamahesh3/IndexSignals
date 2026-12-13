@@ -400,3 +400,7 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - 13-Dec (user): scalp names by role, shown as "ID-Name" (Strategy.title; dashboard snm()): SC1-Trend-Day Pullback,
   SC2-Trend-Day Breakout, SC3V-VWAP EMA Cross, SC4-EMA Cross Fade, SC5-MACD Cross, SC7M-Trend Momentum,
   SC8-Inside-Bar Breakout, EX1-Expiry-Day Burst. IDs unchanged (settings, live list, history). Index alerts keep "ID Name".
+- 13-Dec (user): index clean-up. Deleted P2, P3, N7 (losing). N6 merged into N2R: option "band_filter" = "chop" (default,
+  N2R as before), "bands" (Bollinger width > bbw_min 0.6 = old N6), "either". Verified on 250 days: default = old N2R,
+  bands = old N6 (same alerts), either = exact union. Laptop: the 4 removed modules are overwritten with empty stubs
+  (no device shell to delete) - safe to delete by hand. Index strategies now: A1 A2 A3 A4 A5 B1 B2 B4 IX N1 N2R N3 N4 N5 N8 N9 P1.
