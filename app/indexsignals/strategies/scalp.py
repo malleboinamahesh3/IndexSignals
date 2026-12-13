@@ -25,7 +25,8 @@ SC7M  Momentum twin of SC7: same trend + VWAP filter, RSI(2) > 95 -> CALL (buy s
 EX1   EXPIRY-DAY gamma burst (07-Dec, designed on 5 yrs of REAL same-day option prices): on the index's expiry day,
       after 11:00, the first 20-min move of >= 0.5% -> buy the SAME-DAY ATM option that way; stop -50%, target +100%,
       else 15:15. Real prices: NIFTY 33 trades 45% won +Rs504/trade, SENSEX 23 trades 65% won +Rs1,285 (both halves +).
-EX1T  Same entry, stop -40% + the scalp ladder x3 (+15->+9, +24->+15, +30->+24, +45->+39, +60->+54, then +15 steps):
+      13-Dec: EX1T merged into EX1 - option "use_ladder": true = EX1T's exit below.
+EX1T  (now EX1 option) Same entry, stop -40% + the scalp ladder x3 (+15->+9, +24->+15, +30->+24, +45->+39, +60->+54, then +15 steps):
       higher win rate (SENSEX 70% / +Rs696).  Small samples (one trade on ~1 in 8 expiry days) - paper first.
 SC8   Inside-bar breakout in trend: 5-min inside bar, EMA20 sloping with the trend, VWAP side; buy the mother bar's break
       within 2 bars.                                                       5 yrs (model): 70-71% / 64%, ~2.4 a day.
@@ -356,13 +357,24 @@ class EX1(_Scalp):
     >= 0.5% over the last 20 minutes -> buy the same-day ATM option in that direction. One trade per expiry day."""
     id = "EX1"; name = "Expiry-day burst: 20-min move >= 0.5% after 11:00 -> same-day ATM (stop -50%, target +100%)"
     source = "Designed on 5 yrs of real same-day option prices (Dhan); NIFTY 45% won +Rs504, SENSEX 65% won +Rs1,285 per trade"
-    exits = {"NIFTY": (50, 0, 0), "SENSEX": (50, 0, 0)}
-    premium_target = 100.0
-    trail_ladder = None
     next_week_on_expiry = False                       # the SAME-DAY option is the point on expiry day
     first_min = 105                                   # 11:00
     last_min = 339
     window, move = 20, 0.005
+    use_ladder = False        # option: stop -40% + ladder x3, no +100% target (was EX1T)
+    params = ("use_ladder",)
+
+    @property
+    def exits(self):
+        return {"NIFTY": (40, 15, 6), "SENSEX": (40, 15, 6)} if self.use_ladder else {"NIFTY": (50, 0, 0), "SENSEX": (50, 0, 0)}
+
+    @property
+    def trail_ladder(self):
+        return LADDER3 if self.use_ladder else None
+
+    @property
+    def premium_target(self):
+        return None if self.use_ladder else 100.0
 
     def minute_entries(self, f, d, k):
         x = self._data(f, d, k)
@@ -378,10 +390,3 @@ class EX1(_Scalp):
         m = mv[hit[0]]
         return [Signal(1 if m > 0 else -1, f"expiry day: index moved {m * 100:+.2f}% in {w} min after 11:00 - same-day option burst")]
 
-
-class EX1T(EX1):
-    id = "EX1T"; name = "Expiry-day burst (ladder x3 exit): same entry, stop -40%, trailing ladder x3"
-    source = "Same entry as EX1; stop -40% + ladder x3; real prices SENSEX 70% won +Rs696, NIFTY smaller sample"
-    exits = {"NIFTY": (40, 15, 6), "SENSEX": (40, 15, 6)}
-    premium_target = None
-    trail_ladder = LADDER3

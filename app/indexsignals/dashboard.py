@@ -175,7 +175,7 @@ def create_app(engine=None, strategies=None):
                 "SC4": "fade a fresh 3-min EMA 9/15 cross (-10% stop)",
                 "SC7M": "3-min RSI(2) extreme inside the EMA50 trend, VWAP side: buying strength (dip entries optional, SC7 merged in)", "SC8": "5-min inside-bar breakout in the trend",
                 "EX1": "EXPIRY DAY: first 20-min 0.5% burst after 11:00, same-day ATM, -50% / +100%",
-                "EX1T": "EX1 entry with a ladder x3 exit", "SC5": "Finest 'MACD' (1-min 12/26/9 cross)"}
+                "SC5": "Finest 'MACD' (1-min 12/26/9 cross)"}
 
     @app.route("/api/scalp")
     def scalp_api():

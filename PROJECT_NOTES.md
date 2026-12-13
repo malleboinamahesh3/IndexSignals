@@ -392,3 +392,6 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   with it). SC7 -> SC7M (option "dip_entries": true adds SC7's dip buys with its min_range check; "momentum_entries" default
   on). Abstract bases _EmaRsi / _RsiTrend. Verified identical signals + exits vs old SC3, SC3V, SC7, SC7M on the last 40 days
   (both on = exact union). Defaults = the live behaviour. Scalps now: SC1 SC2 SC3V SC4 SC5 SC7M SC8 (+ EX1/EX1T).
+- 13-Dec (user): EX1T merged into EX1 - option "use_ladder": true = EX1T's exit (stop -40% + LADDER3, no target); default
+  = EX1 (stop -50%, target +100%). Same entries; verified identical signals/exits. Real prices (5 yrs): EX1 NIFTY 33 trades
+  +Rs504, SENSEX 23 +Rs1,285; EX1T NIFTY -Rs166, SENSEX +Rs696 -> EX1's exit kept as default. Both paper.
