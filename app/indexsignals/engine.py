@@ -654,7 +654,6 @@ class Engine:
         t = Trade(0, s, sym, tier, sig.direction, sig.label, sig.reason, k, now, spot, exp, legs, stop, step, gap,
                   sig.index_stop, sig.index_target, sig.stop_on_close, i0=i, extra=sig.extra, ladder=ladder, target=target, own_exit=own)
         t.level = -stop
-        t.fib = self._fib_target(f, k, sig.direction)
         t.id = self.ledger.new(t)
         self.trades.append(t)
         for l in legs.values(): self.option_ltp[l.symbol] = l.last
@@ -900,43 +899,6 @@ class Engine:
         self._notify(t, f"{'✅' if p > 0 else '⛔'} <b>EXIT</b> — {'' if b.label.startswith('🎯') else 'Budget '}{b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id}): {reason}\n"
                         f"₹{b.leg.entry:.2f} → ₹{b.leg.exit:.2f} ({p:+.1f}%, ₹{rs:+,.0f}{f' for {lots} lots' if lots > 1 else '/lot'})", live=True, kind="exit")
 
-    # ------------------------------------------------------------------ paper test: Fib target + tighter trail (dashboard only)
-    FIB_EXT, FIB_KEEP = 1.272, 0.85
-
-    def _fib_target(self, f, k, direction):
-        """1.272 extension of the day's swing: calls use day low -> highest high after it (puts mirrored)."""
-        try:
-            d = len(f.days) - 1
-            o, h, l, c, mins = f.minute_data(d)
-            m = mins <= k
-            h, l = np.asarray(h)[m], np.asarray(l)[m]
-            if len(h) < 2: return None
-            if direction > 0:
-                a = int(np.argmin(l)); b = a + int(np.argmax(h[a:])); tgt = l[a] + self.FIB_EXT * (h[b] - l[a])
-            else:
-                a = int(np.argmax(h)); b = a + int(np.argmin(l[a:])); tgt = h[a] - self.FIB_EXT * (h[a] - l[b])
-            return {"target": float(tgt), "hit_time": None, "level": None, "open": True, "pnl": None, "exit_time": None, "reason": None}
-        except Exception as ex:
-            print(f"[fibtest] {ex}"); return None
-
-    def _fib_update(self, t, now, pct):
-        fb = getattr(t, "fib", None)
-        if not fb or not fb["open"]: return
-        spot = self.market.ltp.get(t.index, (None,))[0]
-        if fb["hit_time"] is None and spot is not None and (spot - fb["target"]) * t.direction >= 0:
-            fb["hit_time"] = now
-            self._notify(t, f"🧪 paper test — {t.index} {t.strategy.id}: Fib 1.272 target {fb['target']:,.1f} reached at +{pct:.0f}%; "
-                            f"test stop now keeps {self.FIB_KEEP * 100:.0f}% of the best profit", live=False, kind="fib")
-        lvl = t.level if t.level is not None else -t.stop
-        if fb["hit_time"] is not None and t.best > 0:
-            lvl = max(lvl, self.FIB_KEEP * t.best)
-        fb["level"] = lvl
-        if fb["hit_time"] is not None and pct <= lvl:      # before the target the test is identical to the real trade
-            fb.update(open=False, pnl=float(pct), exit_time=now, reason=f"test stop (+{lvl:.0f}% kept)" if lvl >= 0 else "stop hit")
-            if True:
-                self._notify(t, f"🧪 paper test — {t.index} {t.strategy.id}: test exit at {pct:+.1f}% (real trade still open, its own trail continues)",
-                             live=False, kind="fib")
-
     def _entry_text(self, t, spread):
         lab = f" [{t.label}]" if t.label and t.label != "normal" else (" [normal]" if t.label == "normal" else "")
         lines = [f"🔷 INDEX · <b>{ARROW[t.direction]} — {t.index}</b> | {t.strategy.title}{lab}",
@@ -977,7 +939,6 @@ class Engine:
                     l = t.legs.get(lab)
                     if l: txt.append(f"{l.label} {l.symbol.split(':')[1]}: stop ₹{l.entry * (1 + t.level / 100):.2f} (now ₹{l.last:.2f})")
                 self._notify(t, "\n".join(txt), live=(t.tier == "live"), kind="move")
-            self._fib_update(t, now, pct)
             if pct <= t.level:
                 self._exit(t, now, "stop hit" if t.level < 0 else f"trailing stop (+{t.level:.0f}% locked)")
 
@@ -1018,14 +979,6 @@ class Engine:
         if t.tier == "live" and ("stop hit" in reason or "index stop" in reason): self.stopouts += 1
         self._auto("on_trade_exit", t, now, reason)
         self.ledger.close(t)
-        fb = getattr(t, "fib", None)
-        if fb:
-            try:
-                if fb["open"]:
-                    fb.update(open=False, pnl=t.pnl(t.ref, t.ref.exit), exit_time=now, reason="same as real: " + reason)
-                self.ledger.fibtest(t, fb)
-            except Exception as ex:
-                print(f"[fibtest] {ex}")
         res = []
         for lab in ("ATM", "ITM"):
             l = t.legs.get(lab)

@@ -104,12 +104,8 @@ button.rs{background:#1e8e3e;color:#fff;border:0;border-radius:5px;padding:3px 8
   <p class="mut" id="stinfo"></p>
   <div class="card scroll"><table id="st"></table></div>
   <h2>Budget options (low-price NIFTY strikes sent with real alerts)</h2>
-  <p class="mut small">Strike nearest to ATM with price inside the band (₹100–150 and ₹50–100, liquid only). Own stop −30%, trail every +10%. SENSEX alerts use a NIFTY strike. ₹ per lot after ₹60 charges.</p>
+  <p class="mut small">Strike nearest to ATM with price inside the band (₹100–150 and ₹50–100, liquid only). They follow the same stop / profit lock as the alert (your index exit settings). SENSEX alerts use a NIFTY strike. ₹ per lot after ₹60 charges.</p>
   <div class="card scroll"><table id="bud"></table></div>
-  <h2>Paper test: Fib target + tighter trail</h2>
-  <p class="mut small">For every trade the app also tracks a test version: target = 1.272 Fib extension of the day's swing at entry; once the index reaches it, the test stop keeps 85% of the best profit. Real alerts are unchanged. Option % on the ITM leg.</p>
-  <p id="fibsum"></p>
-  <div class="card scroll"><table id="fib"></table></div>
 </section>
 <section id="backtest" class="hide">
   <div class="row"><span>Years</span><select id="yrs"><option>1</option><option selected>2</option><option>3</option><option>5</option></select>
@@ -227,10 +223,6 @@ async function strategies(){
   $('#bud').innerHTML=bd.summary.length?'<tr><th>Band</th><th class="n">Trades</th><th class="n">Win %</th><th class="n">Avg %</th><th class="n">Avg cost / lot</th><th class="n">Avg ₹ / lot</th><th class="n">Total ₹ / lot</th></tr>'+
     bd.summary.map(x=>`<tr><td><b>${x.label}</b></td><td class="n">${x.trades}</td><td class="n">${fmt(x.win,1)}</td><td class="n ${cls(x.avg_pnl)}">${fmt(x.avg_pnl,1)}</td><td class="n">${fmt(x.avg_cost,0)}</td><td class="n ${cls(x.avg_rs)}">${fmt(x.avg_rs,0)}</td><td class="n ${cls(x.total_rs)}">${fmt(x.total_rs,0)}</td></tr>`).join('')
     :'<tr><td class="mut">No budget trades closed yet.</td></tr>';
-  const fb=await j('/api/fibtest'); const sm=x=>x?`${x.trades} trades, target reached in ${x.hit} · avg real ${fmt(x.real_avg,1)}% vs test ${fmt(x.fib_avg,1)}% · wins ${fmt(x.real_win,0)}% vs ${fmt(x.fib_win,0)}% · test better in ${x.better}, worse in ${x.worse}`:'none yet';
-  $('#fibsum').innerHTML=fb.summary?`<b>Real alerts:</b> ${sm(fb.summary.live)}<br><b>All trades (incl. paper):</b> ${sm(fb.summary.all)}`:'<span class="mut">No trades recorded yet — results appear here as trades close.</span>';
-  $('#fib').innerHTML=fb.rows.length?'<tr><th>Day</th><th>Strategy</th><th>Index</th><th>Tier</th><th>Side</th><th class="n">Target</th><th>Reached</th><th class="n">Real %</th><th class="n">Test %</th><th>Test exit</th></tr>'+
-   fb.rows.map(r=>`<tr><td>${r.day}</td><td><b>${r.strategy}</b></td><td>${r.idx}</td><td>${r.tier}</td><td>${r.direction>0?'CALL':'PUT'}</td><td class="n">${fmt(r.target,1)}</td><td>${r.hit_time||'–'}</td><td class="n ${cls(r.real_pnl)}">${fmt(r.real_pnl,1)}</td><td class="n ${cls(r.fib_pnl)}">${fmt(r.fib_pnl,1)}</td><td class="small">${esc(r.fib_reason||'')}</td></tr>`).join(''):'';
 }
 async function backtest(){
   const s=await j('/api/backtest'); $('#btstat').textContent=s.status==='running'?'Running… (1–3 minutes)':(s.status==='error'?'Error: '+s.error:(s.result?'Period '+s.result.period:''));

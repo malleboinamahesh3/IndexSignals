@@ -363,22 +363,6 @@ def create_app(engine=None, strategies=None):
         rows = [{k: (None if (isinstance(v, float) and not np.isfinite(v)) else v) for k, v in r.items()} for r in t.head(100).to_dict("records")]
         return jsonify({"summary": summ, "rows": rows})
 
-    @app.route("/api/fibtest")
-    def fibtest_api():
-        try:
-            con = db(); t = pd.read_sql("SELECT * FROM fibtest ORDER BY trade_id DESC", con); con.close()
-        except Exception:
-            t = pd.DataFrame()
-        if len(t) == 0:
-            return jsonify({"summary": None, "rows": []})
-        def summ(x):
-            if len(x) == 0: return None
-            return {"trades": int(len(x)), "hit": int(x.hit_time.notna().sum()), "real_avg": _num(x.real_pnl.mean(), 2), "fib_avg": _num(x.fib_pnl.mean(), 2),
-                    "real_win": _num((x.real_pnl > 0).mean() * 100, 1), "fib_win": _num((x.fib_pnl > 0).mean() * 100, 1),
-                    "better": int((x.fib_pnl > x.real_pnl + 0.05).sum()), "worse": int((x.fib_pnl < x.real_pnl - 0.05).sum())}
-        rows = [{k: (None if (isinstance(v, float) and not np.isfinite(v)) else v) for k, v in r.items()} for r in t.head(100).to_dict("records")]
-        return jsonify({"summary": {"all": summ(t), "live": summ(t[t.tier == "live"])}, "rows": rows})
-
     def _exit_text(s, sym):
         """The exit that alerts of this strategy follow NOW (your settings where they apply, else the strategy's own)."""
         from .autotrade import INDEX_DEFAULTS

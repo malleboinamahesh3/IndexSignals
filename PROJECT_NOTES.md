@@ -425,3 +425,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - 13-Dec (user "verify after renames"): Strategies page - "Exit" column now shows the rule alerts follow NOW (_exit_text:
   your index/scalp settings where they apply, else the strategy's own). real_results.json index part refreshed from the 11-Dec
   re-run (SENSEX lot 20) - was 7-Dec (e.g. A1 NIFTY +475 -> +344); deleted ids dropped from both parts. No other stale ids in app code.
+- 13-Dec (user): Fib paper test REMOVED (engine _fib_target/_fib_update + exit hook, /api/fibtest, Strategies section).
+  Added 30-Nov: 1.272 Fib extension target, then keep 85% of best. 5-yr backtest Rs276 vs 273/trade (no edge). App 01..11-Dec,
+  532 trades: real alerts 73 -> real +0.06% vs test -0.33%; trades that reached the target (86): real +9.5% vs test +9.1%;
+  better 40 / worse 38 -> no benefit. Also moot now: index exits come from the user's settings. DB table fibtest kept (history).
+  Budget-lines note on the Strategies tab now says they follow the index exit settings.
