@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IndexSignals</title>
 <style>
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 12px;max-height:420px;overflow:auto;border:1px solid #ddd;border-radius:6px;padding:6px 8px}
+.chk .ci{display:flex;gap:6px;align-items:center;cursor:pointer;padding:2px 0}
+.chk .pill{font-size:10px;padding:0 5px}
 :root{--bg:#f5f6f8;--card:#fff;--ink:#14161a;--mut:#6b7280;--line:#e5e7eb;--up:#15803d;--dn:#b91c1c;--acc:#1d4ed8;--soft:#eef2ff;--warn:#b45309}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--ink:#e8eaee;--mut:#9aa3b2;--line:#262b35;--up:#22c55e;--dn:#f87171;--acc:#7aa2ff;--soft:#1c2333;--warn:#f59e0b}}
 *{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
@@ -306,10 +309,10 @@ function abHTML(bk){ const P=bk+'_', idx=bk==='index';
     <div id="${P}stat" class="small"></div>
     <div style="margin:8px 0"><button id="${P}kill" style="background:#c0392b;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">■ STOP ${idx?'INDEX ':''}AUTO-TRADING (close position, no more today)</button> <button id="${P}resume" style="display:none;background:#1e8e3e;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">▶ RESUME AUTO-TRADING</button> <span id="${P}msg" class="small"></span></div>
     <details><summary class="small">${idx?'Index auto-trading settings (strategies, lots, limits, stop / profit lock)':'Auto-trading settings'}</summary>
-      <div class="small" style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;max-width:600px;margin-top:8px">
+      <div class="small" style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;max-width:860px;margin-top:8px">
         <label>Mode</label><select id="${P}m"><option value="off">off</option><option value="shadow">shadow (simulated, no real orders)</option><option value="live">live (real orders)</option></select>
         ${idx?`<label>Registered static IP(s)</label><span class="mut">shared with Scalping → Auto-trading settings: <b id="${P}ipv"></b></span>`:`<label>Registered static IP(s)</label><input id="${P}ip" placeholder="up to 2, comma separated, e.g. 122.175.38.165, 223.230.2.93 (same as in the Kite developer console)">`}
-        <label>Strategies (auto orders)</label><input id="${P}str" placeholder="${idx?'e.g. A1,N8,CF':'SC7M,SC8,SC3V'}">
+        <label>Strategies (auto orders)<div class="mut">tick the ones to trade</div></label><div id="${P}str" class="chk"></div>
         ${idx?`<label>Option line to buy</label><select id="${P}leg"><option value="ITM">ITM (as tested)</option><option value="ATM">ATM</option></select>`:''}
         <label>Daily loss limit ₹</label><input id="${P}loss" type="number">
         <label>Max auto trades / day</label><input id="${P}max" type="number">
@@ -333,7 +336,7 @@ function abInit(bk){ const box=$('#ab_'+bk); if(!box||AB[bk]) return; AB[bk]=1; 
     if(live&&bk==='scalp'&&!$(P+'ip').value.trim()){alert('Enter the static IP registered in the Kite developer console first.');return;}
     if(live&&!confirm(`LIVE mode places REAL ${bk} orders (${$(P+'alots').value||1} lot) from now on. Continue?`))return;
     const ex={on:$(P+'se_on').value==='1',stop:$(P+'se_stop').value,min_lock:$(P+'se_min').value,lock_step:$(P+'se_step').value};
-    const body={book:bk,mode:$(P+'m').value,strategies:$(P+'str').value,max_daily_loss:$(P+'loss').value,max_trades:$(P+'max').value,max_premium_per_lot:$(P+'prem').value,manual_lots:$(P+'lots').value,lots:$(P+'alots').value};
+    const body={book:bk,mode:$(P+'m').value,strategies:[...document.querySelectorAll(P+'str input:checked')].map(x=>x.value).join(','),max_daily_loss:$(P+'loss').value,max_trades:$(P+'max').value,max_premium_per_lot:$(P+'prem').value,manual_lots:$(P+'lots').value,lots:$(P+'alots').value};
     if(bk==='scalp'){body.static_ip=$(P+'ip').value; body.scalp_exit=ex;} else {body.leg=$(P+'leg').value; body.index_exit=ex;}
     const r=await j('/api/auto/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     $(P+'msg').textContent=r.msg; toast(r.msg,r.ok); $(P+'m').dataset.f=''; autoB(bk);};
@@ -356,7 +359,8 @@ async function autoB(bk){ abInit(bk); const P='#'+bk+'_';
     (ex.on===false?'':`<br>Exits${bk==='index'?' for ALL index alerts':' for live scalps'}: stop −${ex.stop}% · lock +${ex.min_lock}% once crossed · raise every ${ex.lock_step}%`)+
     (a.halted?`<br><b class="dn">Stopped for today: ${esc(a.halted)}</b>`:'');
   if(!$(P+'m').dataset.f){$(P+'m').value=sv.mode; if(bk==='scalp') $(P+'ip').value=sv.static_ip||''; else {$(P+'ipv').textContent=sv.static_ip||'(none yet)'; $(P+'leg').value=sv.leg||'ITM';}
-    $(P+'str').value=(sv.strategies||[]).join(',');$(P+'loss').value=sv.max_daily_loss;$(P+'max').value=sv.max_trades;$(P+'prem').value=sv.max_premium_per_lot;$(P+'lots').value=sv.manual_lots||1;$(P+'alots').value=sv.lots||1;
+    const on=new Set(sv.strategies||[]), ch=(a.choices||[]).slice(); (sv.strategies||[]).forEach(x=>{if(!ch.some(c=>c.id===x)) ch.push({id:x,title:x+' (no longer exists)',tiers:{}});});
+    $(P+'str').innerHTML=ch.map(c=>`<label class="ci"><input type="checkbox" value="${esc(c.id)}"${on.has(c.id)?' checked':''}> ${esc(c.title)} ${Object.entries(c.tiers||{}).map(([k,v])=>`<span class="pill ${v}" title="${k}">${k[0]}·${v}</span>`).join(' ')}</label>`).join('')||'<span class="mut">No strategies found.</span>';$(P+'loss').value=sv.max_daily_loss;$(P+'max').value=sv.max_trades;$(P+'prem').value=sv.max_premium_per_lot;$(P+'lots').value=sv.manual_lots||1;$(P+'alots').value=sv.lots||1;
     $(P+'se_on').value=ex.on===false?'0':'1';$(P+'se_stop').value=ex.stop;$(P+'se_min').value=ex.min_lock;$(P+'se_step').value=ex.lock_step;$(P+'m').dataset.f=1;}
   const live={}; (a.open||[]).forEach(o=>live[o.id]=o); const N=a.positions.length;
   $(P+'pos').innerHTML=N?'<tr><th class="n">#</th><th>In</th><th>Out</th><th>Mode</th><th>Strategy</th><th>Option</th><th class="n">Qty</th><th class="n">Bought</th><th class="n">Now</th><th class="n">Stop</th><th class="n">Sold</th><th class="n">%</th><th class="n">₹</th><th>Status</th></tr>'+

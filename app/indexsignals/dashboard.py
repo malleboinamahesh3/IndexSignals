@@ -205,6 +205,7 @@ def create_app(engine=None, strategies=None):
     @app.route("/api/auto")
     def auto_api():
         from .autotrade import DEFAULTS, INDEX_DEFAULTS
+        from .strategies import load_all
         bk = "index" if request.args.get("book") == "index" else "scalp"
         a = _book(bk)
         st_all = config.load_settings()
@@ -219,6 +220,14 @@ def create_app(engine=None, strategies=None):
         st["saved"]["scalp_exit"] = {**SCALP_EXIT_DEFAULT, **(cfg.get("scalp_exit") or {})}
         st["saved"]["index_exit"] = {**INDEX_DEFAULTS["index_exit"], **(cfg.get("index_exit") or {})}
         st["book"] = bk
+        try:                                                 # tick-box list for "Strategies (auto orders)"
+            cur = engine.strategies if engine is not None else load_all(st_all)
+        except Exception:
+            cur = strategies
+        ch = [{"id": x.id, "title": x.title, "tiers": dict(x.tiers)} for x in cur
+              if (getattr(x, "section", "index") == "scalp") == (bk == "scalp")]
+        if bk == "index": ch.append({"id": "CF", "title": "CF Confluence (2+ of N1/N4/N9/N2R/A5, or A1/N8)", "tiers": {"NIFTY": "paper"}})
+        st["choices"] = sorted(ch, key=lambda c: (c["id"] != "CF", c["id"]))
         day = config.now_ist().strftime("%Y-%m-%d")
         try:
             con = db()

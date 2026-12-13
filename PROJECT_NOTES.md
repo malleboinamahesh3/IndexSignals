@@ -418,3 +418,7 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   (3) "index_exit" {on, stop, min_lock, lock_step} applies to ALL index trades (live, paper, CF, 🎯 and 💰 lines, orders):
   your stop + lock only - strategy exits (exit_now), index stop / target and built-in trails are OFF while on. 15:15 exit stays.
   Defaults 20 / 5 / 5 until the user sets theirs. Mode shadow, no strategies yet (user adds them).
+- 13-Dec (user): auto-order "Strategies" is now a tick-box list (both books): /api/auto returns "choices" (index: all index
+  strategies + CF; scalp: SC*/EX1) with their live/paper tiers; Save sends the ticked ids. Saved ids that no longer exist
+  still show (ticked, "no longer exists") so nothing is dropped silently. Also 13-Dec 19:35: the laptop had TWO app copies
+  running and the old code had saved the Index panel into "auto" -> fixed settings (scalp SC7M/SC8/SC3V, index A1/IX); user restarted.
