@@ -377,3 +377,9 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   entry at the ATM ask at the same time, alert's own stop/trail/target on its own premium, closed with the alert (non-stop exits) or by its own stop.
   No Telegram, not in alert text, hidden on dashboard cards and /api/budget, no order button. Results: DB budget table label='ATM-ref';
   events kind='atmref' hold both strikes' % and Rs at the alert's exit (same exit time). Compare at the 18-Dec review.
+- 13-Dec (user): live scalps = SC7M, SC8, SC3V on NIFTY + SENSEX (tiers live, auto.strategies = these 3); SC3 SENSEX / SC3T NIFTY
+  back to paper. New auto.scalp_exit {on, stop, min_lock, lock_step} (dashboard "Live scalp exits"): applies ONLY to live-tier
+  scalp alerts and their real orders (auto + Take order). Once profit crosses min_lock% it is locked (back to it = sell);
+  ladder ((m,m),(m+2s,m+s)) then every +s: min 5 step 5 -> +5 locks 5, +15 locks 10, +20 locks 15. No fixed target.
+  Paper scalps / index alerts keep their own exits. Lots per auto trade now configurable 1-10 (was hard 1).
+  Max-premium check is per lot. Starting values 20/5/5 - user sets their own. Trade has ladder/target/own_exit fields.

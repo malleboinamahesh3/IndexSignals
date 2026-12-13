@@ -24,7 +24,7 @@ from .frame import Frame
 from .instruments import Options, quote_name
 from .market import Market, OPEN_MIN
 from .strategies import load_all
-from .strategies.base import trail_level, trail_text
+from .strategies.base import trail_level, trail_text, scalp_exit_plan, scalp_exit_text
 
 ARROW = {1: "🟢 BUY CALL", -1: "🔴 BUY PUT"}
 
@@ -90,6 +90,9 @@ class Trade:
     i0: int = None
     extra: dict = field(default_factory=dict)
     budget: list = field(default_factory=list)
+    ladder: tuple = None         # exits in force for this trade (strategy's own, or your live-scalp settings)
+    target: float = None
+    own_exit: bool = False       # True = your live-scalp stop / lock settings
 
     @property
     def ref(self):
@@ -614,8 +617,12 @@ class Engine:
         if spread > self.max_spread:
             self._notify(None, f"Skipped {s.id} {sym}: option spread {spread:.1f}% too wide", live=False, kind="skip"); return
         stop, step, gap = s.exit_rule(sym)
+        ladder, target, own = getattr(s, "trail_ladder", None), getattr(s, "premium_target", None), False
+        if tier == "live" and s.id.startswith("SC"):
+            plan = scalp_exit_plan(self._scalp_exit_cfg())
+            if plan: (stop, step, gap, ladder, target), own = plan, True
         t = Trade(0, s, sym, tier, sig.direction, sig.label, sig.reason, k, now, spot, exp, legs, stop, step, gap,
-                  sig.index_stop, sig.index_target, sig.stop_on_close, i0=i, extra=sig.extra)
+                  sig.index_stop, sig.index_target, sig.stop_on_close, i0=i, extra=sig.extra, ladder=ladder, target=target, own_exit=own)
         t.level = -stop
         t.fib = self._fib_target(f, k, sig.direction)
         t.id = self.ledger.new(t)
@@ -666,6 +673,12 @@ class Engine:
                 ok.append((abs(k - spot), -float(d.get("volume") or 0), c))
         return min(ok, key=lambda x: (x[0], x[1]))[2] if ok else None
 
+    def _scalp_exit_cfg(self):
+        """Live-scalp stop / lock settings: the running auto-trader's (Save on the dashboard applies at once), else settings.json."""
+        a = getattr(self, "auto", None)
+        if a is not None and getattr(a, "cfg", None) is not None: return a.cfg.get("scalp_exit")
+        return (self.settings.get("auto") or {}).get("scalp_exit")
+
     # ------------------------------------------------------------------ silent ATM reference (banded indices)
     def _pick_atm_ref(self, t, c, exp):
         """Background record of the ATM option for a banded alert: same entry time and the alert's own stop / trail /
@@ -680,7 +693,7 @@ class Engine:
         if px <= 0: return
         leg = Leg("ATM-ref", name, float(c["strike"]), px, self.options.lot_for(t.index, exp), last=ltp or px)
         b = BudgetLeg("ATM-ref", leg, t.stop, t.step, t.gap, level=-t.stop, silent=True,
-                      ladder=getattr(t.strategy, "trail_ladder", None), target=getattr(t.strategy, "premium_target", None))
+                      ladder=t.ladder, target=t.target)
         t.budget.append(b)
         self.option_ltp[name] = leg.last
         self.ledger.budget(t, b)
@@ -717,7 +730,7 @@ class Engine:
         lots = self.sweet_lots.get(ix, 1); lot = self.options.lot_for(ix, exp)
         leg = Leg(f"🎯 ₹{lo:.0f}–{hi:.0f}", n, float(k), px, lot * lots, last=ltp or px)
         b = BudgetLeg(leg.label, leg, t.stop, t.step, t.gap, level=-t.stop,
-                      ladder=getattr(t.strategy, "trail_ladder", None), target=getattr(t.strategy, "premium_target", None))
+                      ladder=t.ladder, target=t.target)
         b.lots = lots; b.same_day = (exp == self.options.today)
         t.budget.append(b)
         self.option_ltp[n] = leg.last
@@ -863,9 +876,10 @@ class Engine:
             l = t.legs.get(lab_)
             if l:
                 lines.append(f"{l.label}: <b>{l.symbol.split(':')[1]}</b> @ ₹{l.entry:.2f} → stop ₹{l.entry * (1 - t.stop / 100):.2f} (−{t.stop:.0f}%)")
-        tgt = getattr(t.strategy, "premium_target", None)
-        lad = getattr(t.strategy, "trail_ladder", None)
-        if t.step or lad:
+        tgt, lad = t.target, t.ladder
+        if t.own_exit:
+            lines.append(scalp_exit_text(t.stop, lad, t.step))
+        elif t.step or lad:
             lines.append(trail_text(t.stop, t.step, t.gap, lad))
         if tgt is not None:
             lines.append(f"Target: +{tgt:.0f}% on the option (quick exit)")
@@ -882,10 +896,10 @@ class Engine:
                 if l.symbol in self.option_ltp: l.last = self.option_ltp[l.symbol]
             ref = t.ref; pct = t.pnl(ref)
             t.best = max(t.best, pct)
-            tgt = getattr(t.strategy, "premium_target", None)
+            tgt = t.target
             if tgt is not None and pct >= tgt:
                 self._exit(t, now, f"target +{tgt:.0f}% reached"); continue
-            new_level = trail_level(t.best, t.stop, t.step, t.gap, getattr(t.strategy, "trail_ladder", None))
+            new_level = trail_level(t.best, t.stop, t.step, t.gap, t.ladder)
             if new_level > t.level:
                 t.level = new_level
                 txt = [f"🔼 <b>MOVE STOP</b> — {t.index} {t.strategy.id} ({'CALL' if t.direction > 0 else 'PUT'})",

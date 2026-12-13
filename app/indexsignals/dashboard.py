@@ -208,7 +208,9 @@ def create_app(engine=None, strategies=None):
                                               "indices": cfg["indices"], "max_daily_loss": cfg["max_daily_loss"],
                                               "max_trades": cfg["max_trades"], "entries": 0, "realised": 0, "static_ip": cfg["static_ip"],
                                               "ip_now": None, "open": [], "engine": False}
-        st["saved"] = {k: cfg[k] for k in ("mode", "static_ip", "max_daily_loss", "max_trades", "strategies", "max_premium_per_lot", "manual_lots")}
+        st["saved"] = {k: cfg[k] for k in ("mode", "static_ip", "max_daily_loss", "max_trades", "strategies", "max_premium_per_lot", "manual_lots", "lots")}
+        from .strategies.base import SCALP_EXIT_DEFAULT
+        st["saved"]["scalp_exit"] = {**SCALP_EXIT_DEFAULT, **(cfg.get("scalp_exit") or {})}
         day = config.now_ist().strftime("%Y-%m-%d")
         try:
             con = db()
@@ -273,6 +275,16 @@ def create_app(engine=None, strategies=None):
         for k in ("max_daily_loss", "max_trades", "max_premium_per_lot"):
             if k in b: out[k] = float(b[k]) if k != "max_trades" else int(b[k])
         if "manual_lots" in b: out["manual_lots"] = max(1, min(int(b["manual_lots"]), 10))
+        if "lots" in b: out["lots"] = max(1, min(int(b["lots"]), 10))
+        if isinstance(b.get("scalp_exit"), dict):
+            se = b["scalp_exit"]
+            try:
+                stop, m, s = float(se["stop"]), float(se["min_lock"]), float(se["lock_step"])
+            except (KeyError, TypeError, ValueError):
+                return jsonify({"ok": False, "msg": "Scalp exits: enter numbers for stop, minimum lock and raise-every."})
+            if not (1 <= stop <= 90 and 0.5 <= m <= 100 and 0.5 <= s <= 100):
+                return jsonify({"ok": False, "msg": "Scalp exits: stop 1-90%, minimum lock 0.5-100%, raise every 0.5-100%."})
+            out["scalp_exit"] = {"on": bool(se.get("on", True)), "stop": stop, "min_lock": m, "lock_step": s}
         if "strategies" in b: out["strategies"] = [x.strip().upper() for x in str(b["strategies"]).split(",") if x.strip()]
         a = getattr(engine, "auto", None) if engine is not None else None
         if a is not None:

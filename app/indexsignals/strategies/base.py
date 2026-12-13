@@ -85,6 +85,26 @@ def trail_level(best, stop, step, gap, ladder=None):
     return -float(stop)
 
 
+SCALP_EXIT_DEFAULT = {"on": True, "stop": 20.0, "min_lock": 5.0, "lock_step": 5.0}
+
+
+def scalp_exit_plan(cfg):
+    """Your own stop-loss and minimum-profit lock for LIVE scalp trades (settings auto.scalp_exit).
+    Once profit crosses min_lock%, the lock is min_lock% (back to it = sell). Each further +lock_step% beyond the next
+    level raises the lock by lock_step%: e.g. min 5, step 5 -> +5% locks 5, +15% locks 10, +20% locks 15.
+    Returns (stop, step, gap, ladder, target) or None when switched off."""
+    c = {**SCALP_EXIT_DEFAULT, **(cfg or {})}
+    if not c.get("on"): return None
+    stop = max(1.0, float(c["stop"])); m = max(0.5, float(c["min_lock"])); s = max(0.5, float(c["lock_step"]))
+    return stop, s, 0.0, ((m, m), (m + 2 * s, m + s)), None
+
+
+def scalp_exit_text(stop, ladder, step):
+    m = ladder[0][1]
+    return (f"Your scalp exits: stop −{stop:g}% · once +{m:g}% is crossed, +{m:g}% is locked (falls back to it = sell) · "
+            f"at +{m + 2 * step:g}% lock +{m + step:g}%, then every +{step:g}% (no fixed target)")
+
+
 def trail_text(stop, step, gap, ladder=None):
     if ladder:
         return "Trail: " + ", ".join(f"+{a}%→+{b}%" for a, b in ladder) + f", then every +{step or 5:.0f}% (no fixed target)"

@@ -40,7 +40,8 @@ DEFAULTS = {
     "strategies": ["SC1", "SC2"],
     "indices": ["NIFTY", "SENSEX"],
     "leg": "ATM",                     # which strike of the alert to trade
-    "lots": 1,                        # hard-capped to 1 in this test
+    "lots": 1,                        # lots per auto trade (1-10, set on the dashboard)
+    "scalp_exit": {"on": True, "stop": 20, "min_lock": 5, "lock_step": 5},   # your exits for LIVE scalp trades (alerts + orders)
     "max_daily_loss": 2000,           # rupees, realised; then no new trades today
     "max_trades": 6,                  # entries per day
     "max_premium_per_lot": 15000,     # rupees (price x lot size)
@@ -60,6 +61,12 @@ DEFAULTS = {
 }
 ACTIVE = ("ENTRY", "CANCEL_ENTRY", "OPEN", "EXITING")
 MAX_MODS = 20                          # broker cap is 25 per order; renew the stop order before reaching it
+
+
+def trade_exits(t):
+    """(ladder, target) in force for an alert: the trade's own (strategy's, or your live-scalp settings)."""
+    if hasattr(t, "own_exit"): return t.ladder, t.target
+    return getattr(t.strategy, "trail_ladder", None), getattr(t.strategy, "premium_target", None)
 
 
 def rnd(x, up=False):
@@ -205,7 +212,7 @@ class Position:
 class AutoTrader:
     def __init__(self, settings, clock, notify, price_fn, quote_fn, broker=None, db_path=None, kite=None):
         cfg = {**DEFAULTS, **(settings.get("auto") or {})}
-        cfg["lots"] = 1                                     # test phase: never more than one lot
+        cfg["lots"] = max(1, min(int(cfg.get("lots") or 1), 10))
         self.cfg = cfg
         self.mode = cfg["mode"] if cfg["mode"] in ("off", "shadow", "live") else "off"
         self.clock, self.notify_fn, self.price, self.quote = clock, notify, price_fn, quote_fn
@@ -345,15 +352,15 @@ class AutoTrader:
         if cash is not None and price * qty > cash:
             self.notify_fn(f"🤖 skipped {t.strategy.id} {leg.symbol.split(':')[1]}: needs ₹{price * qty:,.0f}, only ₹{cash:,.0f} free in Kite", True)
             return
-        if price * qty > c["max_premium_per_lot"]:
-            self.notify_fn(f"🤖 skipped {t.strategy.id} {leg.symbol.split(':')[1]}: 1 lot costs ₹{price * qty:,.0f} "
+        if price * leg.lot > c["max_premium_per_lot"]:
+            self.notify_fn(f"🤖 skipped {t.strategy.id} {leg.symbol.split(':')[1]}: 1 lot costs ₹{price * leg.lot:,.0f} "
                            f"(limit ₹{c['max_premium_per_lot']:,.0f})", False); return
         stop, step, gap = t.stop, t.step, t.gap
-        ladder = getattr(t.strategy, "trail_ladder", None)       # real orders use exactly the paper alert's exits
+        ladder, target = trade_exits(t)                          # real orders use exactly the alert's exits
         tr = c.get("auto_trail")
-        if tr and not ladder and step and step < float(tr[0]):   # an old-style trail tighter than this is widened to it
-            step, gap = float(tr[0]), float(tr[1])
-        p = Position(0, t.id, t.strategy.id, t.index, leg.symbol, qty, stop, step, gap, getattr(t.strategy, "premium_target", None),
+        if tr and not ladder and step and step < float(tr[0]) and not getattr(t, "own_exit", False):
+            step, gap = float(tr[0]), float(tr[1])               # an old-style trail tighter than this is widened to it
+        p = Position(0, t.id, t.strategy.id, t.index, leg.symbol, qty, stop, step, gap, target,
                      ladder=ladder)
         p.sig_ref = float(getattr(leg, "entry", 0) or ref)
         p.id = self._new_row(p)
@@ -669,7 +676,7 @@ class AutoTrader:
             if mode != self.mode and self.active():
                 return False, "Close the open position(s) first - the mode can't change while a trade is running."
             old_mode = self.mode
-            self.cfg.update({k: v for k, v in new.items() if k != "mode"}); self.cfg["lots"] = 1
+            self.cfg.update({k: v for k, v in new.items() if k != "mode"}); self.cfg["lots"] = max(1, min(int(self.cfg.get("lots") or 1), 10))
             if mode != old_mode:
                 if mode == "live":
                     if self.kite is None: return False, "Live needs the running engine with a Kite login."
@@ -780,8 +787,10 @@ class AutoTrader:
                 if leg is None: return False, "Unknown option line."
                 stop, step, gap = t.stop, t.step, t.gap
                 base_lots = 1
-            tr = self.cfg.get("manual_trail") or [step, gap]     # quick trail for your orders; the stop stays the alert's
-            step, gap = float(tr[0]), float(tr[1])
+            own = getattr(t, "own_exit", False) and not leg_key.startswith("B:")
+            if not own:
+                tr = self.cfg.get("manual_trail") or [step, gap]  # quick trail for your orders; the stop stays the alert's
+                step, gap = float(tr[0]), float(tr[1])
             ltp, bid, ask = self.quote(leg.symbol)
             ref = ask or ltp
             if not ref: return False, "No live price for this option right now."
@@ -791,8 +800,9 @@ class AutoTrader:
             cash = self._funds()
             if cash is not None and price * qty > cash:
                 return False, f"Not enough money in Kite: this order needs about ₹{price * qty:,.0f}, ₹{cash:,.0f} is free."
-            p = Position(0, t.id, t.strategy.id, t.index, leg.symbol, qty, stop, step, gap, getattr(t.strategy, "premium_target", None),
-                         source="manual", leg=leg_key)
+            p = Position(0, t.id, t.strategy.id, t.index, leg.symbol, qty, stop, step, gap,
+                         trade_exits(t)[1] if own else getattr(t.strategy, "premium_target", None),
+                         source="manual", leg=leg_key, ladder=trade_exits(t)[0] if own else None)
             p.id = self._new_row(p)
             self.positions.append(p)
             oid = self._place(p, "BUY", "LIMIT", price, tag="E1")
