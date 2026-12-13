@@ -1,3 +1,6 @@
 ts,trade_id,kind,text
 2026-12-13 19:36:30,,ticker,"live price stream (on): connected, 3 symbols, 3 prices, 0 order updates, 0 reconnects"
 2026-12-13 19:45:07,,ticker,"live price stream (on): connected, 3 symbols, 3 prices, 0 order updates, 0 reconnects"
+2026-12-13 19:46:23,,auto,🤖 Scalp auto-trading mode changed: SHADOW → LIVE
+2026-12-13 19:46:36,,auto,🤖 Scalp auto-trading mode changed: LIVE → SHADOW
+2026-12-13 19:55:02,,ticker,"live price stream (on): connected, 3 symbols, 3 prices, 0 order updates, 0 reconnects"
