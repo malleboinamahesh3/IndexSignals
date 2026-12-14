@@ -485,3 +485,9 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   pivot (P/R1/S1) is within X% AHEAD of the entry. Prev H/L only: no help. Prev+pivots 0.1%: 47 kept, +Rs7,073 vs +Rs896
   (your exits 20/5/5), 4/5 good days; 0.2%: 19 kept, +Rs13,513. 14-Dec (not in the study, app's own results): 0.2% kept 8
   +Rs881 vs all 16 -Rs2,892. Promising but skips many trades; NOT applied - user to decide.
+- 14-Dec level filter BUILT for SC3V and SC7M only (not SC8 - breakouts fire at levels by design): params level_filter
+  "watch" (default) / "on" / "off", level_pct 0.1. Levels: yesterday's H/L/C + floor pivots P/R1/S1; a CALL with one
+  0..0.1% ABOVE the entry price (PUT: below) is marked in the alert "⚠ level ahead: ... (level filter would skip)" and
+  sig.extra["level_ahead"]; "on" drops the signal. Study 07..14-Dec, 90 alerts: kept +Rs111 avg, would-skip -Rs275 avg.
+  Judge the marked alerts at the 18-Dec review, then settings.json strategies.SC3V/SC7M.level_filter = "on" if they keep
+  losing. test_level_filter: replay 07..14-Dec, watch = off + marks (~1/3 marked), on = watch - marked.

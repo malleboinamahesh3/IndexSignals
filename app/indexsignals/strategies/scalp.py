@@ -245,23 +245,71 @@ def _avg_range(f, d, n=10):
     return _RNG[key]
 
 
+_PRIOR = {}
+
+
+def prior_levels(f, d):
+    """Yesterday's high, low, close and the floor pivots P, R1, S1 for day d (cached): [(name, level), ...]"""
+    key = (getattr(f, "sym", ""), str(f.days[d]))
+    if key not in _PRIOR:
+        out = []
+        if d >= 1:
+            o, h, l, c, _ = f.minute_data(d - 1)
+            if len(c):
+                H, L, C = float(h.max()), float(l.min()), float(c[-1]); P = (H + L + C) / 3
+                out = [("yesterday's high", H), ("yesterday's low", L), ("yesterday's close", C),
+                       ("pivot P", P), ("pivot R1", 2 * P - L), ("pivot S1", 2 * P - H)]
+        _PRIOR[key] = out
+        if len(_PRIOR) > 50: _PRIOR.pop(next(iter(_PRIOR)))
+    return _PRIOR[key]
+
+
+class _LevelFilter:
+    """14-Dec level filter (SC3V, SC7M): a CALL with yesterday's high/low/close or a pivot (P, R1, S1) less than level_pct %
+    ABOVE the entry (a PUT: that close BELOW) is buying into a wall. Study, app days 07..14-Dec, 90 live-scalp alerts, your
+    exits: kept alerts +Rs111 avg, the skipped ones -Rs275 avg (SC3V -279, SC7M -285). Not for SC8 (breakouts fire AT levels
+    by design - its skipped SENSEX trades were big winners).
+    level_filter: "watch" (default) = alert as usual, marked 'level ahead' so it can be judged; "on" = skip it; "off"."""
+    level_filter = "watch"
+    level_pct = 0.1
+
+    def _levels_check(self, f, d, k, sigs):
+        if not sigs or self.level_filter not in ("watch", "on"): return sigs
+        o, h, l, c, _ = f.minute_data(d); px = float(c[k]); out = []
+        for sg in sigs:
+            hit = None
+            for nm, v in prior_levels(f, d):
+                dist = ((v - px) if sg.direction > 0 else (px - v)) / px * 100
+                if 0 <= dist <= self.level_pct and (hit is None or dist < hit[2]): hit = (nm, v, dist)
+            if hit is None: out.append(sg); continue
+            if self.level_filter == "on": continue
+            nm, v, dist = hit
+            sg.reason += f" · ⚠ level ahead: {nm} {v:,.1f} is {dist:.2f}% {'above' if sg.direction > 0 else 'below'} (level filter would skip)"
+            sg.extra["level_ahead"] = f"{nm} {v:,.1f}"
+            out.append(sg)
+        return out
+
+
 LAST_ENTRY = 269          # 13:44 - session study: entries after 13:45 win 6-8 pts less (too little time before 15:15)
 
 
-class SC3V(_EmaRsi):
+class SC3V(_LevelFilter, _EmaRsi):
     """13-Dec: the single EMA-cross scalp (SC3 merged in). 1-min EMA 9/21 cross + RSI, only on the day's VWAP side, not while
     VIX is falling since 09:20, no entries after 13:45. Options: "vwap_filter": false = plain SC3 (no VWAP / VIX / 13:45
     rules); "momentum": true = RSI as momentum (was SC3M). (13-Dec: SC3T's ladder option removed - live uses your scalp exits.)"""
     id = "SC3V"; name = "VWAP EMA Cross"
     source = "SC3 filtered by the day's VWAP side, VIX not falling, no entries after 13:45; 5 yrs (model): +2-4 pts won vs SC3"
     vwap_filter = True
-    params = ("vwap_filter", "momentum")
+    params = ("vwap_filter", "momentum", "level_filter", "level_pct")
 
     @property
     def last_min(self):
         return LAST_ENTRY if self.vwap_filter else 345
 
     def minute_entries(self, f, d, k):
+        return self._levels_check(f, d, k, self._vwap_entries(f, d, k))
+
+    def _vwap_entries(self, f, d, k):
         sig = super().minute_entries(f, d, k)
         if not sig or not self.vwap_filter: return sig
         o, h, l, c, _ = f.minute_data(d); v = _vwap(h[:k + 1], l[:k + 1], c[:k + 1])[-1]
@@ -311,12 +359,15 @@ class _RsiTrend(_Scalp):
         return []
 
 
-class SC7M(_RsiTrend):
+class SC7M(_LevelFilter, _RsiTrend):
     """13-Dec: the single RSI(2)-trend scalp (SC7 merged in). Options: "momentum_entries" (default on) buys strength;
     "dip_entries": true also buys the dip (was SC7, with its own moving-day check "min_range")."""
     id = "SC7M"; name = "Trend Momentum"
     source = "Connors RSI(2) + EMA50 trend + VWAP; momentum 5 yrs (model) 71% won (+5% target) / 62-63% (ladder); dip (SC7) 66-75%"
-    params = ("momentum_entries", "dip_entries", "min_range", "max_prior_move")
+    params = ("momentum_entries", "dip_entries", "min_range", "max_prior_move", "level_filter", "level_pct")
+
+    def minute_entries(self, f, d, k):
+        return self._levels_check(f, d, k, super().minute_entries(f, d, k))
 
 
 class SC8(_Scalp):
