@@ -10,6 +10,7 @@ Every few seconds (tick):
 Real ('live') strategies send Telegram messages; 'paper' ones are only recorded (dashboard + ledger).
 """
 import copy
+import html
 import json
 import sqlite3
 import threading
@@ -643,7 +644,7 @@ class Engine:
             self._notify(None, f"Skipped {s.id} {sym}: option spread {spread:.1f}% too wide", live=False, kind="skip"); return
         stop, step, gap = s.exit_rule(sym)
         ladder, target, own = getattr(s, "trail_ladder", None), getattr(s, "premium_target", None), False
-        if tier == "live" and s.id.startswith("SC"):
+        if s.id.startswith("SC") and (tier == "live" or s.id in self._scalp_auto_ids()):   # 14-Dec: also scalps that place real orders
             plan = scalp_exit_plan(self._scalp_exit_cfg())
             if plan: (stop, step, gap, ladder, target), own = plan, True
         if getattr(s, "section", "index") != "scalp":            # 13-Dec: ALL index trades (live, paper, CF) - your settings only
@@ -674,7 +675,7 @@ class Engine:
                 print(f"[atm-ref] {ex}")
         if tier == "confirm":
             self._notify(t, f"➕ {s.title} also agrees: {sym} {'CALL' if sig.direction > 0 else 'PUT'} "
-                            f"(already in trade from {lead.strategy.id} at {lead.signal_time:%H:%M}). {sig.reason}", live=True, kind="confirm")
+                            f"(already in trade from {lead.strategy.id} at {lead.signal_time:%H:%M}). {html.escape(sig.reason, quote=False)}", live=True, kind="confirm")
         else:
             self._notify(t, self._entry_text(t, spread), live=(tier == "live"), kind="entry")
             self._auto("on_signal", t, now)
@@ -739,6 +740,12 @@ class Engine:
         if a is not None and getattr(a, "cfg", None) is not None: return a.cfg.get("index_exit")
         from .autotrade import INDEX_DEFAULTS
         return (self.settings.get("auto_index") or {}).get("index_exit", INDEX_DEFAULTS["index_exit"])
+
+    def _scalp_auto_ids(self):
+        """Scalp strategies ticked for automatic orders (their trades are real trades even when the alert itself is paper)."""
+        a = getattr(self, "auto", None)
+        cfg = a.cfg if a is not None and getattr(a, "cfg", None) is not None else (self.settings.get("auto") or {})
+        return set(cfg.get("strategies") or [])
 
     def _scalp_exit_cfg(self):
         """Live-scalp stop / lock settings: the running auto-trader's (Save on the dashboard applies at once), else settings.json."""
@@ -896,13 +903,13 @@ class Engine:
         if b.silent:
             print(f"[atm-ref] {t.index} {t.strategy.id} {b.leg.symbol.split(':')[1]}: {reason} {p:+.1f}% ₹{rs:+,.0f}/lot", flush=True)
             return
-        self._notify(t, f"{'✅' if p > 0 else '⛔'} <b>EXIT</b> — {'' if b.label.startswith('🎯') else 'Budget '}{b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id}): {reason}\n"
+        self._notify(t, f"{'✅' if p > 0 else '⛔'} <b>EXIT</b> — {'' if b.label.startswith('🎯') else 'Budget '}{b.label} {b.leg.symbol.split(':')[1]} ({t.index} {t.strategy.id}): {html.escape(reason, quote=False)}\n"
                         f"₹{b.leg.entry:.2f} → ₹{b.leg.exit:.2f} ({p:+.1f}%, ₹{rs:+,.0f}{f' for {lots} lots' if lots > 1 else '/lot'})", live=True, kind="exit")
 
     def _entry_text(self, t, spread):
         lab = f" [{t.label}]" if t.label and t.label != "normal" else (" [normal]" if t.label == "normal" else "")
         lines = [f"🔷 INDEX · <b>{ARROW[t.direction]} — {t.index}</b> | {t.strategy.title}{lab}",
-                 f"Why: {t.reason}"]
+                 f"Why: {html.escape(t.reason or '', quote=False)}"]
         for lab_ in ("ATM", "ITM"):
             l = t.legs.get(lab_)
             if l:
@@ -984,7 +991,7 @@ class Engine:
             l = t.legs.get(lab)
             if l: res.append(f"{l.label} {l.symbol.split(':')[1]}: ₹{l.entry:.2f} → ₹{l.exit:.2f} ({t.pnl(l, l.exit):+.1f}%, ₹{(l.exit - l.entry) * l.lot - 60:+,.0f}/lot)")
         icon = "✅" if t.pnl(t.ref, t.ref.exit) > 0 else "⛔"
-        self._notify(t, f"{icon} <b>EXIT</b> — {t.index} {t.strategy.id} ({'CALL' if t.direction > 0 else 'PUT'}): {reason}\n" + "\n".join(res),
+        self._notify(t, f"{icon} <b>EXIT</b> — {t.index} {t.strategy.id} ({'CALL' if t.direction > 0 else 'PUT'}): {html.escape(reason, quote=False)}\n" + "\n".join(res),
                      live=(t.tier == "live"), kind="exit")
 
     # ------------------------------------------------------------------ gap play (needs option prices from 09:20)

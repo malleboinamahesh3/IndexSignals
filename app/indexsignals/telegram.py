@@ -97,6 +97,13 @@ class Telegram:
                 r = requests.post(f"https://api.telegram.org/bot{self.token}/sendMessage",
                                   data={"chat_id": self.chat, "text": text, "parse_mode": "HTML", "disable_web_page_preview": "true"}, timeout=10)
                 if r.ok: return True
+                if r.status_code == 400 and "parse entities" in r.text:   # 14-Dec: a stray < or > - never lose the alert:
+                    import html as _h, re as _re                             # resend once as plain text
+                    plain = _h.unescape(_re.sub(r"</?(b|i|u|s|code|pre|a)( [^>]*)?>", "", text))
+                    r2 = requests.post(f"https://api.telegram.org/bot{self.token}/sendMessage",
+                                       data={"chat_id": self.chat, "text": plain, "disable_web_page_preview": "true"}, timeout=10)
+                    print(f"[telegram] formatting refused - resent as plain text: {'ok' if r2.ok else r2.status_code}")
+                    return bool(r2.ok)
                 if r.status_code == 429: time.sleep(int(r.json().get("parameters", {}).get("retry_after", 2)))
                 else: print(f"[telegram] {r.status_code} {r.text[:120]}"); return False
             except requests.RequestException as ex:

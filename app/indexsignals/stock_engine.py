@@ -296,7 +296,7 @@ class StockEngine:
 
     def _entry_text(self, t, main, runner):
         side = "🟢 BUY CALL" if t.direction > 0 else "🔴 BUY PUT"
-        lines = [f"📈 STOCK · <b>{side} — {t.sym}</b> | {t.strategy.id} {t.strategy.name}", f"Why: {t.reason}"]
+        lines = [f"📈 STOCK · <b>{side} — {t.sym}</b> | {t.strategy.id} {t.strategy.name}", f"Why: {__import__('html').escape(t.reason or '', quote=False)}"]
         for l, x in ((next((l for l in t.legs if l.kind == "main"), None), main), (next((l for l in t.legs if l.kind == "runner"), None), runner)):
             if l is None: continue
             nm = l.symbol.split(":")[1]

@@ -292,11 +292,11 @@ class _RsiTrend(_Scalp):
         o, h, l, c = x; v = _vwap(h, l, c)[-1]; px = C[-1]
         up, dn = px > e50 and px > v, px < e50 and px < v
         if self.momentum_entries:
-            if up and r > 95: return [Signal(1, f"up-trend (3-min EMA50 {e50:,.0f}, above VWAP) and RSI(2) {r:.0f} > 95: buying strength")]
-            if dn and r < 5: return [Signal(-1, f"down-trend (3-min EMA50 {e50:,.0f}, below VWAP) and RSI(2) {r:.0f} < 5: buying weakness")]
+            if up and r > 95: return [Signal(1, f"up-trend (3-min EMA50 {e50:,.0f}, above VWAP) and RSI(2) {r:.1f} > 95: buying strength")]
+            if dn and r < 5: return [Signal(-1, f"down-trend (3-min EMA50 {e50:,.0f}, below VWAP) and RSI(2) {r:.1f} < 5: buying weakness")]
         if dip_ok:
-            if up and r < 5: return [Signal(1, f"up-trend (3-min EMA50 {e50:,.0f}, above VWAP), short dip RSI(2) {r:.0f} < 5: buying the dip")]
-            if dn and r > 95: return [Signal(-1, f"down-trend (3-min EMA50 {e50:,.0f}, below VWAP), short bounce RSI(2) {r:.0f} > 95: buying the bounce")]
+            if up and r < 5: return [Signal(1, f"up-trend (3-min EMA50 {e50:,.0f}, above VWAP), short dip RSI(2) {r:.1f} < 5: buying the dip")]
+            if dn and r > 95: return [Signal(-1, f"down-trend (3-min EMA50 {e50:,.0f}, below VWAP), short bounce RSI(2) {r:.1f} > 95: buying the bounce")]
         return []
 
 

@@ -438,3 +438,12 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   takes an exclusive lock (127.0.0.1:8764, SO_EXCLUSIVEADDRUSE) at the very start; a 2nd copy prints "already running",
   opens the dashboard and exits. Start-IndexSignals.bat --auto now also kills the holder of 8764 (deploy after hours: a
   running .bat must not be edited).
+- 14-Dec review fixes: (1) 6 Telegram alerts refused ("can't parse entities") - SC7M PUT reasons contain "RSI(2) 5 < 5"; a raw
+  "<" breaks Telegram HTML and refused messages are not queued. Now reasons / exit reasons are html-escaped (engine, stocks) and
+  telegram._post resends once as plain text if formatting is refused. SC7M shows RSI(2) with 1 decimal.
+  (2) User switched the scalp auto book to LIVE (~14:40) with SC4 ticked; SC4 is a paper-tier alert so the real order used SC4's
+  own exits (-10%, ladder) instead of the user's scalp exits. Now scalps ticked for auto orders also follow auto.scalp_exit.
+  First real order: SC4 NIFTY 25850PE 1 lot 83.90 -> 86.45, +Rs105.75.
+  Day: 13 real alerts 8 won -Rs4,609 (live scalps SC3V -3,650, SC7M -1,388; avg win Rs237 at ~+4.4% vs avg loss -Rs1,301 at -20.5%:
+  the +5% lock sells winners right after +5% while losers run to -20%). Paper SC4/SC5 (own ladder) 38/40 won +Rs8,236.
+  SENSEX: band strike +Rs490 vs silent ATM +Rs3,832 at the same exit times (27 trades, same 23 wins; ATM costs ~2.3x).
