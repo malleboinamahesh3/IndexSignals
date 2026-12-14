@@ -447,3 +447,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   Day: 13 real alerts 8 won -Rs4,609 (live scalps SC3V -3,650, SC7M -1,388; avg win Rs237 at ~+4.4% vs avg loss -Rs1,301 at -20.5%:
   the +5% lock sells winners right after +5% while losers run to -20%). Paper SC4/SC5 (own ladder) 38/40 won +Rs8,236.
   SENSEX: band strike +Rs490 vs silent ATM +Rs3,832 at the same exit times (27 trades, same 23 wins; ATM costs ~2.3x).
+- 14-Dec (user "yes" to 3 tests on APP days only, 07..14-Dec, 6 days): (1) SC7M skip if index already moved > 0.3% our way in
+  the 30 min before: kept 32 -> 81% won, Rs331 avg, Rs10,588, 5/6 good days vs all 46 -> Rs8,913, 3/6; skipped 13 -> -Rs2,031.
+  Not monotonic (0.3-0.4% bucket bad, >0.4% ok on 6 trades) - small sample, keep testing. (2) SC3V 5/15-min trend agreement:
+  no help (15-min agreeing -Rs1,245 vs not +Rs2,407) -> rejected. (3) exits test needs option minute prices for 5..14-Dec:
+  Dhan files end 5-Dec -> user to run Download-DhanData.bat --wide. Results: research/results/scalp_filters_appdays_2026-12-14.csv.
