@@ -151,9 +151,11 @@ class FK:                      # minimal Kite for KiteBroker
     def positions(self): return {"net": []}
 a, br = make(); a.kite = FK()
 a.manual_take(alert(40), "ATM", CLOCK["t"]); run(a, 1)
+pos40 = [x for x in a.positions if x.trade_id == 40][0]
 ok, msg = a.apply({"mode": "live", "static_ip": "122.175.38.165, 223.230.2.93"})
-check("M16 no mode change while a position is open", not ok and a.mode == "shadow", msg)
-a.manual_close_all(); run(a, 4)
+check("M16 shadow -> live closes the SIMULATED position first (14-Dec)", a.mode == "live" and pos40.state == "CLOSED"
+      and "switched SHADOW" in (pos40.exit_reason or ""), msg)
+a.apply({"mode": "shadow"})
 AT.requests.get = lambda *x, **k: types.SimpleNamespace(text="223.230.2.93")
 ok, msg = a.apply({"mode": "live", "static_ip": "122.175.38.165, 223.230.2.93"})
 check("M16 shadow -> live at once, IP checked", ok and a.mode == "live" and isinstance(a.broker, AT.KiteBroker) and "registered" in msg, msg)

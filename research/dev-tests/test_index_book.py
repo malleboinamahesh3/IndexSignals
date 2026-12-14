@@ -53,4 +53,19 @@ check("B12 engine reads the index book's exit settings", E.Engine._index_exit_cf
 ix.apply({"index_exit": {"on": True, "stop": 25, "min_lock": 3, "lock_step": 4}})
 check("B13 dashboard Save changes it at once", E.Engine._index_exit_cfg(eng2)["stop"] == 25)
 ix.apply({"lots": 3}); check("B14 lots per auto trade configurable", ix.cfg["lots"] == 3)
+# 14-Dec: shadow -> live switch closes the simulated positions first; Close button = manual_close on an auto position
+PX["p"] = 200.0; ix.apply({"index_exit": {"on": True, "stop": 20, "min_lock": 5, "lock_step": 5}})
+ix.on_signal(trade(20, "A1"), CLK["t"]); ix.tick(CLK["t"])
+q = [x for x in ix.positions if x.trade_id == 20][0]
+okc, m = ix.manual_close(q.id)
+import time as _t
+for _ in range(8):
+    if q.state == "CLOSED": break
+    ix.tick(CLK["t"]); _t.sleep(0.3)
+check("B15 Close button closes an open AUTO (shadow) position", okc and q.state == "CLOSED", f"{m} {q.state}")
+ix.on_signal(trade(21, "A1"), CLK["t"]); ix.tick(CLK["t"])
+r = [x for x in ix.positions if x.trade_id == 21][0]
+ix.kite = None
+okm, msg = ix.apply({"mode": "live"})
+check("B16 switching SHADOW->LIVE closes the simulated position first", r.state == "CLOSED" and "switched SHADOW" in (r.exit_reason or ""), f"{okm} {msg} {r.state} {r.exit_reason}")
 print("\nALL PASSED" if ok else "\nSOME FAILED")

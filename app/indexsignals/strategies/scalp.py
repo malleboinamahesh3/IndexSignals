@@ -277,6 +277,9 @@ class _RsiTrend(_Scalp):
     momentum_entries = True   # buy strength: RSI(2) > 95 in an up-trend / < 5 in a down-trend (SC7M)
     dip_entries = False       # buy the dip: RSI(2) < 5 in an up-trend / > 95 in a down-trend (was SC7)
     min_range = 0.5           # dip entries only: today's range so far >= half the 10-day average range (quiet days = noise)
+    max_prior_move = 0.3      # 14-Dec: momentum entries only - skip if the index already moved > this % our way in the last
+                              # 30 min (late entry at the end of a leg). App days 07..14-Dec: kept 32 -> Rs331 avg, 5/6 good days
+                              # vs all 46 -> Rs194, 3/6; skipped 13 -> -Rs2,031. 0 = off.
 
     def minute_entries(self, f, d, k):
         x = self._data(f, d, k)
@@ -291,7 +294,13 @@ class _RsiTrend(_Scalp):
         e50 = _ema(C, 50)[-1]; r = _rsi(C, 2)[-1]
         o, h, l, c = x; v = _vwap(h, l, c)[-1]; px = C[-1]
         up, dn = px > e50 and px > v, px < e50 and px < v
-        if self.momentum_entries:
+        mom_ok = self.momentum_entries
+        if mom_ok and self.max_prior_move and len(c) >= 2:
+            ref = c[-30] if len(c) >= 30 else c[0]
+            mv = (c[-1] - ref) / ref * 100            # + = index went up in the last 30 min
+            if (up and r > 95 and mv > self.max_prior_move) or (dn and r < 5 and -mv > self.max_prior_move):
+                mom_ok = False                        # the move is already done - don't buy its end
+        if mom_ok:
             if up and r > 95: return [Signal(1, f"up-trend (3-min EMA50 {e50:,.0f}, above VWAP) and RSI(2) {r:.1f} > 95: buying strength")]
             if dn and r < 5: return [Signal(-1, f"down-trend (3-min EMA50 {e50:,.0f}, below VWAP) and RSI(2) {r:.1f} < 5: buying weakness")]
         if dip_ok:
@@ -305,7 +314,7 @@ class SC7M(_RsiTrend):
     "dip_entries": true also buys the dip (was SC7, with its own moving-day check "min_range")."""
     id = "SC7M"; name = "Trend Momentum"
     source = "Connors RSI(2) + EMA50 trend + VWAP; momentum 5 yrs (model) 71% won (+5% target) / 62-63% (ladder); dip (SC7) 66-75%"
-    params = ("momentum_entries", "dip_entries", "min_range")
+    params = ("momentum_entries", "dip_entries", "min_range", "max_prior_move")
 
 
 class SC8(_Scalp):

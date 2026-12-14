@@ -690,8 +690,16 @@ class AutoTrader:
         """Dashboard Save: settings take effect at once (no restart). A mode change waits until no position is open."""
         with self.lock:
             mode = new.get("mode", self.mode)
+            closed_sim = 0
+            if mode != self.mode and self.active() and self.mode == "shadow":
+                for p in list(self.active()):             # 14-Dec: shadow positions are simulated - close them at the bid now
+                    if p.state in ("ENTRY", "CANCEL_ENTRY") or not p.filled:
+                        p.state = "CLOSED"; self._save(p, status="cancelled", reason="cancelled: switched to " + mode); continue
+                    q = self.quote(p.symbol) or (None, None, None)
+                    px = q[1] or q[0] or self.price(p.symbol) or p.fill
+                    self._closed(p, float(px), f"closed: switched SHADOW → {mode.upper()}"); closed_sim += 1
             if mode != self.mode and self.active():
-                return False, "Close the open position(s) first - the mode can't change while a trade is running."
+                return False, "A REAL position is open - close it first (Close button), then change the mode."
             old_mode = self.mode
             self.cfg.update({k: v for k, v in new.items() if k != "mode"}); self.cfg["lots"] = max(1, min(int(self.cfg.get("lots") or 1), 10))
             if mode != old_mode:
@@ -718,6 +726,7 @@ class AutoTrader:
                        f"LIVE now, but this PC is on IP {self._ip[1]} which is not registered - orders will be blocked until it is.")
             else:
                 msg = f"Saved - mode {self.mode.upper()} is active now."
+            if closed_sim: msg += f" ({closed_sim} simulated shadow position(s) closed first.)"
         if mode != old_mode:
             self.notify_fn(f"🤖 {'Index' if self.book == 'index' else 'Scalp'} auto-trading mode changed: {old_mode.upper()} → {self.mode.upper()}", True)
         return True, msg

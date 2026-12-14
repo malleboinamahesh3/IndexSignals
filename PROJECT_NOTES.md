@@ -452,3 +452,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   Not monotonic (0.3-0.4% bucket bad, >0.4% ok on 6 trades) - small sample, keep testing. (2) SC3V 5/15-min trend agreement:
   no help (15-min agreeing -Rs1,245 vs not +Rs2,407) -> rejected. (3) exits test needs option minute prices for 5..14-Dec:
   Dhan files end 5-Dec -> user to run Download-DhanData.bat --wide. Results: research/results/scalp_filters_appdays_2026-12-14.csv.
+- 14-Dec evening (user): (1) "Close" button on every open automatic position (both panels) -> /api/order/close (manual_close
+  works for auto positions too). (2) Switching SHADOW -> LIVE/OFF with shadow positions open: they are simulated, so apply()
+  closes them at the bid first ("closed: switched SHADOW -> LIVE"); a REAL open position still blocks a mode change.
+  (3) Applied the SC7M late-entry filter: max_prior_move 0.3% (momentum entries only; 0 = off). Replay check: every removed
+  signal that was an app trade had mv30 > 0.3%.

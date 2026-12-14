@@ -371,8 +371,11 @@ async function autoB(bk){ abInit(bk); const P='#'+bk+'_';
     a.positions.slice().reverse().map((p,i)=>{const o=live[p.id]; const pct=o?o.pnl_pct:p.pnl_pct, rs=o?o.pnl_rs:p.pnl_rs;
       return `<tr${o?' style="background:rgba(26,115,232,.07)"':''}><td class="n mut">${N-i}</td><td>${p.entry_time||''}</td><td>${p.exit_time||''}</td><td>${p.mode}</td><td>${p.strategy}${p.source==='manual'?' 🖐':''}</td><td class="small">${esc((p.symbol||'').split(':')[1]||'')}</td><td class="n">${p.qty??''}</td><td class="n">${fmt(p.entry)}</td>`+
       `<td class="n"><b>${o?fmt(o.now):''}</b></td><td class="n">${o?fmt(o.stop):''}</td><td class="n">${fmt(p.exit)}</td><td class="n ${cls(pct)}">${fmt(pct,1)}</td><td class="n ${cls(rs)}">${fmt(rs,0)}${o?' <span class="mut">live</span>':''}</td>`+
-      `<td class="small">${o?'🟢 '+o.state.toLowerCase():p.status}${p.reason?' · '+esc(p.reason):''}</td></tr>`}).join('')
+      `<td class="small">${o?'🟢 '+o.state.toLowerCase():p.status}${p.reason?' · '+esc(p.reason):''}${o&&o.state!=='EXITING'?` <button class="pclose" data-id="${p.id}" data-mode="${p.mode}" style="margin-left:6px;background:#c0392b;color:#fff;border:0;border-radius:5px;padding:2px 10px;cursor:pointer">Close</button>`:''}</td></tr>`}).join('')
     :'<tr><td class="mut">No automatic trades today.</td></tr>';
+  document.querySelectorAll(P+'pos button.pclose').forEach(x=>x.onclick=async()=>{
+    if(!confirm(`Close ${x.dataset.mode==='live'?'this REAL position (sells at the market bid)':'this shadow (simulated) position'} now?`))return;
+    const r=await j('/api/order/close',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:+x.dataset.id})});toast(r.msg,r.ok);setTimeout(()=>autoB(bk),1500);});
   $(P+'ord').innerHTML=a.orders.map(o=>`<tr><td>${o.ts.slice(11)}</td><td>${o.mode}</td><td>${esc(o.action)}</td><td class="small">${esc(o.order_id||'')}</td><td class="small mut">${esc(o.detail||'')}</td></tr>`).join('')||'<tr><td class="mut">No orders today.</td></tr>';
 }
 async function auto(){ return autoB('scalp'); }
