@@ -433,3 +433,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
 - 13-Dec (user): Strategies table grouped per strategy - one strategy cell spanning its NIFTY + SENSEX rows (Exit spans too
   when equal). Sections: Index real alerts on at least one index / Index paper only / Scalping; sorted by the best real
   Rs/trade. Tier change re-renders. Scalp rows now show their 5-yr real results (REAL["scalp"]). API rows carry "section".
+- 14-Dec: two app copies ran again (09:20 + 09:25; user closed the 09:20 one). The old guard only checked the dashboard port
+  8765, which opens AFTER login + loading, so a copy started meanwhile slipped through. New: _single_instance() in __main__
+  takes an exclusive lock (127.0.0.1:8764, SO_EXCLUSIVEADDRUSE) at the very start; a 2nd copy prints "already running",
+  opens the dashboard and exits. Start-IndexSignals.bat --auto now also kills the holder of 8764 (deploy after hours: a
+  running .bat must not be edited).

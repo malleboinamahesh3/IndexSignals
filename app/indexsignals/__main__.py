@@ -51,6 +51,25 @@ def _log_to_file(config):
         print(f"(log file not available: {ex})")
 
 
+_LOCK = None
+
+
+def _single_instance():
+    """Hold a lock for the whole life of the app, taken at the very start (before the Kite login), so a second copy can
+    never run - even while the first one is still logging in or loading. Windows: exclusive bind on 127.0.0.1:8764."""
+    import socket
+    global _LOCK
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        s.bind(("127.0.0.1", 8764)); s.listen(1)
+    except OSError:
+        s.close(); return False
+    _LOCK = s
+    return True
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     if cmd == "check":
@@ -65,10 +84,17 @@ def main():
         from .telegram import Telegram
         config.ensure_folders()
         _log_to_file(config)
-        with socket.socket() as sk:                       # already running? never start a second engine (duplicate alerts)
-            if sk.connect_ex(("127.0.0.1", 8765)) == 0:
-                print("IndexSignals is already running - opening its dashboard.")
-                webbrowser.open("http://127.0.0.1:8765"); return
+        running = not _single_instance()                  # already running? never start a second engine (duplicate alerts / orders)
+        if not running:
+            with socket.socket() as sk:
+                running = sk.connect_ex(("127.0.0.1", 8765)) == 0
+        if running:
+            print("IndexSignals is already running - this second copy will not start (it would send every alert twice).\n"
+                  "Opening the running copy's dashboard. You can close this window.")
+            webbrowser.open("http://127.0.0.1:8765")
+            if "--auto" not in sys.argv:
+                import time; time.sleep(8)
+            return
         now = config.now_ist()
         if "--auto" in sys.argv and (now.weekday() >= 5 or now.hour * 60 + now.minute > 15 * 60 + 30):
             print(f"Auto start: market is closed now ({now:%a %d-%b %H:%M}). Nothing to do."); return
