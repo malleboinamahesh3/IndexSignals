@@ -8,6 +8,7 @@ import http.server
 import os
 import sqlite3
 import threading
+import time
 import urllib.parse
 import webbrowser
 from datetime import datetime
@@ -50,8 +51,75 @@ def _write(db_path, token, day):
         print(f"(could not save the token to {db_path}: {ex})")
 
 
-def _wait_for_request_token(port):
-    """Local listener for Kite's redirect (http://127.0.0.1:<port>/kite) or a pasted address, whichever comes first."""
+def _token_from(text):
+    """request_token from a pasted address (or the bare token)."""
+    text = (text or "").strip()
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(text).query)
+    tok = (q.get("request_token") or [None])[0]
+    if not tok:
+        import re
+        m = re.search(r"request_token=([A-Za-z0-9]+)", text)
+        tok = m.group(1) if m else None
+    return tok or (text if text.isalnum() and len(text) > 10 else None)
+
+
+REMIND_AT = ((8, 45), (9, 5))     # Telegram reminders while today's Kite login is still missing
+
+
+def _telegram_login(url, result, done):
+    """15-Dec: log in from the PHONE. Sends the Kite login link to your Telegram chat; you log in on the phone as usual
+    (your own password + TOTP - the exchange's daily manual login); the phone then shows 'can't reach this page' because
+    the address points at the laptop (127.0.0.1) - you copy that address and send it to the bot; this picks the login
+    code out of it. Only messages from YOUR chat id are accepted. The code works for ~5 minutes and only once.
+    Runs next to the laptop browser login and the console paste: whichever comes first wins."""
+    import html, requests
+    from .telegram import Telegram
+    tg = Telegram()
+    if not tg.ready: return
+    api = f"https://api.telegram.org/bot{tg.token}"
+    def say(t):
+        try: tg.send(t)
+        except Exception: pass
+    say("🔑 <b>Kite login needed for today</b> - alerts can't start until you log in.\n"
+        "• <b>Laptop:</b> finish the login in the browser window that opened.\n"
+        f"• <b>Phone:</b> <a href=\"{html.escape(url)}\">open the Kite login</a> and log in. The page will then say it "
+        "can't be reached - that's expected. Copy the whole address from the address bar and send it here "
+        "(within 5 minutes).")
+    offset = None
+    try:      # skip anything sent before this login started (an old address would be expired anyway)
+        r = requests.get(f"{api}/getUpdates", params={"offset": -1, "timeout": 0}, timeout=15).json()
+        if r.get("result"): offset = r["result"][-1]["update_id"] + 1
+    except Exception as ex:
+        print(f"(Telegram login: {tg._hide(ex)})")
+    now = config.now_ist()
+    reminders = [t for t in REMIND_AT if now.hour * 60 + now.minute < t[0] * 60 + t[1]]
+    while not done.is_set():
+        now = config.now_ist()
+        if reminders and now.hour * 60 + now.minute >= reminders[0][0] * 60 + reminders[0][1]:
+            reminders.pop(0)
+            say(f"⏰ {now:%H:%M} - still not logged in to Kite, so no alerts yet. Log in on the laptop, or by phone with the "
+                "link above (send me the address it lands on).")
+        try:
+            p = {"timeout": 20, "allowed_updates": '["message"]'}
+            if offset is not None: p["offset"] = offset
+            r = requests.get(f"{api}/getUpdates", params=p, timeout=30).json()
+        except Exception as ex:
+            print(f"(Telegram login: {tg._hide(ex)})"); time.sleep(5); continue
+        for u in r.get("result", []):
+            offset = u["update_id"] + 1
+            msg = u.get("message") or {}
+            if str((msg.get("chat") or {}).get("id")) != str(tg.chat): continue      # only your own chat
+            tok = _token_from(msg.get("text", ""))
+            if tok and not done.is_set():
+                result["token"], result["src"] = tok, "phone"; done.set(); break
+            elif not done.is_set():
+                say("That message has no Kite login code. Send the whole address the phone landed on after the login "
+                    "(it contains <code>request_token=</code>).")
+
+
+def _wait_for_request_token(port, url=None):
+    """Local listener for Kite's redirect (http://127.0.0.1:<port>/kite), a pasted address, or (15-Dec) the address sent
+    from your phone to the Telegram bot - whichever comes first."""
     result = {}
     done = threading.Event()
 
@@ -62,8 +130,8 @@ def _wait_for_request_token(port):
             self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers()
             msg = "Kite login received - you can close this tab." if tok else "No request_token in this address."
             self.wfile.write(f"<html><body style='font-family:sans-serif'><h3>{msg}</h3></body></html>".encode())
-            if tok:
-                result["token"] = tok; done.set()
+            if tok and not done.is_set():
+                result["token"], result["src"] = tok, "laptop"; done.set()
 
         def log_message(self, *a):
             pass
@@ -81,18 +149,19 @@ def _wait_for_request_token(port):
                 text = input("Paste the address the browser landed on (or just finish the login in the browser): ").strip()
             except EOFError:
                 return
-            q = urllib.parse.parse_qs(urllib.parse.urlparse(text).query)
-            tok = (q.get("request_token") or [None])[0] or (text if text.isalnum() and len(text) > 10 else None)
-            if tok:
-                result["token"] = tok; done.set()
+            tok = _token_from(text)
+            if tok and not done.is_set():
+                result["token"], result["src"] = tok, "laptop"; done.set()
             else:
                 print("No request_token found in that text. Try again.")
 
     threading.Thread(target=ask, daemon=True).start()
+    if url:
+        threading.Thread(target=_telegram_login, args=(url, result, done), daemon=True, name="tg-login").start()
     done.wait()
     if server:
         server.shutdown()
-    return result["token"]
+    return result["token"], result.get("src", "laptop")
 
 
 def get_client(force_new=False, interactive=True):
@@ -123,9 +192,25 @@ def get_client(force_new=False, interactive=True):
         webbrowser.open(url)
     except Exception:
         pass
-    req = _wait_for_request_token(port)
-    s = kite.generate_session(req, api_secret)
+    req, src = _wait_for_request_token(port, url)
+    try:
+        s = kite.generate_session(req, api_secret)
+    except KiteError as ex:
+        _tg_say(f"❌ Kite login code was not accepted ({ex}). It works only once and for ~5 minutes - "
+                "restart IndexSignals and log in again.")
+        raise
     _write(_ta_db(), kite.access_token, today)
     _write(config.DB_PATH, kite.access_token, today)
     print(f"Logged in as {s.get('user_name', '')}. Token saved for today.")
+    _tg_say(f"✅ Kite login done ({'from your phone' if src == 'phone' else 'on the laptop'}) at {config.now_ist():%H:%M}. "
+            "IndexSignals is starting.")
     return kite
+
+
+def _tg_say(text):
+    try:
+        from .telegram import Telegram
+        tg = Telegram()
+        if tg.ready: tg.send(text)
+    except Exception:
+        pass

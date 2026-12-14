@@ -491,3 +491,15 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   sig.extra["level_ahead"]; "on" drops the signal. Study 07..14-Dec, 90 alerts: kept +Rs111 avg, would-skip -Rs275 avg.
   Judge the marked alerts at the 18-Dec review, then settings.json strategies.SC3V/SC7M.level_filter = "on" if they keep
   losing. test_level_filter: replay 07..14-Dec, watch = off + marks (~1/3 marked), on = watch - marked.
+- 15-Dec daily Kite login (user: can it be automated?). Zerodha: manual login once a day is an exchange rule, no automatic
+  token refresh for individual users, they advise against automating it (no TOTP/password scripts - not built). Built
+  instead (login from laptop OR phone, whichever first):
+  * auth._telegram_login: the login link goes to your Telegram; log in on the phone, the phone shows "can't be reached"
+    (address points at the laptop) - send that address to the bot; only your chat id is accepted, older messages are
+    skipped, a message without a code gets a help reply; the laptop redirect / console paste still work in parallel.
+    Telegram "✅ Kite login done (from your phone / on the laptop)" or "❌ code not accepted". Reminders 08:45 and 09:05.
+  * Auto start moved 09:00 -> 08:30 (re-run Enable-AutoStart.bat). New task "IndexSignals 09:10 check" (Start bat
+    --check): starts the app only if it is not running (never stops a running copy) + Telegram notice.
+  * Start bat --auto stops the old copy ONLY before 09:15 (a late run after the laptop was off must never kill a copy
+    started by hand that may hold a position).
+  test_phone_login P1-P6 + reminders.

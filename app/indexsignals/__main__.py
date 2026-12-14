@@ -88,6 +88,8 @@ def main():
         if not running:
             with socket.socket() as sk:
                 running = sk.connect_ex(("127.0.0.1", 8765)) == 0
+        if running and "--check" in sys.argv:
+            print("09:10 check: IndexSignals is running. Nothing to do."); return
         if running:
             print("IndexSignals is already running - this second copy will not start (it would send every alert twice).\n"
                   "Opening the running copy's dashboard. You can close this window.")
@@ -96,9 +98,12 @@ def main():
                 import time; time.sleep(8)
             return
         now = config.now_ist()
-        if "--auto" in sys.argv and (now.weekday() >= 5 or now.hour * 60 + now.minute > 15 * 60 + 30):
+        if ("--auto" in sys.argv or "--check" in sys.argv) and (now.weekday() >= 5 or now.hour * 60 + now.minute > 15 * 60 + 30):
             print(f"Auto start: market is closed now ({now:%a %d-%b %H:%M}). Nothing to do."); return
         tg = Telegram(outbox=True)
+        if "--check" in sys.argv:          # 15-Dec: the 09:10 check found no running app (closed, crashed, or the laptop slept)
+            tg.send(f"⚠️ IndexSignals was not running at {now:%H:%M} - starting it now. "
+                    "(If today is a market holiday it stops by itself after 09:35.)")
         if not tg.ready:
             print("Telegram is not set up yet - alerts will show only in this window. Run Setup-Telegram.bat to connect it.")
         import threading, webbrowser
