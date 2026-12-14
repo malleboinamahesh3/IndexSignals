@@ -23,6 +23,8 @@ at once, lots from settings (default 1), trail = the alert's tested rule from yo
 rule), closed also by the alert's index stop / strategy exit / 15:15, or by "Close order". A rejection (e.g. funds) is only
 reported - it does not stop anything else.
 """
+import json
+import os
 import sqlite3
 import threading
 import time
@@ -231,6 +233,10 @@ class AutoTrader:
         self.cfg = cfg
         self.mode = cfg["mode"] if cfg["mode"] in ("off", "shadow", "live") else "off"
         self.clock, self.notify_fn, self.price, self.quote = clock, notify, price_fn, quote_fn
+        if self.mode == "live" and cfg.get("live_day") != clock().strftime("%Y-%m-%d"):
+            self.mode = "shadow"                  # 14-Dec: LIVE lasts one day - each morning you switch it on yourself
+            self._persist({"mode": "shadow"})
+            print(f"[auto {self.book}] LIVE was switched on for an earlier day - starting in SHADOW (switch to LIVE on the dashboard).")
         self.db = db_path or config.DB_PATH
         self.halted = None
         self.kill_requested = False
@@ -255,6 +261,29 @@ class AutoTrader:
                 self.halted = "static IP not set in Settings (auto.static_ip) - live orders are blocked"
             elif self.book == "scalp":            # one book takes over left-over positions after a restart
                 self._recover()
+
+    def _persist(self, patch):
+        """Write this book's settings to settings.json (merge), e.g. the mode going back to SHADOW."""
+        try:
+            path = config.SETTINGS_PATH; data = {}
+            if os.path.exists(path):
+                with open(path, encoding="utf-8-sig") as f: data = json.load(f)
+            data.setdefault(self.key, {}).update(patch)
+            with open(path, "w", encoding="utf-8") as f: json.dump(data, f, indent=2)
+        except Exception as ex:
+            print(f"[auto {self.book}] could not save settings: {ex}")
+
+    def back_to_shadow(self, why="market closed"):
+        """After the close (or at the next start) LIVE goes back to SHADOW; a real open position keeps it LIVE."""
+        with self.lock:
+            if self.mode != "live" or self.active(): return False
+            self.mode = "shadow"; self.broker = SimBroker(self.price)
+            self.realised = self._today_sum("pnl_rs"); self.realised_manual = self._today_sum("pnl_rs", "manual")
+            self.entries = self._today_count()
+        self._persist({"mode": "shadow"})
+        nm = "Index" if self.book == "index" else "Scalp"
+        self.notify_fn(f"🌙 {nm} auto-orders back to SHADOW ({why}). Switch to LIVE on the dashboard tomorrow morning if you want real orders.", True)
+        return True
 
     # ------------------------------------------------------------ storage
     def _con(self): return sqlite3.connect(self.db, timeout=10)
@@ -706,6 +735,7 @@ class AutoTrader:
                 if mode == "live":
                     if self.kite is None: return False, "Live needs the running engine with a Kite login."
                     self.broker = KiteBroker(self.kite)
+                    self.cfg["live_day"] = self._today(); self._persist({"live_day": self._today()})   # LIVE for today only
                 elif not isinstance(self.broker, SimBroker):
                     self.broker = SimBroker(self.price)
                 self.mode = mode
@@ -751,6 +781,7 @@ class AutoTrader:
             self.tick(self.clock()); time.sleep(2)
         for p in self.active():
             self.say(p, "⚠️ MANUAL CHECK NEEDED in Kite: position may still be open at end of day", important=True)
+        self.back_to_shadow("market closed")
 
     def _recover(self):
         """Live start-up: an MIS option position from an earlier run today (our tagged orders) is taken over again:

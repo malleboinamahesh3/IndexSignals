@@ -463,3 +463,7 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   stop 10 / lock 15 -> Rs35,431, 53% won, 4/5 good days, +13,718 without best day (recommended); stop 10 / lock 20 -> Rs47,863
   but 3/5 days; no lock at all -> Rs12,104 (lock is needed). Pattern: early locks cut winners; 10% stop cuts losers.
   SC4 / SC5 lose under every exit. Caveats: 5 days, ATM strikes on SENSEX (band strikes from 14-Dec), win rate ~50%.
+- 14-Dec (user): LIVE lasts one day. apply(live) stores live_day=today; finish() (after the 15:15 exits) calls back_to_shadow()
+  -> mode SHADOW saved + Telegram "🌙 ... back to SHADOW"; at start, a LIVE saved on an earlier day starts as SHADOW (covers the
+  app being closed before the end of day). A real open position keeps LIVE. Same-day restart stays LIVE (position recovery).
+  Both books. Dashboard label: "live (real orders - today only, back to shadow after the close)".

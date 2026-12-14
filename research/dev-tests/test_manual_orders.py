@@ -128,7 +128,7 @@ class LiveSim(SimBroker):
 br = LiveSim(lambda sym: P.get(sym)); P[ITM] = 215.0
 br.place(exchange="NFO", tradingsymbol=ITM.split(":")[1], transaction_type="SELL", quantity=65, product="MIS", order_type="SL",
          price=159.6, trigger_price=168.0, validity="DAY", tag="IS7S1")
-a, _ = make({"mode": "live", "static_ip": "1.2.3.4"}, broker=br)
+a, _ = make({"mode": "live", "live_day": "2026-12-04", "static_ip": "1.2.3.4"}, broker=br)
 p = a.positions[0] if a.positions else None
 check("M14 restart resumes the position", p is not None and p.state == "OPEN" and p.sl_id == "SIM1" and abs(p.level + 20) < 0.1,
       f"{p and p.state} level {p and round(p.level, 1)}")
@@ -186,7 +186,7 @@ class LiveFunds(SimBroker):
     def funds(self): return self.cash
     def positions(self): return []
 br = LiveFunds(lambda sym: P.get(sym)); P[ATM] = 190.0
-a, _ = make({"mode": "live", "static_ip": "1.2.3.4"}, broker=br); a._ip = (AT.time.time() + 1e6, "1.2.3.4")
+a, _ = make({"mode": "live", "live_day": "2026-12-04", "static_ip": "1.2.3.4"}, broker=br); a._ip = (AT.time.time() + 1e6, "1.2.3.4")
 ok, msg = a.manual_take(alert(60), "ATM", CLOCK["t"])
 check("M18 button refuses when Kite money is short", not ok and "Not enough money" in msg, msg)
 sc = types.SimpleNamespace(id=61, strategy=types.SimpleNamespace(id="SC1", premium_target=None), index="NIFTY",
@@ -216,7 +216,7 @@ class LivePos(SimBroker):
     def funds(self): return 1e9
     def positions(self): return [{"tradingsymbol": ATM.split(":")[1], "product": "MIS", "quantity": self.qty, "sell_price": 205.0 if self.qty == 0 else 0}]
 br = LivePos(lambda sym: P.get(sym)); P[ATM] = 190.0
-a, _ = make({"mode": "live", "static_ip": "1.2.3.4"}, broker=br); a._ip = (AT.time.time() + 1e6, "1.2.3.4")
+a, _ = make({"mode": "live", "live_day": "2026-12-04", "static_ip": "1.2.3.4"}, broker=br); a._ip = (AT.time.time() + 1e6, "1.2.3.4")
 ok, msg = a.manual_take(alert(70), "ATM", CLOCK["t"]); run(a, 1); p = a.positions[-1]
 check("M19 open with exchange stop", p.state == "OPEN" and br.book[p.sl_id]["status"] == "TRIGGER PENDING")
 br.qty = 0; p.t_pos = 0; run(a, 2)                     # you exited in Kite (e.g. modified the stop to market / cancelled + sold)
@@ -224,7 +224,7 @@ sells = [o for o in br.book.values() if o["transaction_type"] == "SELL" and o["o
 check("M19 closed outside: stop cancelled, no extra sell", p.state == "CLOSED" and p.exit_reason == "closed by you in Kite"
       and br.book[p.sl_id]["status"] == "CANCELLED" and not sells, f"{p.state} {p.exit_reason} price {p.exit_price}")
 # you cancel only the stop in Kite (position still open) -> app protects: places an exit (position still there)
-br2 = LivePos(lambda sym: P.get(sym)); a, _ = make({"mode": "live", "static_ip": "1.2.3.4"}, broker=br2); a._ip = (AT.time.time() + 1e6, "1.2.3.4")
+br2 = LivePos(lambda sym: P.get(sym)); a, _ = make({"mode": "live", "live_day": "2026-12-04", "static_ip": "1.2.3.4"}, broker=br2); a._ip = (AT.time.time() + 1e6, "1.2.3.4")
 a.manual_take(alert(71), "ATM", CLOCK["t"]); run(a, 1); p = a.positions[-1]
 br2.book[p.sl_id]["status"] = "CANCELLED"; run(a, 3)
 check("M19 stop cancelled in Kite, position open: app closes it safely", p.state == "CLOSED", p.exit_reason)

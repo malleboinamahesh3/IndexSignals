@@ -135,7 +135,7 @@ PX["p"] = 79.5; br.orders(); PX["p"] = 70; run(a, 6)
 check("13 gap through stop: closed via exit order", p.state == "CLOSED", f"{p.exit_reason} @ {p.exit_price}")
 
 # 14. live without static IP -> blocked
-a = AutoTrader({"auto": {"mode": "live"}}, lambda: CLOCK["t"], lambda *x: None, lambda s: 1, lambda s: (1, 1, 1),
+a = AutoTrader({"auto": {"mode": "live", "live_day": "2026-12-04"}}, lambda: CLOCK["t"], lambda *x: None, lambda s: 1, lambda s: (1, 1, 1),
                broker=types.SimpleNamespace(live=True, orders=lambda: {}, positions=lambda: []), db_path=tempfile.mktemp())
 check("14 live blocked without static IP", a.halted and "static IP" in a.halted)
 
@@ -172,7 +172,7 @@ check("18 stop move retried next tick", p.state == "OPEN" and t_fail == 80.0 and
 
 
 # 19. two registered IPs: either one passes, anything else blocks
-a = AutoTrader({"auto": {"mode": "live", "static_ip": "122.175.38.165, 223.230.2.93"}}, lambda: CLOCK["t"], lambda *x: None, lambda s: 1,
+a = AutoTrader({"auto": {"mode": "live", "live_day": "2026-12-04", "static_ip": "122.175.38.165, 223.230.2.93"}}, lambda: CLOCK["t"], lambda *x: None, lambda s: 1,
                lambda s: (1, 1, 1), broker=types.SimpleNamespace(live=True, orders=lambda: {}, positions=lambda: []), db_path=tempfile.mktemp())
 import indexsignals.autotrade as ATM
 ok = []
