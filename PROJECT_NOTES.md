@@ -472,3 +472,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   stop = its low (high), target 1:2, ITM option, claims 80% win. Test on APP days 03..11-Dec with real Dhan ITM prices:
   as described 41 trades, 32% won, -Rs27,157, 2/7 good days; 9 variants (slope, 1:1/1:1.5, candle types, 3-min) all lose;
   1-min version flat (+Rs634 / 78 trades, 44%). Overlaps SC1 (EMA pullback) and SC3V. Verdict: not worth adding.
+- 14-Dec support/resistance study (user asked): app days 03..11-Dec, real ITM option prices; level sets prior-day H/L/C,
+  floor pivots, intraday 5-min swing levels, round numbers; setups bounce / breakout / break-and-retest; 1:2 or next level.
+  30 variants: most lose (swing-level and round-number setups worst; retests poor). Only prior-day high/low BREAKOUT looks
+  good: 20 trades, 55% won, +Rs15,566 to next level (+7,729 without best day, 4/6 good days), mostly NIFTY. Best of 30 on
+  7 days -> treat as a lead, not proof. Overlaps A1 (Oops, prior-day H/L) and B1 (Camarilla). Not built; offered as paper.
