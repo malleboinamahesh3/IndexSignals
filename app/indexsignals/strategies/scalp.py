@@ -28,6 +28,8 @@ EX1   EXPIRY-DAY gamma burst (07-Dec, designed on 5 yrs of REAL same-day option 
       13-Dec: EX1T merged into EX1 - option "use_ladder": true = EX1T's exit below.
 EX1T  (now EX1 option) Same entry, stop -40% + the scalp ladder x3 (+15->+9, +24->+15, +30->+24, +45->+39, +60->+54, then +15 steps):
       higher win rate (SENSEX 70% / +Rs696).  Small samples (one trade on ~1 in 8 expiry days) - paper first.
+SC9   (14-Dec) Prior-day breakout: 5-min close through yesterday's high/low/close, buy the break of that candle; index stop
+      = the candle's other end, target = next prior-day level (else 2x risk). Paper - see the class.
 SC8   Inside-bar breakout in trend: 5-min inside bar, EMA20 sloping with the trend, VWAP side; buy the mother bar's break
       within 2 bars.                                                       5 yrs (model): 70-71% / 64%, ~2.4 a day.
 
@@ -343,6 +345,70 @@ class SC8(_Scalp):
                 return [Signal(1, f"5-min inside bar in an up-trend; broke the mother bar's high {H[j - 1]:,.1f} (above VWAP)")]
             if e[j] < e[j - 3] and C[j] < e[j] and l[k] < L[j - 1] and (len(seg_l) == 0 or seg_l.min() >= L[j - 1]) and c[k] < v:
                 return [Signal(-1, f"5-min inside bar in a down-trend; broke the mother bar's low {L[j - 1]:,.1f} (below VWAP)")]
+        return []
+
+
+class SC9(_Scalp):
+    """14-Dec support/resistance study: yesterday's high, low and close are the levels. A 5-min candle that closes through
+    one of them (by >= 0.05%, the candle before closed on the other side) -> buy when a 1-min candle breaks that candle's
+    high (low for a put) within the next 5 minutes. Exits: index stop = the breakout candle's low (high); index target = the
+    next of yesterday's levels beyond the entry, else 2x the risk; else 15:15. Premium stop -40% only as a safety net.
+    Max 3 a day, one at a time, entries 09:30-14:30. App days 03..11-Dec with real ITM option prices: 20 trades, 55% won,
+    +Rs15,566 (+7,729 without the best day), 4/6 good days - best of 30 support/resistance variants, so PAPER until proven."""
+    id = "SC9"; name = "Prior-Day Breakout"
+    source = "14-Dec support/resistance study (research/scripts/support_resistance_appdays.py): app days, real option prices"
+    exits = {"NIFTY": (40, 0, 0), "SENSEX": (40, 0, 0)}   # safety net only - the index stop/target do the work
+    trail_ladder = None
+    exit_note = "index stop = breakout candle's other end, target = next prior-day level (else 2x risk), 15:15; -40% safety stop"
+    first_min = 15                                       # 09:30 (first breakout candle 09:25-09:30)
+    last_min = 315                                       # 14:30
+    buf, rr, max_day = 0.0005, 2.0, 3
+    params = ("buf", "rr", "max_day")
+
+    def __init__(self):
+        self._lv = {}; self._n = {}
+
+    def _levels(self, f, d):
+        key = (getattr(f, "sym", ""), str(f.days[d]))
+        if key not in self._lv:
+            v = None
+            if d >= 1:
+                o, h, l, c, _ = f.minute_data(d - 1)
+                if len(c): v = (float(h.max()), float(l.min()), float(c[-1]))
+            self._lv[key] = v
+            if len(self._lv) > 50: self._lv.pop(next(iter(self._lv)))
+        return self._lv[key]
+
+    def minute_entries(self, f, d, k):
+        x = self._data(f, d, k)
+        if x is None: return []
+        o, h, l, c = x
+        LV = self._levels(f, d)
+        if not LV: return []
+        nkey = (getattr(f, "sym", ""), str(f.days[d]))
+        if self._n.get(nkey, 0) >= self.max_day: return []
+        j = (k // 5) - 1                                  # last 5-min candle completed before minute k
+        if j < 1: return []
+        a = j * 5; k_in = a + 4                           # candle j = minutes a..a+4, closed at k_in
+        if not (k_in < k <= k_in + 5): return []
+        H, L, C = h[a:a + 5].max(), l[a:a + 5].min(), c[a + 4]; pC = c[a - 1]
+        seg_h, seg_l = h[k_in + 1:k], l[k_in + 1:k]
+        names = {LV[0]: "yesterday's high", LV[1]: "yesterday's low", LV[2]: "yesterday's close"}
+        for lvl in sorted(LV):
+            if pC <= lvl and C >= lvl * (1 + self.buf) and h[k] > H and (len(seg_h) == 0 or seg_h.max() <= H):
+                risk = H - L
+                nxt = [v for v in LV if v > H * 1.0005]
+                tgt = min(nxt) if nxt else H + self.rr * risk
+                self._n[nkey] = self._n.get(nkey, 0) + 1
+                return [Signal(1, f"5-min close above {names[lvl]} {lvl:,.1f}; broke that candle's high {H:,.1f}",
+                               index_stop=float(L), index_target=float(tgt))]
+            if pC >= lvl and C <= lvl * (1 - self.buf) and l[k] < L and (len(seg_l) == 0 or seg_l.min() >= L):
+                risk = H - L
+                nxt = [v for v in LV if v < L * 0.9995]
+                tgt = max(nxt) if nxt else L - self.rr * risk
+                self._n[nkey] = self._n.get(nkey, 0) + 1
+                return [Signal(-1, f"5-min close below {names[lvl]} {lvl:,.1f}; broke that candle's low {L:,.1f}",
+                               index_stop=float(H), index_target=float(tgt))]
         return []
 
 

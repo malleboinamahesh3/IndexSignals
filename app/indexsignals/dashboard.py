@@ -377,6 +377,7 @@ def create_app(engine=None, strategies=None):
         if mine:
             return f"your settings: stop {c['stop']:g}%, lock +{c['min_lock']:g}% once crossed, raise every {c['lock_step']:g}%"
         stop, step, gap = s.exit_rule(sym)
+        if getattr(s, "exit_note", None): return s.exit_note
         if getattr(s, "premium_target", None): return f"stop {stop:g}%, target +{s.premium_target:g}%"
         if getattr(s, "trail_ladder", None): return f"stop {stop:g}%, ladder trail"
         return f"stop {stop:g}%, trail {step:g}/{gap:g}"

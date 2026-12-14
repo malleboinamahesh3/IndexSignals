@@ -1,0 +1,21 @@
+exits,filter,n,won,total,good,no_best,skipped,skipped_rs
+strategy's own exits,none,74,74,2435,2/5,-14193,0,
+strategy's own exits,skip prev H/L within 0.1%,69,75,1194,3/5,-10198,5,1240.0
+strategy's own exits,skip prev H/L within 0.2%,60,75,3274,2/5,-8117,14,-840.0
+strategy's own exits,skip prev H/L within 0.3%,53,72,546,2/5,-10846,21,1889.0
+strategy's own exits,skip prev H/L/C within 0.1%,58,72,-4049,3/5,-13557,16,6484.0
+strategy's own exits,skip prev H/L/C within 0.2%,43,67,-5032,2/5,-14541,31,7467.0
+strategy's own exits,skip prev H/L/C within 0.3%,37,62,-7525,2/5,-17033,37,9959.0
+strategy's own exits,skip prev+pivots within 0.1%,47,81,8416,4/5,-3419,27,-5982.0
+strategy's own exits,skip prev+pivots within 0.2%,19,89,13568,4/5,4283,55,-11133.0
+strategy's own exits,skip prev+pivots within 0.3%,12,92,13351,3/3,6067,62,-10916.0
+stop 20 | lock 5 once ,none,74,73,896,2/5,-11193,0,
+stop 20 | lock 5 once ,skip prev H/L within 0.1%,69,74,2358,3/5,-7241,5,-1462.0
+stop 20 | lock 5 once ,skip prev H/L within 0.2%,60,73,4277,2/5,-5322,14,-3381.0
+stop 20 | lock 5 once ,skip prev H/L within 0.3%,53,70,679,2/5,-8920,21,217.0
+stop 20 | lock 5 once ,skip prev H/L/C within 0.1%,58,71,-5604,2/5,-14412,16,6500.0
+stop 20 | lock 5 once ,skip prev H/L/C within 0.2%,43,65,-5587,2/5,-14394,31,6483.0
+stop 20 | lock 5 once ,skip prev H/L/C within 0.3%,37,59,-8539,2/5,-17347,37,9435.0
+stop 20 | lock 5 once ,skip prev+pivots within 0.1%,47,79,7073,4/5,-1735,27,-6177.0
+stop 20 | lock 5 once ,skip prev+pivots within 0.2%,19,84,13513,4/5,4705,55,-12617.0
+stop 20 | lock 5 once ,skip prev+pivots within 0.3%,12,92,13564,3/3,4756,62,-12668.0

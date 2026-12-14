@@ -477,3 +477,11 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   30 variants: most lose (swing-level and round-number setups worst; retests poor). Only prior-day high/low BREAKOUT looks
   good: 20 trades, 55% won, +Rs15,566 to next level (+7,729 without best day, 4/6 good days), mostly NIFTY. Best of 30 on
   7 days -> treat as a lead, not proof. Overlaps A1 (Oops, prior-day H/L) and B1 (Camarilla). Not built; offered as paper.
+- 14-Dec (user: "both") SC9 Prior-Day Breakout added, PAPER on both indices (dashboard only): 5-min close through yesterday's
+  H/L/C by >=0.05% -> buy the break of that candle within 5 min; index stop = candle's other end, target = next prior-day
+  level else 2x risk, 15:15; -40% premium safety stop; max 3/day, one at a time, 09:30-14:30. test_sc9 replays 03..11-Dec
+  through the class: the same 20 entries as the study. Strategies page shows its exit via `exit_note`.
+  Level FILTER for live scalps (SC3V/SC7M/SC8), 03..11-Dec (74 alerts, real prices): skip when yesterday's H/L/C or a floor
+  pivot (P/R1/S1) is within X% AHEAD of the entry. Prev H/L only: no help. Prev+pivots 0.1%: 47 kept, +Rs7,073 vs +Rs896
+  (your exits 20/5/5), 4/5 good days; 0.2%: 19 kept, +Rs13,513. 14-Dec (not in the study, app's own results): 0.2% kept 8
+  +Rs881 vs all 16 -Rs2,892. Promising but skips many trades; NOT applied - user to decide.
