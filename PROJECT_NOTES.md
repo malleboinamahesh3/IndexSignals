@@ -467,3 +467,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   -> mode SHADOW saved + Telegram "🌙 ... back to SHADOW"; at start, a LIVE saved on an earlier day starts as SHADOW (covers the
   app being closed before the end of day). A real open position keeps LIVE. Same-day restart stays LIVE (position recovery).
   Both books. Dashboard label: "live (real orders - today only, back to shadow after the close)".
+- 14-Dec (user asked to check a YouTube "9 EMA" scalping strategy, Bull Runner, transcript in Telugu): 5-min chart, 9 EMA
+  must slope; candle touches EMA and closes on the trend side (hammer / normal / big); entry on break of its high (low),
+  stop = its low (high), target 1:2, ITM option, claims 80% win. Test on APP days 03..11-Dec with real Dhan ITM prices:
+  as described 41 trades, 32% won, -Rs27,157, 2/7 good days; 9 variants (slope, 1:1/1:1.5, candle types, 3-min) all lose;
+  1-min version flat (+Rs634 / 78 trades, 44%). Overlaps SC1 (EMA pullback) and SC3V. Verdict: not worth adding.
