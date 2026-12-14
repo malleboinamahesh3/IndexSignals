@@ -323,7 +323,7 @@ function abHTML(bk){ const P=bk+'_', idx=bk==='index';
         <label>Max premium per lot ₹</label><input id="${P}prem" type="number">
         <label>Lots per "Take order" click</label><input id="${P}lots" type="number" min="1" max="10">
         <label>Lots per auto trade</label><input id="${P}alots" type="number" min="1" max="10">
-        <label>${idx?'Index exits (ALL index alerts, live + paper)':'Live scalp exits'}</label><select id="${P}se_on"><option value="1">use my settings below</option><option value="0">off (each strategy's own exits)</option></select>
+        <label>${idx?'Index exits (ALL index alerts, live + paper)':'Scalp exits (ALL scalps, live + paper; not SC9 / EX1)'}</label><select id="${P}se_on"><option value="1">use my settings below</option><option value="0">off (each strategy's own exits)</option></select>
         <label>Stop-loss %</label><input id="${P}se_stop" type="number" step="0.5" min="1" max="90">
         <label>Minimum profit lock %</label><input id="${P}se_min" type="number" step="0.5" min="0.5" title="Once profit crosses this %, it is locked: falling back to it sells">
         <label>Raise the lock every %</label><input id="${P}se_step" type="number" step="0.5" min="0.5" title="e.g. min 5, every 5: +15% locks 10, +20% locks 15">
@@ -360,7 +360,7 @@ async function autoB(bk){ abInit(bk); const P='#'+bk+'_';
   const sv=a.saved||{}, ex=(bk==='index'?sv.index_exit:sv.scalp_exit)||{};
   $(P+'stat').innerHTML=(a.engine===false?'<span class="mut">Live engine not running (view only).</span> ':'')+
     `Trades <b>${(a.strategies||[]).join(', ')||'no strategies yet'}</b> on <b>${(a.indices||[]).join(', ')}</b>${bk==='index'?' · '+(sv.leg||'ITM')+' line':''}, ${sv.lots||1} lot(s) · today ${a.entries}/${a.max_trades} trades · result <b class="${cls(a.realised)}">₹${fmt(a.realised,0)}</b> (stop at −₹${fmt(a.max_daily_loss,0)})${ipok}`+
-    (ex.on===false?'':`<br>Exits${bk==='index'?' for ALL index alerts':' for live scalps'}: stop −${ex.stop}% · lock +${ex.min_lock}% once crossed · raise every ${ex.lock_step}%`)+
+    (ex.on===false?'':`<br>Exits${bk==='index'?' for ALL index alerts':' for all scalps (not SC9 / EX1)'}: stop −${ex.stop}% · lock +${ex.min_lock}% once crossed · raise every ${ex.lock_step}%`)+
     (a.halted?`<br><b class="dn">Stopped for today: ${esc(a.halted)}</b>`:'');
   if(!$(P+'m').dataset.f){$(P+'m').value=sv.mode; if(bk==='scalp') $(P+'ip').value=sv.static_ip||''; else {$(P+'ipv').textContent=sv.static_ip||'(none yet)'; $(P+'leg').value=sv.leg||'ITM';}
     const on=new Set(sv.strategies||[]), ch=(a.choices||[]).slice(); (sv.strategies||[]).forEach(x=>{if(!ch.some(c=>c.id===x)) ch.push({id:x,title:x+' (no longer exists)',tiers:{}});});

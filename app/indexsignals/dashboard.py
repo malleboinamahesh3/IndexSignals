@@ -370,7 +370,8 @@ def create_app(engine=None, strategies=None):
         st_ = config.load_settings()
         if getattr(s, "section", "index") == "scalp":
             c = {**SCALP_EXIT_DEFAULT, **((st_.get("auto") or {}).get("scalp_exit") or {})}
-            mine = c.get("on") and s.tier(sym) == "live" and s.id.startswith("SC")
+            from .strategies.base import uses_scalp_exit
+            mine = c.get("on") and uses_scalp_exit(s)
         else:
             c = {**INDEX_DEFAULTS["index_exit"], **((st_.get("auto_index") or {}).get("index_exit") or {})}
             mine = bool(c.get("on"))

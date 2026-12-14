@@ -26,7 +26,7 @@ from .frame import Frame
 from .instruments import Options, quote_name
 from .market import Market, OPEN_MIN
 from .strategies import load_all
-from .strategies.base import trail_level, trail_text, scalp_exit_plan, scalp_exit_text
+from .strategies.base import trail_level, trail_text, scalp_exit_plan, uses_scalp_exit, scalp_exit_text
 
 ARROW = {1: "🟢 BUY CALL", -1: "🔴 BUY PUT"}
 
@@ -644,7 +644,7 @@ class Engine:
             self._notify(None, f"Skipped {s.id} {sym}: option spread {spread:.1f}% too wide", live=False, kind="skip"); return
         stop, step, gap = s.exit_rule(sym)
         ladder, target, own = getattr(s, "trail_ladder", None), getattr(s, "premium_target", None), False
-        if s.id.startswith("SC") and (tier == "live" or s.id in self._scalp_auto_ids()):   # 14-Dec: also scalps that place real orders
+        if uses_scalp_exit(s):     # 14-Dec night: ALL scalps (live, paper, auto orders) follow your exits, except SC9 / EX1
             plan = scalp_exit_plan(self._scalp_exit_cfg())
             if plan: (stop, step, gap, ladder, target), own = plan, True
         if getattr(s, "section", "index") != "scalp":            # 13-Dec: ALL index trades (live, paper, CF) - your settings only

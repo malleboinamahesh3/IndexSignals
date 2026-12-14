@@ -104,6 +104,15 @@ def scalp_exit_plan(cfg):
     return stop, s, 0.0, ((m, m), (m + 2 * s, m + s)), None
 
 
+OWN_EXIT_SCALPS = ("SC9",)     # keep their own tested exits: SC9 (index stop/target); EX1 is not "SC" (expiry design)
+
+
+def uses_scalp_exit(s):
+    """14-Dec night (user): every scalp - live, paper and auto orders - follows your scalp exit settings, so paper results
+    show what the strategy would earn with your real exits. Exceptions: OWN_EXIT_SCALPS and the EX expiry strategies."""
+    return s.id.startswith("SC") and s.id not in OWN_EXIT_SCALPS
+
+
 def scalp_exit_text(stop, ladder, step):
     m = ladder[0][1]
     return (f"Your exits: stop −{stop:g}% · once +{m:g}% is crossed, +{m:g}% is locked (falls back to it = sell) · "

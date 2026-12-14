@@ -503,3 +503,9 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   * Start bat --auto stops the old copy ONLY before 09:15 (a late run after the laptop was off must never kill a copy
     started by hand that may hold a position).
   test_phone_login P1-P6 + reminders.
+- 14-Dec night: user STOPPED taking Finest orders (losing too) - the app's own live orders are the test now (no more daily
+  Finest comparisons unless asked). User set scalp exits 10/15/5 (and index exits) in the panels.
+  User left it to me -> ALL scalps (live, paper, auto orders) now follow the scalp exit settings, so paper results show
+  what a strategy would earn with the real exits (fair promote/demote). Exceptions: SC9 (index stop/target, its tested
+  exit) and EX1 (expiry design -50/+100). base.uses_scalp_exit / OWN_EXIT_SCALPS; engine._enter + Strategies page use it;
+  panel label "Scalp exits (ALL scalps ...)". test_scalp_exit_all E1-E6. Suggested to user: untick SC4 from auto orders.
