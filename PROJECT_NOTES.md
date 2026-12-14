@@ -457,3 +457,9 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   closes them at the bid first ("closed: switched SHADOW -> LIVE"); a REAL open position still blocks a mode change.
   (3) Applied the SC7M late-entry filter: max_prior_move 0.3% (momentum entries only; 0 = off). Replay check: every removed
   signal that was an app trade had mv30 > 0.3%.
+- 14-Dec exit test on APP days (Dhan wide data 03..11-Dec; 338 of 382 scalp alerts matched to their real option, 14-Dec not yet
+  on Dhan). Live set SC3V/SC7M/SC8 (74 alerts), your-settings form (lock m once +m crossed, raise every 5):
+  stop 20 / lock 5 (current) Rs896 total, 73% won, 2/5 good days, -11,193 without best day = WORST of all tested.
+  stop 10 / lock 15 -> Rs35,431, 53% won, 4/5 good days, +13,718 without best day (recommended); stop 10 / lock 20 -> Rs47,863
+  but 3/5 days; no lock at all -> Rs12,104 (lock is needed). Pattern: early locks cut winners; 10% stop cuts losers.
+  SC4 / SC5 lose under every exit. Caveats: 5 days, ATM strikes on SENSEX (band strikes from 14-Dec), win rate ~50%.
