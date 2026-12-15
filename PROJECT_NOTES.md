@@ -511,3 +511,9 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   panel label "Scalp exits (ALL scalps ...)". test_scalp_exit_all E1-E6. Suggested to user: untick SC4 from auto orders.
 - 15-Dec: Enable-AutoStart failed on the 2nd task ("The parameter is incorrect") - ":" is not allowed in a Windows task
   name. Renamed to "IndexSignals 0910 check". The 08:30 task was registered fine.
+- 15-Dec: Strategies page empty - /api/strategies 500 "bool is not JSON serializable": the paper "promote" flag was a numpy
+  bool, first evaluated fully when SC5 NIFTY passed 40 paper trades at >= 65% won (49, 76%). Wrapped in bool().
+  test_strategies_api rebuilds it (fails without the fix). Dashboard change -> restart the app.
+  15-Dec day: live alerts 18, -Rs475 (index A3/B1/IX x2 4/4 +4,734; SC3V 1/6 -5,273); confirm 3 lost -4,023; paper 25
+  -10,112 (SC9 first day 0/4 -6,864, SC5 SENSEX -3,221). Real order: B1 NIFTY 26000PE +Rs1,965 (index book live).
+  Level filter labelled 3 SC7M alerts, 2 won (+1,221) - no help today.

@@ -411,7 +411,7 @@ def create_app(engine=None, strategies=None):
                     win = (f.itm_pnl > 0).mean() * 100
                     r.update(fw_trades=len(f), fw_win=_num(win, 1), fw_avg=_num(f.itm_pnl.mean(), 1), fw_rs=_num(f.itm_rs.sum(), 0))
                     if r["tier"] == "paper":
-                        r["promote"] = len(f) >= PROMOTE["trades"] and win >= PROMOTE["win"] and f.itm_rs.mean() > 0
+                        r["promote"] = bool(len(f) >= PROMOTE["trades"] and win >= PROMOTE["win"] and f.itm_rs.mean() > 0)
                 rows.append(r)
         return jsonify({"rows": rows, "backtest_stamp": stamp, "promote_rule": PROMOTE, "real_note": REAL.get("note"), "real_stamp": REAL.get("stamp")})
 
