@@ -1,6 +1,6 @@
 param([switch]$Off)
 $name = "IndexSignals auto start"
-$check = "IndexSignals 09:10 check"
+$check = "IndexSignals 0910 check"   # no ":" allowed in a task name
 if ($Off) {
   Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
   Unregister-ScheduledTask -TaskName $check -Confirm:$false -ErrorAction SilentlyContinue

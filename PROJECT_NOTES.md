@@ -509,3 +509,5 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   what a strategy would earn with the real exits (fair promote/demote). Exceptions: SC9 (index stop/target, its tested
   exit) and EX1 (expiry design -50/+100). base.uses_scalp_exit / OWN_EXIT_SCALPS; engine._enter + Strategies page use it;
   panel label "Scalp exits (ALL scalps ...)". test_scalp_exit_all E1-E6. Suggested to user: untick SC4 from auto orders.
+- 15-Dec: Enable-AutoStart failed on the 2nd task ("The parameter is incorrect") - ":" is not allowed in a Windows task
+  name. Renamed to "IndexSignals 0910 check". The 08:30 task was registered fine.
