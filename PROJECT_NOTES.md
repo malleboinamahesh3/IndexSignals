@@ -526,3 +526,15 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   User OK -> level filter ON by default for SC3V / SC7M (labelled alerts are now skipped; settings can set "watch");
   SC9 switched OFF via new class attribute `enabled = False` (load_all honours it; settings strategies.SC9.enabled=true
   turns it back on). test_scalp_exit_all E7/E8.
+- 17-Dec evening TURN study (user: catch the swings seen on the 5-min HA chart; small candles before turns; RSI/MACD; OI).
+  research/scripts/turns/*. 17-Dec swings (>=0.15%): bottoms 09:55, 11:20, 13:30; tops 10:45, 12:50, 14:25. App alerts came
+  AT the ends of moves (sold 09:55-09:57 at the bottom, bought x5 10:45-10:51 at the top) - momentum-confirmation entries.
+  Signals on 11 app days (index proxy) + real ITM prices 03..11-Dec: HA flip, HA flip after leg, "small candles before
+  flip" (0/7), EMA9/20 cross, SAR flip, MACD hist turn, squeeze break -> none hold with real option prices.
+  RSI hook (5-min RSI14 <35 / >65 in last 3 bars, then turns back >= 3 pts) with exits 20/30/5: 31 trades, 55% won,
+  +Rs28,480 (03..11-Dec real prices), 5/7 good days, +19,345 without best day; index proxy 8/11 days incl. 14..17-Dec;
+  with 10/15/5 it loses. Noise: median 5-min candle 0.089% (75th 0.12%) vs 10% option stop ~0.13% index.
+  OI/volume (Dhan 03..11-Dec, strikes fixed per day): volume skew corr +0.49 with PAST 15m, ~0 with next 15/30m; strongest
+  OI/PCR readings right 53-56%, sign flips by day -> OI follows price intraday; not worth capturing live.
+  Exits on real alerts 03..11-Dec: live set SC3V/SC7M/SC8 10/15/5 +38,990, 15/25/5 +46,909, 15/20/5 +43,930, 20/30/5 +29,692.
+  SC4 03..11-Dec lost on every exit (10/15/5 -24,493, 0/5 days) - its good 15..17-Dec run is not enough to promote yet.
