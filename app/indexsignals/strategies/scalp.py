@@ -269,8 +269,8 @@ class _LevelFilter:
     ABOVE the entry (a PUT: that close BELOW) is buying into a wall. Study, app days 07..14-Dec, 90 live-scalp alerts, your
     exits: kept alerts +Rs111 avg, the skipped ones -Rs275 avg (SC3V -279, SC7M -285). Not for SC8 (breakouts fire AT levels
     by design - its skipped SENSEX trades were big winners).
-    level_filter: "watch" (default) = alert as usual, marked 'level ahead' so it can be judged; "on" = skip it; "off"."""
-    level_filter = "watch"
+    level_filter: "on" (default since 17-Dec) = skip it; "watch" = alert as usual, marked 'level ahead'; "off"."""
+    level_filter = "on"      # 17-Dec: ON (user OK). Watch mode 15..17-Dec: 10 labelled alerts, 2 won, -Rs5,565 (17-Dec 6/6 lost)
     level_pct = 0.1
 
     def _levels_check(self, f, d, k, sigs):
@@ -407,6 +407,7 @@ class SC9(_Scalp):
     Max 3 a day, one at a time, entries 09:30-14:30. App days 03..11-Dec with real ITM option prices: 20 trades, 55% won,
     +Rs15,566 (+7,729 without the best day), 4/6 good days - best of 30 support/resistance variants, so PAPER until proven."""
     id = "SC9"; name = "Prior-Day Breakout"
+    enabled = False      # 17-Dec: switched OFF (user OK) - paper 15..17-Dec 0/10, -Rs13,896. settings strategies.SC9.enabled=true to retry
     source = "14-Dec support/resistance study (research/scripts/support_resistance_appdays.py): app days, real option prices"
     exits = {"NIFTY": (40, 0, 0), "SENSEX": (40, 0, 0)}   # safety net only - the index stop/target do the work
     trail_ladder = None

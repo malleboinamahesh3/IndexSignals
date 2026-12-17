@@ -18,7 +18,7 @@ def load_all(settings=None):
             if issubclass(cls, Strategy) and cls is not Strategy and cls.__module__ == mod.__name__ and not cls.__dict__.get("abstract", False):
                 s = cls()
                 c = cfg.get(s.id, {})
-                if c.get("enabled", True) is False:
+                if c.get("enabled", cls.__dict__.get("enabled", True)) is False:     # class default, settings can override
                     continue
                 if "tiers" in c: s.tiers = {**s.tiers, **c["tiers"]}
                 if "exits" in c: s.exits = {**s.exits, **{k: tuple(v) for k, v in c["exits"].items()}}

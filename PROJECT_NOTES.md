@@ -517,3 +517,12 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   15-Dec day: live alerts 18, -Rs475 (index A3/B1/IX x2 4/4 +4,734; SC3V 1/6 -5,273); confirm 3 lost -4,023; paper 25
   -10,112 (SC9 first day 0/4 -6,864, SC5 SENSEX -3,221). Real order: B1 NIFTY 26000PE +Rs1,965 (index book live).
   Level filter labelled 3 SC7M alerts, 2 won (+1,221) - no help today.
+- 16-Dec: no real orders (index book LIVE 09:17-09:55 only, nothing fired). Live alerts 22, 5 won, -Rs9,785 on a -1.1% day;
+  11 of 20 losers stopped within 5 min. SC4 paper +4,326; SC5 NIFTY 0/6.
+- 17-Dec: app did not auto-start at 08:30 (laptop off/asleep?) - user started it 08:55. No real orders (both SHADOW). Live
+  alerts 14, 2 won, -Rs8,841; brief internet drops 12:17 / 13:10 / 15:01 (ticker reconnected). SC4 paper 8/11 +5,403
+  (3rd good day -> promote candidate); SC9 0/6 -7,032.
+  Level filter watch results 15..17-Dec: 10 labelled, 2 won, -Rs5,565 (17-Dec 6/6 lost, -5,302).
+  User OK -> level filter ON by default for SC3V / SC7M (labelled alerts are now skipped; settings can set "watch");
+  SC9 switched OFF via new class attribute `enabled = False` (load_all honours it; settings strategies.SC9.enabled=true
+  turns it back on). test_scalp_exit_all E7/E8.
