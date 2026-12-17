@@ -538,3 +538,15 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   OI/PCR readings right 53-56%, sign flips by day -> OI follows price intraday; not worth capturing live.
   Exits on real alerts 03..11-Dec: live set SC3V/SC7M/SC8 10/15/5 +38,990, 15/25/5 +46,909, 15/20/5 +43,930, 20/30/5 +29,692.
   SC4 03..11-Dec lost on every exit (10/15/5 -24,493, 0/5 days) - its good 15..17-Dec run is not enough to promote yet.
+- 17-Dec evening (user: "do the necessary changes as best you feel" + daily Dhan download):
+  * SC10 RSI Turn added, PAPER on both indices (dashboard only): 5-min RSI(14) (Wilder, warmed on yesterday's candles)
+    below 35 in one of the 3 candles before, then the closed candle turns it up > 3 -> CALL (mirror > 65 -> PUT);
+    09:30-14:45; own exits 20/30/5 (OWN_EXIT_SCALPS += SC10; trail_ladder ((30,30),(40,35))). test_sc10: 122/124 signals
+    equal to the study (2 early 04-Dec candles differ - warm-up).
+  * Scalp exits in settings.json changed 10/15/5 -> 15/25/5 (live set on 03..11-Dec real prices: +46,909 vs +38,990;
+    10% stop sits inside normal 5-min noise). Index exits unchanged (10/10/5, not studied yet).
+  * Daily Dhan download: `python -m indexsignals dhan daily` (Download-DhanData-Daily.bat, no pause, log
+    logs\dhan_daily.log) - last ~3 weeks, wide strikes, empty answers for the last 7 days NOT saved (retried), no combine;
+    Telegram on new days / token refused / no credentials. Task "IndexSignals Dhan daily" 07:45 Mon-Sat registered by
+    Enable-AutoStart.bat (user must re-run it). test_dhan_daily D1-D4.
+  * SC4: NOT promoted (lost every day 03..11-Dec on real prices).

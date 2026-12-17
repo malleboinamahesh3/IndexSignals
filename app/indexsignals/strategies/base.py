@@ -104,7 +104,7 @@ def scalp_exit_plan(cfg):
     return stop, s, 0.0, ((m, m), (m + 2 * s, m + s)), None
 
 
-OWN_EXIT_SCALPS = ("SC9",)     # keep their own tested exits: SC9 (index stop/target); EX1 is not "SC" (expiry design)
+OWN_EXIT_SCALPS = ("SC9", "SC10")   # keep their own tested exits: SC9 (index stop/target), SC10 (20/30/5); EX1 is not "SC"
 
 
 def uses_scalp_exit(s):

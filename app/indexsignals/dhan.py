@@ -146,7 +146,10 @@ def _day_path(sym, d):
     return os.path.join(OUT, sym, f"{d.year}", f"{d.isoformat()}.csv.gz")
 
 
-def download(years=5, wide=False, syms=("NIFTY", "SENSEX")):
+def download(years=5, wide=False, syms=("NIFTY", "SENSEX"), daily=False):
+    """daily=True (17-Dec, the scheduled morning task): only recent days, no combine step, and an EMPTY answer for a day in
+    the last 7 days is NOT saved - Dhan may simply not have published it yet, so it is asked again next run (a saved
+    empty file is never asked again). Returns the list of new days in daily mode."""
     cid, tok = creds()
     if not cid or not tok:
         print("No Dhan credentials yet - run Setup-Dhan.bat first."); return False
@@ -164,7 +167,7 @@ def download(years=5, wide=False, syms=("NIFTY", "SENSEX")):
     print("You can close this window any time - running it again continues where it stopped.\n")
     os.makedirs(OUT, exist_ok=True)
     log = open(os.path.join(OUT, "download_log.txt"), "a", encoding="utf-8")
-    t0 = time.time(); got = empty = bad = 0
+    t0 = time.time(); got = empty = bad = 0; new_days = []
     for i, (sym, d) in enumerate(todo, 1):
         data = []; failed = False
         for st in strikes:
@@ -179,8 +182,10 @@ def download(years=5, wide=False, syms=("NIFTY", "SENSEX")):
                     data += [[side, st] + r for r in rows(js, side)]
                 time.sleep(PAUSE)
         if failed: bad += 1; continue                                     # day retried next run
+        if not data and daily and (date.today() - d).days <= 7:
+            empty += 1; continue                                          # not published yet? ask again next run
         _write(_day_path(sym, d), data, ["side", "strike_pos", "time"] + FIELDS)   # holidays saved empty (not asked again)
-        if data: got += 1
+        if data: got += 1; new_days.append(f"{sym} {d:%d-%b}")
         else: empty += 1
         if i % 5 == 0 or i == len(todo):
             el = time.time() - t0; eta = el / i * (len(todo) - i)
@@ -188,7 +193,28 @@ def download(years=5, wide=False, syms=("NIFTY", "SENSEX")):
     log.close()
     print(f"\nDownload finished: {got} days with data, {empty} empty (holidays, or before SENSEX weekly options existed), {bad} failed.")
     if bad: print("Failed days are retried if you run it again.")
+    if daily: return new_days
     combine(syms)
+    return True
+
+
+def daily_task():
+    """Scheduled every morning (Enable-AutoStart.bat registers it): fetch the last ~3 weeks of missing days, wide strikes.
+    Telegram only when something needs you (token refused / no credentials) or when new days arrived."""
+    from .telegram import Telegram
+    tg = Telegram()
+    def say(t):
+        try:
+            if tg.ready: tg.send(t)
+        except Exception: pass
+    cid, tok = creds()
+    if not cid or not tok:
+        say("📥 Dhan daily download: no Dhan credentials - run Setup-Dhan.bat."); return False
+    r = download(years=0.06, wide=True, daily=True)
+    if r is False:
+        say("📥 Dhan daily download stopped: Dhan refused the token (it expires). Make a new token in Dhan Web and run "
+            "Setup-Dhan.bat, the next morning's run then continues."); return False
+    if r: say(f"📥 Dhan data added: {', '.join(r)}")
     return True
 
 
@@ -346,6 +372,7 @@ def main(args):
     if cmd == "setup": return setup()
     if cmd == "test": return test()
     if cmd == "combine": return combine()
+    if cmd == "daily": return daily_task()
     if cmd == "stocks-test": return bool(stocks_test())
     if cmd == "stocks": return stocks_download()
     years = 5

@@ -10,8 +10,8 @@ def check(n, c, info=""):
 from indexsignals.strategies.scalp import SC9
 S = {s.id: s for s in load_all()}; S.setdefault("SC9", SC9())    # SC9 is switched off by default since 17-Dec
 mine = sorted(i for i, s in S.items() if uses_scalp_exit(s))
-check("E1 every SC scalp but SC9 follows your exits (paper ones too)",
-      mine == sorted(i for i, s in S.items() if i.startswith("SC") and i != "SC9"), mine)
+check("E1 every SC scalp but SC9 / SC10 follows your exits (paper ones too)",
+      mine == sorted(i for i, s in S.items() if i.startswith("SC") and i not in ("SC9", "SC10")), mine)
 check("E7 SC9 off by default, settings can switch it back on", "SC9" not in [x.id for x in load_all()] and
       "SC9" in [x.id for x in load_all({"strategies": {"SC9": {"enabled": True}}})])
 from indexsignals.strategies.scalp import SC3V as _3, SC7M as _7

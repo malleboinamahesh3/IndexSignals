@@ -30,6 +30,7 @@ EX1T  (now EX1 option) Same entry, stop -40% + the scalp ladder x3 (+15->+9, +24
       higher win rate (SENSEX 70% / +Rs696).  Small samples (one trade on ~1 in 8 expiry days) - paper first.
 SC9   (14-Dec) Prior-day breakout: 5-min close through yesterday's high/low/close, buy the break of that candle; index stop
       = the candle's other end, target = next prior-day level (else 2x risk). Paper - see the class.
+SC10  (17-Dec) RSI Turn: 5-min RSI(14) stretched <35 / >65 then hooks back > 3 pts; own exits 20/30/5. Paper.
 SC8   Inside-bar breakout in trend: 5-min inside bar, EMA20 sloping with the trend, VWAP side; buy the mother bar's break
       within 2 bars.                                                       5 yrs (model): 70-71% / 64%, ~2.4 a day.
 
@@ -461,6 +462,57 @@ class SC9(_Scalp):
                 self._n[nkey] = self._n.get(nkey, 0) + 1
                 return [Signal(-1, f"5-min close below {names[lvl]} {lvl:,.1f}; broke that candle's low {L:,.1f}",
                                index_stop=float(H), index_target=float(tgt))]
+        return []
+
+
+class SC10(_Scalp):
+    """17-Dec turn study (user: catch the swings, not the end of the move). 5-min RSI(14) (Wilder, warmed up on yesterday's
+    candles) was stretched - below 35 in one of the 3 candles before - and the candle just closed turns it UP by more than
+    3 points -> CALL; above 65 and turns DOWN by more than 3 -> PUT. Entries 09:30-14:45, one at a time.
+    Own exits 20/30/5 (stop -20%; at +30% the lock is 30, then +5% steps): the move needs room - with 10/15/5 it lost.
+    App days 03..11-Dec, real ITM option prices: 31 trades, 55% won, +Rs28,480, 5/7 good days (+19,345 without the best);
+    index proxy 8/11 days incl. 14..17-Dec. Other turn signals (HA flip, small candles before the flip, EMA cross, SAR,
+    MACD, squeeze) and OI/volume did not hold - research/scripts/turns. PAPER until it proves itself."""
+    id = "SC10"; name = "RSI Turn"
+    source = "17-Dec turn study (research/scripts/turns): app days, real option prices"
+    exits = {"NIFTY": (20, 5, 0), "SENSEX": (20, 5, 0)}
+    trail_ladder = ((30, 30), (40, 35))
+    exit_note = "own exits: stop -20%; at +30% lock 30%, then +5% steps (lock = best - 5); 15:15"
+    first_min = 15                                       # 09:30 (candle 09:25-09:30 just closed)
+    last_min = 330                                       # 14:45
+    low, high, hook = 35.0, 65.0, 3.0
+    params = ("low", "high", "hook")
+
+    def __init__(self):
+        self._prev = {}
+
+    @staticmethod
+    def _rsi(c5, n=14):
+        d = np.diff(c5); up = np.clip(d, 0, None); dn = np.clip(-d, 0, None)
+        if len(d) < n + 2: return None
+        a = 1.0 / n; au, ad = up[0], dn[0]; out = [np.nan]
+        for u, w in zip(up, dn):
+            au = au + a * (u - au); ad = ad + a * (w - ad)
+            out.append(100.0 if ad == 0 else 100 - 100 / (1 + au / ad))
+        return np.array(out)
+
+    def minute_entries(self, f, d, k):
+        x = self._data(f, d, k)
+        if x is None or d < 1: return []
+        o, h, l, c = x
+        if k % 5 != 0: return []                      # first minute after a 5-min candle closes
+        key = (getattr(f, "sym", ""), str(f.days[d]))
+        if key not in self._prev:
+            pc = f.minute_data(d - 1)[3]; self._prev[key] = np.asarray(pc[4::5], float)
+            if len(self._prev) > 20: self._prev.pop(next(iter(self._prev)))
+        c5 = np.concatenate([self._prev[key], np.asarray(c[4:k:5], float)])
+        r = self._rsi(c5)
+        if r is None or len(r) < 5: return []
+        r0, r1, before = r[-1], r[-2], r[-4:-1]
+        if np.nanmin(before) < self.low and r0 > r1 + self.hook:
+            return [Signal(1, f"5-min RSI {np.nanmin(before):.0f} (stretched low) turned up to {r0:.0f} (+{r0 - r1:.1f})")]
+        if np.nanmax(before) > self.high and r0 < r1 - self.hook:
+            return [Signal(-1, f"5-min RSI {np.nanmax(before):.0f} (stretched high) turned down to {r0:.0f} ({r0 - r1:.1f})")]
         return []
 
 
