@@ -550,3 +550,14 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
     Telegram on new days / token refused / no credentials. Task "IndexSignals Dhan daily" 07:45 Mon-Sat registered by
     Enable-AutoStart.bat (user must re-run it). test_dhan_daily D1-D4.
   * SC4: NOT promoted (lost every day 03..11-Dec on real prices).
+- 18-Dec: app started 08:52 by hand (08:30 task did not run again); Dhan daily task never ran (no logs\dhan_daily.log,
+  newest Dhan file 11-Dec) -> user must re-run Enable-AutoStart.bat. No real orders (both SHADOW). Live 8 alerts 4 won
+  +Rs614 (index A1/B1/A3 3/3 +3,047; SC8 0/4 -4,942); SC10 first day 0/5 -7,402 (all PUTs on an up day); SC4 2/2 +3,386.
+- 19-Dec FINAL REVIEW (app's own results = real live option prices, 30-Nov..18-Dec; user OK "yes"). settings.json:
+  paper: SC3V both (wk 14..18: NIFTY -13,224 0/4 days, SENSEX -4,002 0/4), SC7M SENSEX (wk -6,206, 17% won, 0/5),
+  SC8 NIFTY (wk -7,294, 1/4), N2R both (-16,334, 1/9 won), N3 both (0/4, -10,749), A5 NIFTY (-2,889);
+  SC5 enabled=false (153 alerts, -33,351); scalp auto list EX1,SC3V,SC4,SC7M,SC8 -> EX1,SC4,SC7M.
+  Live now: A1, A2 SENSEX, A3 NIFTY, A5 SENSEX, B1 NIFTY, IX both, SC7M NIFTY, SC8 SENSEX (+ N1/N4/N5/N8/N9 - never fired).
+  SC4 NOT promoted: wk 14..18 NIFTY 18 alerts 83% +11,595 5/5, SENSEX 21 71% +4,098 5/5, but 03..11-Dec real-price replay
+  lost every day -> a chop strategy (EMA-cross fade); still ticked for scalp auto orders (shadow). Regime: momentum
+  (SC7M/SC8/SC3V) earns on trend days, fades (SC4) on two-way days - day-type detection is the next study.
