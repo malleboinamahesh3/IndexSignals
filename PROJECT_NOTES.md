@@ -571,3 +571,8 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   * Day type: first-hour one-way-ness does NOT predict the rest of the day (5y, 2,546 index-days, corr 0.009); only
     first-hour RANGE carries on (0.48). -> no day-type gating.
   * SC10 RSI Turn 20/30/5 real prices 03..18-Dec: 66 trades, 48% won, +36,220, 8/12 days (14..18: -3,992). Keep paper.
+- 19-Dec 21:3x APPLIED (user "yes") in settings.json for Monday: scalp exits 20/30/5, index exits 15/15/5; live scalps
+  NIFTY: SC3V, SC4 (promoted), SC7M; SENSEX: SC8 only (SC3V/SC4/SC7M SENSEX paper, SC8 NIFTY paper); scalp auto list
+  EX1, SC3V, SC4, SC7M with scalp book indices = ["NIFTY"] (auto orders filter by strategy id + book indices, not by
+  tier - so SENSEX alerts of ticked scalps must not reach the book). Index auto list unchanged (A1, A5, B1, IX; note A5
+  NIFTY is paper but ticked - rare). Index tiers unchanged. SC5 stays switched off, SC10 paper.
