@@ -561,3 +561,13 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   SC4 NOT promoted: wk 14..18 NIFTY 18 alerts 83% +11,595 5/5, SENSEX 21 71% +4,098 5/5, but 03..11-Dec real-price replay
   lost every day -> a chop strategy (EMA-cross fade); still ticked for scalp auto orders (shadow). Regime: momentum
   (SC7M/SC8/SC3V) earns on trend days, fades (SC4) on two-way days - day-type detection is the next study.
+- 19-Dec evening FINAL CHECK with Dhan data 03..18-Dec (12 days, real option prices, every real alert replayed, 1-ITM
+  strike - for SENSEX the app trades a ₹180-250 band strike, so trust the app's own SENSEX results more):
+  * Exits by group: live scalps (SC7M N + SC8 S) 20/30/5 +20,342 (only exit positive 14..18: +1,468); 15/25/5 +18,083
+    (-9,826 on 14..18). SC4 NIFTY 20/30/5 +13,246 7/10 days (+1,251 trend week, +11,995 chop week). Index live set
+    15/15/5 +23,470 10/12 days, 10/10/5 +17,379 10/12. Every scalp group improves with wider stops.
+  * Per strategy, best exits, positive in BOTH weeks: SC4 N, B1 N, SC3V N (+12,300 with 20/30 - its losses were the
+    tight exits), SC5 N (+12,064), SC8 S, SC7M N, IX both, A3 N. SENSEX scalps mostly lose (SC5 S -22,628, SC3V S -16,613).
+  * Day type: first-hour one-way-ness does NOT predict the rest of the day (5y, 2,546 index-days, corr 0.009); only
+    first-hour RANGE carries on (0.48). -> no day-type gating.
+  * SC10 RSI Turn 20/30/5 real prices 03..18-Dec: 66 trades, 48% won, +36,220, 8/12 days (14..18: -3,992). Keep paper.

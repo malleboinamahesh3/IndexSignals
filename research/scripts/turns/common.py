@@ -1,6 +1,6 @@
 import sqlite3, numpy as np, pandas as pd
-DB = '/tmp/is17.db'
-DAYS = ['2026-12-03','2026-12-04','2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-14','2026-12-15','2026-12-16','2026-12-17']
+DB = '/tmp/is18.db'
+DAYS = ['2026-12-03','2026-12-04','2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18']
 c = sqlite3.connect(DB)
 B = {s: pd.read_sql(f"select ts,o,h,l,c from bars_1m where sym='{s}' and ts>='2026-11-25' order by ts", c, parse_dates=['ts']).set_index('ts') for s in ('NIFTY','SENSEX')}
 def k5(sym, upto_day):
