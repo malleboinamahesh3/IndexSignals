@@ -576,3 +576,17 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   EX1, SC3V, SC4, SC7M with scalp book indices = ["NIFTY"] (auto orders filter by strategy id + book indices, not by
   tier - so SENSEX alerts of ticked scalps must not reach the book). Index auto list unchanged (A1, A5, B1, IX; note A5
   NIFTY is paper but ticked - rare). Index tiers unchanged. SC5 stays switched off, SC10 paper.
+- 19-Dec night 5-YEAR REAL-PRICE BACKTEST (user: strategies that work in any market). research/scripts/realbt
+  (realbt.py + evalx.py), trades in research/results/realbt_2026-12-19. Dhan expired-options minute data Dec-2021..
+  11-Dec-2026, ATM+-3; the app's own strategy classes/Frame; strike = ATM rounded, one step ITM (as instruments.pick),
+  followed as a fixed contract; index expiry days skipped (app trades next week's contract there, Dhan only has the
+  nearest); 0.3% slippage each way + Rs60; exits from saved minute paths; TRAIN Dec-2021..2024 / TEST 2025..2026.
+  SENSEX weekly options only from mid-2023. A3, IX (need option marks / breadth) and EX1 (expiry days) not testable.
+  * SCALPS LOSE over 5 years with real prices - every year for SC10 (-603k NIFTY), SC5, SC4, SC3V, SC8, SC9, SC7M SENSEX;
+    still negative with ZERO slippage (SC10 -0.93%/trade, SC4 -0.36%, SC3V -0.10%). Only SC1/SC2/SC7M NIFTY slightly
+    positive gross (+1.3..2.5%/trade), not robust train->test. The good Dec-2026 weeks were luck (SC10 +11k Dec, -603k 5y).
+  * INDEX strategies robust (positive train AND test with one common exit 20/15/5): N2R NIFTY +92k, A2 SENSEX +68k,
+    N1 NIFTY +89k, N8 NIFTY +50k / SENSEX +22k, N9 NIFTY +42k, A5 SENSEX +39k, B1 NIFTY +35k, N3 NIFTY +32k;
+    set total 20/15/5 +4.70 lakh (train 3.16, TEST 1.53), 25/15/5 +4.70, 15/15/5 now +3.23, 10/10/5 +1.69.
+    Losing: A1 both, N4 both, N5 SENSEX (N5 NIFTY test -10k), N9 SENSEX, N2R SENSEX (test), A2 NIFTY (test), B2, B4, A4, P1 flat.
+  * N2R NIFTY and N3 NIFTY were demoted on 19-Dec on 4+2 live alerts - the 5-year test says they are among the best.
