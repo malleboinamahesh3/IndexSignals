@@ -590,3 +590,13 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
     set total 20/15/5 +4.70 lakh (train 3.16, TEST 1.53), 25/15/5 +4.70, 15/15/5 now +3.23, 10/10/5 +1.69.
     Losing: A1 both, N4 both, N5 SENSEX (N5 NIFTY test -10k), N9 SENSEX, N2R SENSEX (test), A2 NIFTY (test), B2, B4, A4, P1 flat.
   * N2R NIFTY and N3 NIFTY were demoted on 19-Dec on 4+2 live alerts - the 5-year test says they are among the best.
+- 22-Dec (user: why can't strategies catch the right move / what more can we do). 5-year real-price trades of the best
+  index set (N2R/N1/N3/N9/B1 NIFTY, N8 both, A2/A5 SENSEX), exits 15/15/5:
+  * normal: 52% alerts won, 53% of days negative, 26/61 losing months, up to 10 losing alerts in a row; still +Rs106/alert.
+  * "late" alerts (index already moved its way > 0.5% in 30 min) are the BEST (avg +199 vs +30 when flat) - momentum
+    continues more often than it reverses; 22-Dec losers (puts right after the 12:41 low) were reversal bad luck. Do NOT
+    add a late-entry skip to index strategies.
+  * Time of day: entries after 14:00 lose (442 alerts, -38,861, avg -88); 09:15-10:00 weak (avg +35).
+    Rule "no new index entries after 14:00": train +203,670 (vs 207,925, fewer trades), TEST +158,562 (vs +115,446),
+    good months 24/37 & 14/24 -> robust; candidate for the 2-week decision. "10:00-14:00 only" also holds (+131k TEST).
+  * VIX: low-VIX (<13) alerts barely pay (avg +16) but the skip rule is not robust in good months - not recommended.
