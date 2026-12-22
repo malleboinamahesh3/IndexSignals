@@ -600,3 +600,7 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
     Rule "no new index entries after 14:00": train +203,670 (vs 207,925, fewer trades), TEST +158,562 (vs +115,446),
     good months 24/37 & 14/24 -> robust; candidate for the 2-week decision. "10:00-14:00 only" also holds (+131k TEST).
   * VIX: low-VIX (<13) alerts barely pay (avg +16) but the skip rule is not robust in good months - not recommended.
+- 22-Dec (user): NIFTY alerts carry ONE strike - ATM only. engine: atm_only_indices (settings, default ["NIFTY"]) drops
+  the ITM leg and skips the 🎯 and 💰 budget lines for those indices; SENSEX unchanged (one ₹180-250 band strike +
+  silent ATM-ref). Index auto orders: settings auto_index.leg ITM -> ATM (autotrade also falls back to the alert's own
+  leg). Trades' itm_* columns stay empty for NIFTY from 23-Dec - reviews use coalesce(itm, atm). test_atm_only.

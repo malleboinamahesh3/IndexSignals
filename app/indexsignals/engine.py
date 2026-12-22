@@ -194,6 +194,9 @@ class Engine:
         self.strike_band = {k: tuple(float(x) for x in v) for k, v in self.settings.get("strike_band", {"SENSEX": [180, 250]}).items() if v}
         self.cf = {**CF_DEFAULT, **(self.settings.get("confluence") or {})}
         self.cf_seen = {}                    # (index, day) -> [(minute, direction, voter id)]
+        # 22-Dec (user): NIFTY alerts carry ONE strike - ATM only (no ITM line, no 🎯, no 💰 budget lines). Auto orders
+        # then take the ATM leg (autotrade falls back to the alert's own leg when its "leg" setting is missing).
+        self.atm_only = set(self.settings.get("atm_only_indices", ["NIFTY"]))
         sw = self.settings.get("sweet", {})            # 🎯 line: Finest-style premium band, own index, same-day expiry allowed
         self.sweet_on = bool(sw.get("enabled", True))
         self.sweet_band = tuple(float(x) for x in sw.get("band", [200, 320]))
@@ -614,6 +617,8 @@ class Engine:
             contracts = {k_: v for k_, v in (("ATM", atm), ("ITM", itm)) if v}
         else:
             exp, contracts = self.options.pick(sym, spot, sig.direction, s.next_week_on_expiry)
+        if sym in self.atm_only:
+            contracts = {k_: v for k_, v in contracts.items() if k_ == "ATM"}
         if not contracts:
             print(f"[engine] no option contracts found for {sym} {exp}"); return
         band = self.strike_band.get(sym)
@@ -658,12 +663,12 @@ class Engine:
         t.id = self.ledger.new(t)
         self.trades.append(t)
         for l in legs.values(): self.option_ltp[l.symbol] = l.last
-        if tier == "live" and self.sweet_on and not band:     # banded index: the alert's own strike already is the cheap one
+        if tier == "live" and self.sweet_on and not band and sym not in self.atm_only:   # banded index: own strike is the cheap one
             try:
                 self._pick_sweet(t, s)
             except Exception as ex:
                 print(f"[sweet] {ex}")
-        if tier == "live" and self.budget_on and not band:
+        if tier == "live" and self.budget_on and not band and sym not in self.atm_only:
             try:
                 self._pick_budget(t, s)
             except Exception as ex:
