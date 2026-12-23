@@ -1,0 +1,3 @@
+id,leg,day,strategy,tier,sym,direction,signal_time,reason,symbol,strike,lot,entry,exit,pnl,rs,exit_time,exit_reason,over_budget
+40,main,2026-12-23,S-GAP,paper,BOSCHLTD,1,09:31:02,"BOSCHLTD opened +2.9% up, held it for 15 minutes on heavy volume, broke the first 15-min high 2,900.00",NFO:BOSCHLTD27JAN2900CE,2900.0,300,97.95,70.65,-27.871362940275645,-8250.0,09:35:20,stop hit,1
+39,main,2026-12-23,S-BNC,paper,MAHABANK,1,09:25:02,"MAHABANK back above yesterday's high 88.38 (5-min close 88.50, +4.9%) after yesterday's -3.8% fall below its 20-day low on a selloff day (23% of stocks up) · volume 2.8x usual",NFO:MAHABANK27JAN88CE,88.0,6500,4.85,5.03,3.7113402061855796,1110.0000000000039,12:41:06,trailing stop (+4% locked),1
