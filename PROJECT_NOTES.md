@@ -604,3 +604,12 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   the ITM leg and skips the 🎯 and 💰 budget lines for those indices; SENSEX unchanged (one ₹180-250 band strike +
   silent ATM-ref). Index auto orders: settings auto_index.leg ITM -> ATM (autotrade also falls back to the alert's own
   leg). Trades' itm_* columns stay empty for NIFTY from 23-Dec - reviews use coalesce(itm, atm). test_atm_only.
+- 23-Dec (user: liquidity sweep, order flow, 9 EMA, VWAP, volume profile, EMA+FVG - can we get the data / build on it?).
+  5-year real-option-price tests (research/scripts/ideas, ATM strike, 09:30-14:00, max 3/day, expiry days skipped,
+  train 2021-24 / TEST 2025-26): ALL LOSE in train and test with any exit - 9-EMA pullback (NIFTY -1.6 lakh TEST),
+  EMA+FVG, ATM-premium VWAP cross, liquidity sweep of last-hour swing (NIFTY -2.4 lakh TEST); opening-range sweep
+  NIFTY +3,594 TEST only with 20/30 (train -65k) - not robust; prev-day sweep too rare (32 trades). Not building.
+  Data: NIFTY/SENSEX index has NO volume -> VWAP / volume profile need FUTURES volume; Kite historical gives minute
+  candles (volume+OI) only for live contracts, expired futures day candles only -> no 5-year futures intraday history;
+  could be recorded going forward. Order flow: NSE does not tag aggressor side; real footprint needs paid TBT feeds
+  (authorised vendors / colocation); Kite gives 5-level depth + total buy/sell qty (resting orders, easily spoofed).

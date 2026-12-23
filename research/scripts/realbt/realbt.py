@@ -21,7 +21,7 @@ def load_opt(sym):
     if sym in OPT: return OPT[sym]
     D = {}
     for side in ("CALL", "PUT"):
-        fr = [pd.read_csv(p, usecols=['time', 'high', 'low', 'close', 'strike']) for p in glob.glob(f'/home/claude/work/bt5/opt/{sym}_{side}_ATM*.csv.gz')
+        fr = [pd.read_csv(p, usecols=['time', 'high', 'low', 'close', 'strike', 'volume']) for p in glob.glob(f'/home/claude/work/bt5/opt/{sym}_{side}_ATM*.csv.gz')
               if p.split('_ATM')[1].replace('.csv.gz', '') in ('', '-1', '+1', '-2', '+2', '-3', '+3')]
         x = pd.concat(fr).drop_duplicates(['time', 'strike']); x['day'] = x.time.str[:10]; x['k'] = (x.time.str[11:13].astype(int) * 60 + x.time.str[14:16].astype(int)) - 555
         D[side] = {d: g.sort_values('k') for d, g in x.groupby('day')}
