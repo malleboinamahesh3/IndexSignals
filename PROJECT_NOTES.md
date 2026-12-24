@@ -626,3 +626,9 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   from scalp stacking. Max 3/day: lower train, similar test.
   Diagnosis: (1) losing scalps were live (62% of alerts); (2) settings changed on 1-2 week samples (N2R/N3 demoted after
   4/2 alerts, SC4 promoted after a week); (3) late entries after 14:00; (4) exits where avg loss > avg win.
+- 24-Dec correction (user: "N2R, N1, N3, N9, N8 never give alerts - how are they robust?"). Live app and backtest agree
+  on 30-Nov..11-Dec (N2R 4 on 2/3-Dec, N3 2 on 2-Dec, N1/N8/N9 none in both) -> app fires them correctly, they are rare.
+  Frequency 5y: N1 184 trades on 51 days (0.8 days/month), N8 30 days each index, N9 85 days, N2R 145, N3 119; frequent:
+  B1 630 days, A2 SENSEX 398, A5 SENSEX 330. Concentration (20/15/5): WITHOUT the best 5 days N1 -7k, N3 -46k, N8 -3k/-9k
+  (their profit = a few big trend days); N2R +23k, N9 +3k (negative without top 10); A2 SENSEX +46k (+25k without
+  top 10), A5 +10k, B1 +12k. "Robust" = positive in train AND test, NOT steady - the edge is a few big trend days.
