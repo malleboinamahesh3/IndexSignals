@@ -613,3 +613,16 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   candles (volume+OI) only for live contracts, expired futures day candles only -> no 5-year futures intraday history;
   could be recorded going forward. Order flow: NSE does not tag aggressor side; real footprint needs paid TBT feeds
   (authorised vendors / colocation); Kite gives 5-level depth + total buy/sell qty (resting orders, easily spoofed).
+- 24-Dec DEEP REVIEW (user losing confidence). Data: option prices = Dhan expired-options minute data (Dec-2021..);
+  index 1-min candles + VIX = Kite historical API saved by market.py into bars_1m.
+  Live record 30-Nov..23-Dec, live+confirm: 238 alerts, 48% won, -Rs63,979, 6/17 good days; avg win +1,098 vs avg loss
+  -1,526. Scalps 149 alerts -49,356 (4/12 days); index 89 alerts -14,622. Confirm tier 52 alerts -31,513. Live: first 3
+  alerts of a day +14,682 (67% won), 7th+ -77k; before the day's first loss +31,867 (75%), after 3+ losses -71,298;
+  index after 14:00 0/6 -9,202; index 09:15-10:00 80% won +8,847.
+  5-year check of daily rules on the robust index set (portfolio.py, look-ahead fixed - a loss counts only after its exit):
+  20/15/5 all +3.16 lakh train / +1.53 TEST; + no new after 14:00 +2.96 / +1.75 (25/37, 17/24 good months) = best robust.
+  Stop-day-after-1st-loss: train halves (1.41 vs 3.16), TEST ~same, worst day -19.7k -> -11.1k (risk tool, not profit).
+  Skip confirm: halves profit in BOTH halves -> confirm alerts are fine in the 5y data; the live confirm losses came
+  from scalp stacking. Max 3/day: lower train, similar test.
+  Diagnosis: (1) losing scalps were live (62% of alerts); (2) settings changed on 1-2 week samples (N2R/N3 demoted after
+  4/2 alerts, SC4 promoted after a week); (3) late entries after 14:00; (4) exits where avg loss > avg win.
