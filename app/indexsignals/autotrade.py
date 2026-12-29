@@ -59,6 +59,10 @@ DEFAULTS = {
     "manual_lots": 1,                 # lots per "Take order" click (index alerts)
     "manual_trail": [5, 2],           # your orders: at +5% move the stop to +3%, then every +5% (5 yrs: 76% won, ~22 min hold)
     "auto_trail": [5, 2],             # scalp auto-trades: same trail, never tighter (04-Dec: SC4's 4/2 sold at +2% before a +8% run)
+    # 29-Dec (user): CAPITAL TEST - each book runs on its own virtual capital in SHADOW mode between "from" and "to".
+    # Every closed shadow auto trade changes the balance; orders are sized from it: the set lots per index (NIFTY 2,
+    # SENSEX 4), fewer if the balance can't pay for them; if it can't pay for 1 lot the test stops (Telegram).
+    "capital": {"on": False, "start": 25000, "from": "2027-01-01", "to": "2027-01-31", "lots": {"NIFTY": 2, "SENSEX": 4}, "stopped": None},
     "manual_warn_move_pct": 10,       # dashboard asks again when the option moved this much since the alert
 }
 # 13-Dec: a second, separate book for INDEX strategies (settings "auto_index"), with its own mode, strategies, lots and limits.
@@ -329,6 +333,69 @@ class AutoTrader:
             con.commit(); con.close()
         if rows: print(f"[auto {self.book}] closed {len(rows)} shadow position(s) left open by an earlier copy of the app")
 
+    # ------------------------------------------------------------ capital test (29-Dec)
+    def _cap(self):
+        return {**DEFAULTS["capital"], **(self.cfg.get("capital") or {})}
+
+    def capital_on(self, day=None):
+        c = self._cap(); d = day or self._today()
+        return bool(c.get("on")) and self.mode == "shadow" and str(c["from"]) <= d <= str(c["to"])
+
+    def capital_state(self, light=False):
+        """Balance = start + every CLOSED shadow auto trade of this book between from and to (the database is the record, so
+        restarts never lose it). light=True: balance only (used for sizing each order)."""
+        c = self._cap(); start = float(c.get("start") or 0)
+        con = self._con()
+        rows = con.execute("""SELECT id, day, entry_time, exit_time, strategy, idx, symbol, qty, entry, exit, pnl_rs, status, reason
+            FROM auto_positions WHERE mode='shadow' AND COALESCE(source,'auto')='auto' AND COALESCE(book,'scalp')=? AND day BETWEEN ? AND ?
+            AND status IN ('open','closed') ORDER BY id""", (self.book, str(c["from"]), str(c["to"]))).fetchall()
+        con.close()
+        closed = [r for r in rows if r[11] == "closed" and r[10] is not None]
+        bal = start + sum(r[10] for r in closed)
+        if light: return {"balance": round(bal, 2)}
+        days, run, peak, mdd = [], start, start, 0.0
+        trades = []
+        for r in rows:
+            if r[11] == "closed" and r[10] is not None:
+                run += r[10]; peak = max(peak, run); mdd = max(mdd, peak - run)
+            trades.append({"id": r[0], "day": r[1], "in": r[2], "out": r[3], "strategy": r[4], "index": r[5],
+                           "symbol": (r[6] or "").split(":")[-1], "qty": r[7], "entry": r[8], "exit": r[9], "pnl_rs": r[10],
+                           "status": r[11], "reason": r[12], "balance": round(run, 2) if r[11] == "closed" and r[10] is not None else None})
+        by = {}
+        for r in closed: by.setdefault(r[1], []).append(r[10])
+        run = start
+        for d in sorted(by):
+            v = by[d]; run += sum(v)
+            days.append({"day": d, "trades": len(v), "won": sum(1 for x in v if x > 0), "pnl": round(sum(v), 2), "balance": round(run, 2)})
+        today = self._today()
+        state = ("stopped" if c.get("stopped") else "not started" if today < str(c["from"]) else "ended" if today > str(c["to"])
+                 else "running" if self.mode == "shadow" else f"paused - book is {self.mode.upper()} (counts SHADOW trades only)")
+        unreal = sum(((self.price(p.symbol) or p.fill) - p.fill) * p.filled for p in self.active() if p.source == "auto" and p.fill) \
+            if self.capital_on() else 0.0
+        won = sum(1 for r in closed if r[10] > 0)
+        return {"on": bool(c.get("on")), "start": start, "from": str(c["from"]), "to": str(c["to"]), "lots": c.get("lots") or {},
+                "balance": round(bal, 2), "pnl": round(bal - start, 2), "ret_pct": round((bal - start) / start * 100, 2) if start else None,
+                "trades": len(closed), "won": won, "max_drawdown": round(mdd, 2), "unrealised": round(unreal, 2),
+                "stopped": c.get("stopped"), "state": state, "days": days, "list": trades}
+
+    def _capital_stop(self, why):
+        c = self._cap(); c["stopped"] = f"{self.clock():%d-%b %H:%M}: {why}"
+        self.cfg["capital"] = c; self._persist({"capital": c})
+        self.notify_fn(f"💼 CAPITAL TEST · {self.book.upper()} book STOPPED - {why}. No more {self.book} orders in this test "
+                       f"(till {c['to']}). Balance stays on the dashboard.", True)
+
+    def _capital_safe(self):
+        try: return self.capital_state()
+        except Exception as ex: return {"on": False, "error": str(ex)}
+
+    def capital_day_report(self):
+        """End of day Telegram line for the capital test (called from finish())."""
+        if not self.capital_on(): return
+        st = self.capital_state(); d = self._today(); td = next((x for x in st["days"] if x["day"] == d), None)
+        today = f"today ₹{td['pnl']:+,.0f} ({td['trades']} trades, {td['won']} won)" if td else "no trades today"
+        self.notify_fn(f"💼 Capital test · {self.book.upper()} · {self.clock():%d-%b}: {today} · balance ₹{st['balance']:,.0f} "
+                       f"(start ₹{st['start']:,.0f}, {st['ret_pct']:+.1f}%) · max drop ₹{st['max_drawdown']:,.0f}", True)
+
     def _today(self): return self.clock().strftime("%Y-%m-%d")
 
     def _today_sum(self, col, source="auto"):
@@ -422,7 +489,18 @@ class AutoTrader:
         if not ref:
             self.notify_fn(f"🤖 skipped {t.strategy.id}: no price for {leg.symbol}", False); return
         price = rnd(ref * (1 + c["entry_buffer_pct"] / 100), up=True)
-        qty = leg.lot * c["lots"]
+        lots, capnote = c["lots"], ""
+        if self.capital_on():
+            cp = self._cap()
+            if cp.get("stopped"):
+                self.notify_fn(f"🤖 SHADOW · skipped {t.strategy.id}: capital test stopped ({cp['stopped']})", False); return
+            bal = self.capital_state(light=True)["balance"]; per = price * leg.lot
+            want = max(1, min(int((cp.get("lots") or {}).get(t.index, 1) or 1), 10)); can = int(bal // per) if per > 0 else 0
+            lots = min(want, can)
+            if lots < 1:
+                self._capital_stop(f"balance ₹{bal:,.0f} can't buy 1 lot of {leg.symbol.split(':')[1]} (₹{per:,.0f})"); return
+            capnote = f" · capital test: {lots} lot{'s' if lots > 1 else ''} of {want}, balance ₹{bal:,.0f}"
+        qty = leg.lot * lots
         cash = self._funds()
         if cash is not None and price * qty > cash:
             self.notify_fn(f"🤖 skipped {t.strategy.id} {leg.symbol.split(':')[1]}: needs ₹{price * qty:,.0f}, only ₹{cash:,.0f} free in Kite", True)
@@ -444,7 +522,7 @@ class AutoTrader:
         if oid is None:
             p.state = "ERROR"; self._save(p, status="error", reason="entry order not accepted"); return
         p.buy_id, p.buy_tries, p.t_state = oid, 1, time.time()
-        self.say(p, f"BUY {qty} @ limit ₹{price:.2f} (ask ₹{ask:.2f}) · MIS · after {t.strategy.id} alert")
+        self.say(p, f"BUY {qty} @ limit ₹{price:.2f} (ask ₹{ask:.2f}) · MIS · after {t.strategy.id} alert{capnote}")
 
     # ------------------------------------------------------------ order helpers
     def _params(self, p, side, otype, price=None, trigger=None, qty=None, tag=""):
@@ -810,6 +888,8 @@ class AutoTrader:
             self.tick(self.clock()); time.sleep(2)
         for p in self.active():
             self.say(p, "⚠️ MANUAL CHECK NEEDED in Kite: position may still be open at end of day", important=True)
+        try: self.capital_day_report()
+        except Exception as ex: print(f"[auto {self.book}] capital report: {ex}")
         self.back_to_shadow("market closed")
 
     def _recover(self):
@@ -938,6 +1018,7 @@ class AutoTrader:
                 "max_daily_loss": self.cfg["max_daily_loss"], "max_trades": self.cfg["max_trades"], "entries": self.entries,
                 "realised": round(self.realised, 2), "realised_manual": round(self.realised_manual, 2), "static_ip": self.cfg["static_ip"], "allowed_ips": self.allowed_ips(),
                 "manual_lots": self.cfg.get("manual_lots", 1), "can_take": self.can_take(), "can_resume": bool(self.halted) and (self.halted == "STOP button pressed" or "insufficient funds" in self.halted.lower()), "warn_move": self.cfg.get("manual_warn_move_pct", 10),
+                "capital": self._capital_safe(),
                 "ip_now": self._ip[1], "open": [{"id": p.id, "source": p.source, "symbol": p.tsym, "state": p.state, "fill": p.fill, "stop": p.sl_trigger,
                                                   "now": self.price(p.symbol), "pnl_pct": round(((self.price(p.symbol) or p.fill) / p.fill - 1) * 100, 1) if p.fill else None,
                                                   "pnl_rs": round(((self.price(p.symbol) or p.fill) - p.fill) * p.filled, 0) if p.fill else None,

@@ -219,6 +219,7 @@ def create_app(engine=None, strategies=None):
         from .strategies.base import SCALP_EXIT_DEFAULT
         st["saved"]["scalp_exit"] = {**SCALP_EXIT_DEFAULT, **(cfg.get("scalp_exit") or {})}
         st["saved"]["index_exit"] = {**INDEX_DEFAULTS["index_exit"], **(cfg.get("index_exit") or {})}
+        st["saved"]["capital"] = {**DEFAULTS["capital"], **(cfg.get("capital") or {})}
         st["book"] = bk
         try:                                                 # tick-box list for "Strategies (auto orders)"
             cur = engine.strategies if engine is not None else load_all(st_all)
@@ -314,6 +315,20 @@ def create_app(engine=None, strategies=None):
         if "manual_lots" in b: out["manual_lots"] = max(1, min(int(b["manual_lots"]), 10))
         if "lots" in b: out["lots"] = max(1, min(int(b["lots"]), 10))
         if "strategies" in b: out["strategies"] = [x.strip().upper() for x in str(b["strategies"]).split(",") if x.strip()]
+        if isinstance(b.get("capital"), dict):                # 29-Dec: capital test (shadow) for this book
+            from .autotrade import DEFAULTS as _D
+            from datetime import date as _date
+            cb = b["capital"]; prev = {**_D["capital"], **((config.load_settings().get(key) or {}).get("capital") or {})}
+            try:
+                start = float(cb.get("start")); f_, t_ = str(cb.get("from")), str(cb.get("to"))
+                _date.fromisoformat(f_); _date.fromisoformat(t_)
+                ln, ls = int(cb.get("lots_nifty")), int(cb.get("lots_sensex"))
+            except (TypeError, ValueError):
+                return jsonify({"ok": False, "msg": "Capital test: enter the start amount, from / to dates (YYYY-MM-DD) and lots."})
+            if not (1000 <= start <= 10_000_000) or f_ > t_ or not (1 <= ln <= 10 and 1 <= ls <= 10):
+                return jsonify({"ok": False, "msg": "Capital test: start ₹1,000-1,00,00,000, from on/before to, lots 1-10."})
+            out["capital"] = {"on": bool(cb.get("on")), "start": start, "from": f_, "to": t_, "lots": {"NIFTY": ln, "SENSEX": ls},
+                              "stopped": None if cb.get("reset") else prev.get("stopped")}
         a = _book(bk)
         if a is not None:
             ok, msg = a.apply(out)

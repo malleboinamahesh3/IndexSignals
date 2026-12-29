@@ -311,6 +311,7 @@ function abHTML(bk){ const P=bk+'_', idx=bk==='index';
   <div class="card">
     <div id="${P}pnl" class="pnl"></div>
     <div id="${P}stat" class="small"></div>
+    <div id="${P}cap" style="margin-top:10px"></div>
     <div style="margin:8px 0"><button id="${P}kill" style="background:#c0392b;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">■ STOP ${idx?'INDEX ':''}AUTO-TRADING (close position, no more today)</button> <button id="${P}resume" style="display:none;background:#1e8e3e;color:#fff;border:0;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer">▶ RESUME AUTO-TRADING</button> <span id="${P}msg" class="small"></span></div>
     <details><summary class="small">${idx?'Index auto-trading settings (strategies, lots, limits, stop / profit lock)':'Auto-trading settings'}</summary>
       <div class="small" style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;max-width:860px;margin-top:8px">
@@ -327,11 +328,30 @@ function abHTML(bk){ const P=bk+'_', idx=bk==='index';
         <label>Stop-loss %</label><input id="${P}se_stop" type="number" step="0.5" min="1" max="90">
         <label>Minimum profit lock %</label><input id="${P}se_min" type="number" step="0.5" min="0.5" title="Once profit crosses this %, it is locked: falling back to it sells">
         <label>Raise the lock every %</label><input id="${P}se_step" type="number" step="0.5" min="0.5" title="e.g. min 5, every 5: +15% locks 10, +20% locks 15">
+        <label><b>💼 Capital test</b><div class="mut">SHADOW only: orders sized from a virtual balance</div></label><select id="${P}cp_on"><option value="1">on</option><option value="0">off</option></select>
+        <label>Start capital ₹</label><input id="${P}cp_start" type="number" min="1000" step="1000">
+        <label>From / to</label><span><input id="${P}cp_from" type="date"> → <input id="${P}cp_to" type="date"></span>
+        <label>Lots per order</label><span>NIFTY <input id="${P}cp_ln" type="number" min="1" max="10" style="width:60px"> · SENSEX <input id="${P}cp_ls" type="number" min="1" max="10" style="width:60px"> <span class="mut">(fewer if the balance can't pay; below 1 lot the test stops)</span></span>
+        <label>Restart a stopped test</label><label class="mut"><input id="${P}cp_reset" type="checkbox"> clear "stopped" when I save</label>
         <span></span><button id="${P}save">Save (applies immediately)</button>
       </div></details>
   </div>
   <div class="card scroll"><table id="${P}pos"></table></div>
   <details class="card"><summary class="small">Order log today (every request sent)</summary><div class="scroll"><table id="${P}ord"></table></div></details>`; }
+// 29-Dec: capital test card - balance, P&L, day-by-day statement and every trade, like a broker's P&L page
+function capHTML(c,bk,dd){ if(!c||!c.on) return '';
+  const r=v=>`${v>0?'+':(v<0?'−':'')}₹${fmt(Math.abs(v||0),0)}`, b=(lb,v,sb,k)=>`<div class="bx"><div class="lb">${lb}</div><div class="vl ${k===undefined?cls(v):k}">${typeof v==='number'?r(v).replace('+',''):v}</div><div class="sb">${sb||''}</div></div>`;
+  const wr=c.trades?Math.round(c.won/c.trades*100):0, st=c.stopped?'⛔ stopped':c.state;
+  let h=`<div class="card" style="border-left:4px solid #1a73e8"><h3 style="margin:0 0 6px">💼 Capital test · ${bk==='index'?'Index':'Scalping'} · ${dd(c.from)} → ${dd(c.to)} <span class="pill">${esc(st)}</span></h3>
+  <div class="pnl">${b('Start',`₹${fmt(c.start,0)}`,'virtual, shadow orders','')}${b('Balance now',`₹${fmt(c.balance,0)}`,c.unrealised?`open trade ${r(c.unrealised)}`:'',cls(c.pnl))}${b('Profit / loss',c.pnl,(c.ret_pct>=0?'+':'')+fmt(c.ret_pct,1)+'% on start')}${b('Trades',`${c.trades}`,`${c.won} won (${wr}%)`,'')}${b('Biggest drop',`₹${fmt(c.max_drawdown,0)}`,'from a high point','dn')}</div>
+  <div class="small mut">Lots per order: NIFTY ${(c.lots||{}).NIFTY||'-'} · SENSEX ${(c.lots||{}).SENSEX||'-'} (fewer if the balance can't pay) · daily loss limit from the settings above${c.stopped?` · <b class="dn">${esc(c.stopped)}</b>`:''}</div>`;
+  const D=c.days||[];
+  h+=`<div class="scroll" style="margin-top:8px"><table><tr><th class="n">#</th><th>Date</th><th class="n">Trades</th><th class="n">Won</th><th class="n">Day P&L ₹</th><th class="n">Balance ₹</th></tr>`+
+    (D.length?D.slice().reverse().map((d,i)=>`<tr><td class="n mut">${D.length-i}</td><td>${dd(d.day)}</td><td class="n">${d.trades}</td><td class="n">${d.won}</td><td class="n ${cls(d.pnl)}">${fmt(d.pnl,0)}</td><td class="n"><b>${fmt(d.balance,0)}</b></td></tr>`).join(''):'<tr><td colspan="6" class="mut">No trades in the test yet.</td></tr>')+'</table></div>';
+  const L=(c.list||[]);
+  if(L.length) h+=`<details style="margin-top:6px"><summary class="small">All ${L.length} trades of the test</summary><div class="scroll"><table><tr><th class="n">#</th><th>Date</th><th>In</th><th>Out</th><th>Strategy</th><th>Option</th><th class="n">Qty</th><th class="n">Bought</th><th class="n">Sold</th><th class="n">P&L ₹</th><th class="n">Balance ₹</th><th>Note</th></tr>`+
+    L.slice().reverse().map((t,i)=>`<tr><td class="n mut">${L.length-i}</td><td>${dd(t.day)}</td><td>${t.in||''}</td><td>${t.out||''}</td><td>${esc(t.strategy)}</td><td class="small">${esc(t.symbol)}</td><td class="n">${t.qty??''}</td><td class="n">${fmt(t.entry)}</td><td class="n">${fmt(t.exit)}</td><td class="n ${cls(t.pnl_rs)}">${t.pnl_rs==null?'open':fmt(t.pnl_rs,0)}</td><td class="n">${t.balance==null?'':fmt(t.balance,0)}</td><td class="small mut">${esc(t.reason||'')}</td></tr>`).join('')+'</table></div></details>';
+  return h+'</div>'; }
 const AB={};
 function abInit(bk){ const box=$('#ab_'+bk); if(!box||AB[bk]) return; AB[bk]=1; box.innerHTML=abHTML(bk); const P='#'+bk+'_';
   $(P+'resume').onclick=()=>resumeAuto(bk);
@@ -342,6 +362,7 @@ function abInit(bk){ const box=$('#ab_'+bk); if(!box||AB[bk]) return; AB[bk]=1; 
     const ex={on:$(P+'se_on').value==='1',stop:$(P+'se_stop').value,min_lock:$(P+'se_min').value,lock_step:$(P+'se_step').value};
     const body={book:bk,mode:$(P+'m').value,strategies:[...document.querySelectorAll(P+'str input:checked')].map(x=>x.value).join(','),max_daily_loss:$(P+'loss').value,max_trades:$(P+'max').value,max_premium_per_lot:$(P+'prem').value,manual_lots:$(P+'lots').value,lots:$(P+'alots').value};
     if(bk==='scalp'){body.static_ip=$(P+'ip').value; body.scalp_exit=ex;} else {body.leg=$(P+'leg').value; body.index_exit=ex;}
+    body.capital={on:$(P+'cp_on').value==='1',start:$(P+'cp_start').value,from:$(P+'cp_from').value,to:$(P+'cp_to').value,lots_nifty:$(P+'cp_ln').value,lots_sensex:$(P+'cp_ls').value,reset:$(P+'cp_reset').checked};
     const r=await j('/api/auto/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     $(P+'msg').textContent=r.msg; toast(r.msg,r.ok); $(P+'m').dataset.f=''; autoB(bk);};
 }
@@ -365,7 +386,10 @@ async function autoB(bk){ abInit(bk); const P='#'+bk+'_';
   if(!$(P+'m').dataset.f){$(P+'m').value=sv.mode; if(bk==='scalp') $(P+'ip').value=sv.static_ip||''; else {$(P+'ipv').textContent=sv.static_ip||'(none yet)'; $(P+'leg').value=sv.leg||'ITM';}
     const on=new Set(sv.strategies||[]), ch=(a.choices||[]).slice(); (sv.strategies||[]).forEach(x=>{if(!ch.some(c=>c.id===x)) ch.push({id:x,title:x+' (no longer exists)',tiers:{}});});
     $(P+'str').innerHTML=ch.map(c=>`<label class="ci"><input type="checkbox" value="${esc(c.id)}"${on.has(c.id)?' checked':''}> ${esc(c.title)} ${Object.entries(c.tiers||{}).map(([k,v])=>`<span class="pill ${v}" title="${k}">${k[0]}·${v}</span>`).join(' ')}</label>`).join('')||'<span class="mut">No strategies found.</span>';$(P+'loss').value=sv.max_daily_loss;$(P+'max').value=sv.max_trades;$(P+'prem').value=sv.max_premium_per_lot;$(P+'lots').value=sv.manual_lots||1;$(P+'alots').value=sv.lots||1;
-    $(P+'se_on').value=ex.on===false?'0':'1';$(P+'se_stop').value=ex.stop;$(P+'se_min').value=ex.min_lock;$(P+'se_step').value=ex.lock_step;$(P+'m').dataset.f=1;}
+    $(P+'se_on').value=ex.on===false?'0':'1';$(P+'se_stop').value=ex.stop;$(P+'se_min').value=ex.min_lock;$(P+'se_step').value=ex.lock_step;
+    const cs=sv.capital||{}; $(P+'cp_on').value=cs.on?'1':'0'; $(P+'cp_start').value=cs.start; $(P+'cp_from').value=cs.from; $(P+'cp_to').value=cs.to; $(P+'cp_ln').value=(cs.lots||{}).NIFTY||2; $(P+'cp_ls').value=(cs.lots||{}).SENSEX||4; $(P+'cp_reset').checked=false;
+    $(P+'m').dataset.f=1;}
+  $(P+'cap').innerHTML=capHTML(a.capital||(sv.capital&&sv.capital.on?{on:true,start:sv.capital.start,from:sv.capital.from,to:sv.capital.to,lots:sv.capital.lots,balance:sv.capital.start,pnl:0,ret_pct:0,trades:0,won:0,max_drawdown:0,unrealised:0,stopped:sv.capital.stopped,state:'engine not running',days:[],list:[]}:null),bk,dd);
   const live={}; (a.open||[]).forEach(o=>live[o.id]=o); const N=a.positions.length;
   $(P+'pos').innerHTML=N?'<tr><th class="n">#</th><th>In</th><th>Out</th><th>Mode</th><th>Strategy</th><th>Option</th><th class="n">Qty</th><th class="n">Bought</th><th class="n">Now</th><th class="n">Stop</th><th class="n">Sold</th><th class="n">%</th><th class="n">₹</th><th>Status</th></tr>'+
     a.positions.slice().reverse().map((p,i)=>{const o=live[p.id]; const pct=o?o.pnl_pct:p.pnl_pct, rs=o?o.pnl_rs:p.pnl_rs;

@@ -641,3 +641,14 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   start - alert rows still 'open' from an earlier copy: today's closed at the current option price ("app restarted"),
   older without a price; AutoTrader._close_shadow_orphans - same for SHADOW auto positions of its book (live ones are
   left to _recover). test_restart_cleanup R1-R6.
+
+## 29-Dec-2026 — Capital test (virtual ₹25,000 per book, SHADOW only, January)
+- Each auto book (scalp `auto`, index `auto_index`) has a `capital` block: on, start (25000), from/to (2027-01-01..2027-01-31),
+  lots {NIFTY 2, SENSEX 4}, stopped. Works only in SHADOW mode and inside the dates.
+- Balance = start + P&L of closed shadow auto trades of that book in the dates (from the DB, so it survives restarts).
+- Sizing: wanted lots for the index, cut to what the balance can pay (balance // premium x lot). Under 1 lot -> test STOPPED,
+  Telegram alert, later signals skipped until "reset" is ticked in settings.
+- Daily loss limit is the book's normal `max_daily_loss` (user wants 4000 for both).
+- Dashboard: 💼 Capital test card in each auto-orders panel (boxes, day-by-day statement, all trades with running balance);
+  settings rows in each book's auto-trading settings form. Telegram day line at the close.
+- Test: research/dev-tests/test_capital.py.
