@@ -253,6 +253,7 @@ class AutoTrader:
         if self.mode == "live" and not self.broker.live:
             self.mode = "shadow"
         self._init_db()
+        if not self.broker.live: self._close_shadow_orphans()
         self.realised = self._today_sum("pnl_rs")              # scalp auto trades only (daily loss limit)
         self.realised_manual = self._today_sum("pnl_rs", "manual")
         self.entries = self._today_count()
@@ -299,6 +300,34 @@ class AutoTrader:
         for c in ("source", "leg", "book"):
             if c not in cols: con.execute(f"ALTER TABLE auto_positions ADD COLUMN {c} TEXT")
         con.commit(); con.close()
+
+    def _close_shadow_orphans(self):
+        """29-Dec: SHADOW positions still 'open' in the database belong to an earlier copy of the app (simulated - nothing to
+        sell). Today's are closed at the current price ('app restarted'), older ones without a price. Live positions are
+        never touched here (_recover takes those over from Kite)."""
+        try:
+            con = self._con()
+            rows = con.execute("SELECT id, day, symbol, qty, entry FROM auto_positions WHERE status='open' AND mode='shadow' "
+                               "AND COALESCE(book,'scalp')=?", (self.book,)).fetchall()
+            con.close()
+        except Exception as ex:
+            print(f"[auto {self.book}] orphan check failed: {ex}"); return
+        now = self.clock(); today = now.strftime("%Y-%m-%d"); when = now.strftime("%H:%M:%S")
+        for pid, day, sym, qty, entry in rows:
+            px = None
+            if day == today and entry:
+                try: px = self.broker.price(sym)
+                except Exception: px = None
+            cols = dict(status="closed", exit_time=when)
+            if px:
+                cols.update(exit=px, pnl_pct=round((px / entry - 1) * 100, 2), pnl_rs=round((px - entry) * (qty or 0) - 60, 2),
+                            reason="app restarted - closed at the restart price")
+            else:
+                cols.update(reason="app was stopped - no exit price")
+            con = self._con()
+            con.execute(f"UPDATE auto_positions SET {', '.join(k + '=?' for k in cols)} WHERE id=?", (*cols.values(), pid))
+            con.commit(); con.close()
+        if rows: print(f"[auto {self.book}] closed {len(rows)} shadow position(s) left open by an earlier copy of the app")
 
     def _today(self): return self.clock().strftime("%Y-%m-%d")
 

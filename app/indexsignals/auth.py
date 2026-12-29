@@ -64,6 +64,7 @@ def _token_from(text):
 
 
 REMIND_AT = ((8, 45), (9, 5))     # Telegram reminders while today's Kite login is still missing
+LOGIN_POLL_S = 30                  # how often the login wait checks the clock (gives up at 15:30 / next day)
 
 
 def _telegram_login(url, result, done):
@@ -158,7 +159,17 @@ def _wait_for_request_token(port, url=None):
     threading.Thread(target=ask, daemon=True).start()
     if url:
         threading.Thread(target=_telegram_login, args=(url, result, done), daemon=True, name="tg-login").start()
-    done.wait()
+    start_day = config.now_ist().date()
+    while not done.wait(LOGIN_POLL_S):
+        now = config.now_ist()
+        # 29-Dec: on 25-Dec (holiday) the 08:30 start waited for a login for days; the 09:10 check then saw it as "running"
+        # and 28-Dec got no alerts. Give up after the market closes or when the day changes - the copy exits, the next
+        # start (08:30 / 09:10 / by hand) runs normally.
+        if now.date() != start_day or now.hour * 60 + now.minute >= 15 * 60 + 30:
+            if server: server.shutdown()
+            print(f"No Kite login by {now:%d-%b %H:%M} - stopping this copy (holiday or nobody logged in). "
+                  "The next start (08:30 task, 09:10 check or by hand) runs normally.")
+            raise SystemExit(0)
     if server:
         server.shutdown()
     return result["token"], result.get("src", "laptop")

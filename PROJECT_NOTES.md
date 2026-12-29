@@ -632,3 +632,12 @@ Paper: N1, N4, N6, A2 NIFTY, B1 Camarilla, B2 ORB30, B4 Noise area, P1 Keltner 2
   B1 630 days, A2 SENSEX 398, A5 SENSEX 330. Concentration (20/15/5): WITHOUT the best 5 days N1 -7k, N3 -46k, N8 -3k/-9k
   (their profit = a few big trend days); N2R +23k, N9 +3k (negative without top 10); A2 SENSEX +46k (+25k without
   top 10), A5 +10k, B1 +12k. "Robust" = positive in train AND test, NOT steady - the edge is a few big trend days.
+- 29-Dec: BUG - 25-Dec (holiday) the 08:30 start waited for a Kite login for days; on 28-Dec the 09:10 check saw it as
+  "running" -> NO alerts on 28-Dec. 29-Dec: started 09:25, internet drops (09:33, 10:18, 13:11, 14:41), restart 09:51 ->
+  2 alerts + 2 shadow orders left 'open' (plus 5 alert rows from 04-Dec). 29-Dec live+confirm 17, 9 won, +10,142
+  (scalps SC7M/SC3V rode a steady fall); core A2S/A5S/B1/A3/IX -1,002. Trial 21..29-Dec (5 days): current -3,963,
+  core -4,364. Dhan token still expired (since 22-Dec).
+  FIXES (user OK): auth login wait gives up at 15:30 or next day (SystemExit, LOGIN_POLL_S); Engine._close_orphans at
+  start - alert rows still 'open' from an earlier copy: today's closed at the current option price ("app restarted"),
+  older without a price; AutoTrader._close_shadow_orphans - same for SHADOW auto positions of its book (live ones are
+  left to _recover). test_restart_cleanup R1-R6.

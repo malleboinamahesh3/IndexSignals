@@ -128,6 +128,19 @@ class Ledger:
     def _con(self):
         return sqlite3.connect(self.path, timeout=10)
 
+    def orphans(self):
+        con = self._con()
+        rows = con.execute("SELECT id, day, atm_symbol, atm_entry, itm_symbol, itm_entry, lot FROM trades WHERE status='open'").fetchall()
+        con.close(); return rows
+
+    def close_orphan(self, tid, when, reason, atm=None, itm=None):
+        """atm / itm: (exit price, pnl %, rs) or None (no price known - the row only stops being 'open')."""
+        a = atm or (None, None, None); i = itm or (None, None, None)
+        con = self._con()
+        con.execute("""UPDATE trades SET status='closed', exit_time=?, exit_reason=?, atm_exit=?, atm_pnl=?, atm_rs=?, itm_exit=?,
+            itm_pnl=?, itm_rs=? WHERE id=?""", (when, reason, *a, *i, tid))
+        con.commit(); con.close()
+
     def new(self, t):
         a, i = t.legs.get("ATM"), t.legs.get("ITM")
         con = self._con()
@@ -180,6 +193,7 @@ class Engine:
         self.market = Market(kite, self.settings, clock=self.clock)
         self.telegram = telegram
         self.ledger = ledger or Ledger()
+        self._close_orphans()
         self.strategies = load_all(self.settings)
         eng = self.settings.get("engine", {})
         self.max_stopouts = int(eng.get("max_stopouts_per_day", 0))     # 0 = never pause (user's choice)
@@ -427,6 +441,34 @@ class Engine:
 
     def _books(self):
         return [a for a in (self.auto, getattr(self, "auto_index", None)) if a is not None]
+
+    def _close_orphans(self):
+        """29-Dec: an alert still 'open' in the database belongs to an earlier copy of the app (closed, crashed or restarted -
+        the engine keeps open alerts in memory only). Today's ones are closed at the current option price (marked 'app
+        restarted'), older ones are closed without a price, so reviews and the dashboard never count them as open."""
+        try:
+            rows = self.ledger.orphans()
+        except Exception as ex:
+            print(f"[engine] orphan check failed: {ex}"); return
+        if not rows: return
+        now = self.clock(); today = now.strftime("%Y-%m-%d"); when = now.strftime("%Y-%m-%d %H:%M:%S")
+        names = sorted({x for r in rows if r[1] == today for x in (r[2], r[4]) if x})
+        ltp = {}
+        if names:
+            try: ltp = {k: v.get("last_price") for k, v in self.kite.quote(names).items()}
+            except Exception as ex: print(f"[engine] orphan prices: {ex}")
+        def leg(sym, entry, lot):
+            px = ltp.get(sym) if sym else None
+            if not px or not entry: return None
+            return (px, round((px / entry - 1) * 100, 2), round((px - entry) * lot - 60, 2))
+        n = 0
+        for tid, day, asym, aent, isym, ient, lot in rows:
+            if day == today:
+                self.ledger.close_orphan(tid, when, "app restarted - closed at the restart price", leg(asym, aent, lot or 1), leg(isym, ient, lot or 1))
+            else:
+                self.ledger.close_orphan(tid, when, "app was stopped - no exit price")
+            n += 1
+        print(f"[engine] closed {n} alert(s) left open by an earlier copy of the app")
 
     def book_for(self, t):
         """Scalp alerts -> the scalp book, index alerts (incl. CF) -> the index book."""
