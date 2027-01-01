@@ -1,0 +1,250 @@
+ts,trade_id,kind,text
+2027-01-01 09:30:06,1106.0,entry,"🔷 INDEX · 🟢 BUY CALL — NIFTY | B1 Camarilla H3/L3 reversal
+Why: Bounced at Camarilla L3
+ATM: NIFTY2710525200CE @ ₹134.50 → stop ₹107.60 (−20%)
+Your exits: stop −20% · once +18% is crossed, +18% is locked (falls back to it = sell) · at +28% lock +23%, then every +5% (no fixed target)
+NIFTY 25,205.5 at 09:30 · expiry 05-Jan · lot 65 · spread 0.3% · exit by 15:15"
+2027-01-01 09:30:07,,auto,"🤖 SHADOW · INDEX (no real order) · B1 NIFTY2710525200CE
+BUY 65 @ limit ₹133.45 (ask ₹133.45) · MIS · after B1 alert · capital test: 1 lot of 2, balance ₹16,618"
+2027-01-01 09:30:08,,auto,"🤖 SHADOW · INDEX (no real order) · B1 NIFTY2710525200CE
+✅ BOUGHT 65 @ ₹132.95. Stop-loss at the exchange: trigger ₹106.35 (−20%)"
+2027-01-01 09:41:05,1107.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — NIFTY | SC3V-VWAP EMA Cross
+Why: 1-min EMA 9 crossed above 21, RSI 59 below 70
+ATM: NIFTY2710525200CE @ ₹132.40 → stop ₹105.92 (−20%)
+Your exits: stop −20% · once +30% is crossed, +30% is locked (falls back to it = sell) · at +40% lock +35%, then every +5% (no fixed target)
+NIFTY 25,205.2 at 09:41 · expiry 05-Jan · lot 65 · spread 0.2% · exit by 15:15"
+2027-01-01 09:41:06,,auto,"🤖 SHADOW (no real order) · SC3V NIFTY2710525200CE
+BUY 130 @ limit ₹130.50 (ask ₹130.50) · MIS · after SC3V alert · capital test: 2 lots of 2, balance ₹38,636"
+2027-01-01 09:41:06,,auto,"🤖 SHADOW (no real order) · SC3V NIFTY2710525200CE
+✅ BOUGHT 130 @ ₹129.50. Stop-loss at the exchange: trigger ₹103.60 (−20%)"
+2027-01-01 09:41:09,1108.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — SENSEX | SC3V-VWAP EMA Cross
+Why: 1-min EMA 9 crossed above 21, RSI 58 below 70
+₹180–250: SENSEX2710782800CE @ ₹235.70 → stop ₹188.56 (−20%)
+Your exits: stop −20% · once +30% is crossed, +30% is locked (falls back to it = sell) · at +40% lock +35%, then every +5% (no fixed target)
+SENSEX 81,981.4 at 09:41 · expiry 07-Jan · lot 25 · spread 0.3% · exit by 15:15"
+2027-01-01 09:52:14,,auto,"🤖 SHADOW · INDEX (no real order) · B1 NIFTY2710525200CE
+🔼 stop moved to ₹156.85 (entry +18%) · best +18% · now ₹157.45"
+2027-01-01 09:52:16,,auto,"🤖 SHADOW · INDEX (no real order) · B1 NIFTY2710525200CE
+✅ CLOSED (trailing stop (+18% locked)): 65 × ₹132.95 → ₹156.40 (+17.6%, ₹+1,464 after ~₹60 costs). Today auto: ₹+1,464"
+2027-01-01 09:53:31,1106.0,move,"🔼 MOVE STOP — NIFTY B1 (CALL)
+Profit reached +21%. New stop = entry +18%:
+ATM NIFTY2710525200CE: stop ₹158.71 (now ₹162.85)"
+2027-01-01 09:54:30,1106.0,exit,"✅ EXIT — NIFTY B1 (CALL): trailing stop (+18% locked)
+ATM NIFTY2710525200CE: ₹134.50 → ₹158.60 (+17.9%, ₹+1,506/lot)"
+2027-01-01 10:06:05,1109.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — NIFTY | SC8-Inside-Bar Breakout
+Why: 5-min inside bar in an up-trend; broke the mother bar's high 25,252.0 (above VWAP)
+ATM: NIFTY2710525250CE @ ₹131.35 → stop ₹105.08 (−20%)
+Your exits: stop −20% · once +30% is crossed, +30% is locked (falls back to it = sell) · at +40% lock +35%, then every +5% (no fixed target)
+NIFTY 25,254.4 at 10:06 · expiry 05-Jan · lot 65 · spread 0.3% · exit by 15:15"
+2027-01-01 10:07:08,1110.0,scalp_confirm,"⚡ SCALP · ➕ SC8-Inside-Bar Breakout also agrees: SENSEX CALL (already in trade from SC3V at 09:41). 5-min inside bar in an up-trend; broke the mother bar's high 82,134.2 (above VWAP)"
+2027-01-01 10:08:25,,auto,"🤖 SHADOW (no real order) · SC3V NIFTY2710525200CE
+🔼 stop moved to ₹168.30 (entry +30%) · best +30% · now ₹168.50"
+2027-01-01 10:08:25,1108.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — SENSEX SC3V (CALL)
+Profit reached +31%. New stop = entry +30%:
+₹180–250 SENSEX2710782800CE: stop ₹306.41 (now ₹307.80)"
+2027-01-01 10:08:32,,auto,"🤖 SHADOW (no real order) · SC3V NIFTY2710525200CE
+✅ CLOSED (trailing stop (+30% locked)): 130 × ₹129.50 → ₹168.15 (+29.8%, ₹+4,965 after ~₹60 costs). Today auto: ₹+4,965"
+2027-01-01 10:08:43,,ws_order,270101150217542 REJECTED NIFTY2710525500CE filled 0 avg 0 at 10:08:43
+2027-01-01 10:08:51,,ws_order,270101150217955 OPEN NIFTY2710525500CE filled 0 avg 0 at 10:08:51
+2027-01-01 10:08:51,,ws_order,270101150217955 UPDATE NIFTY2710525500CE filled 130 avg 41.55 at 10:08:51
+2027-01-01 10:08:51,,ws_order,270101150217955 COMPLETE NIFTY2710525500CE filled 325 avg 41.55 at 10:08:51
+2027-01-01 10:08:51,1108.0,atmref,"ATM-ref SENSEX2710782000CE at alert exit: ₹558.20 → ₹683.90 (+22.5%, ₹+3,082/lot) · banded SENSEX2710782800CE +30.0%, ₹+1,707/lot · trailing stop (+30% locked)"
+2027-01-01 10:08:52,1108.0,scalp_exit,"⚡ SCALP · ✅ EXIT — SENSEX SC3V (CALL): trailing stop (+30% locked)
+₹180–250 SENSEX2710782800CE: ₹235.70 → ₹306.40 (+30.0%, ₹+1,707/lot)"
+2027-01-01 10:09:39,1107.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC3V (CALL)
+Profit reached +34%. New stop = entry +30%:
+ATM NIFTY2710525200CE: stop ₹172.12 (now ₹177.45)"
+2027-01-01 10:10:28,1107.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC3V (CALL)
+Profit reached +40%. New stop = entry +35%:
+ATM NIFTY2710525200CE: stop ₹178.74 (now ₹185.80)"
+2027-01-01 10:10:39,1107.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC3V (CALL)
+Profit reached +47%. New stop = entry +40%:
+ATM NIFTY2710525200CE: stop ₹185.36 (now ₹194.55)"
+2027-01-01 10:11:02,1107.0,scalp_exit,"⚡ SCALP · ✅ EXIT — NIFTY SC3V (CALL): trailing stop (+40% locked)
+ATM NIFTY2710525200CE: ₹132.40 → ₹183.40 (+38.5%, ₹+3,255/lot)"
+2027-01-01 10:16:05,1111.0,scalp_entry,"⚡ SCALP · 🔴 BUY PUT — NIFTY | SC10-RSI Turn
+Why: 5-min RSI 65 (stretched high) turned down to 56 (-9.3)
+ATM: NIFTY2710525250PE @ ₹112.10 → stop ₹89.68 (−20%)
+Trail: +30%→+30%, +40%→+35%, then every +5% (no fixed target)
+NIFTY 25,252.3 at 10:16 · expiry 05-Jan · lot 65 · spread 0.2% · exit by 15:15"
+2027-01-01 10:30:07,1112.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — SENSEX | SC7M-Trend Momentum
+Why: up-trend (3-min EMA50 82,032, above VWAP) and RSI(2) 97.0 &gt; 95: buying strength
+₹180–250: SENSEX2710783100CE @ ₹232.60 → stop ₹186.08 (−20%)
+Your exits: stop −20% · once +30% is crossed, +30% is locked (falls back to it = sell) · at +40% lock +35%, then every +5% (no fixed target)
+SENSEX 82,237.1 at 10:30 · expiry 07-Jan · lot 25 · spread 0.3% · exit by 15:15"
+2027-01-01 10:39:46,,ws_order,270101150293815 OPEN NIFTY2710525500CE filled 0 avg 0 at 10:39:46
+2027-01-01 10:39:46,,ws_order,270101150293815 UPDATE NIFTY2710525500CE filled 130 avg 47.25 at 10:39:46
+2027-01-01 10:39:46,,ws_order,270101150293815 COMPLETE NIFTY2710525500CE filled 325 avg 47.25 at 10:39:46
+2027-01-01 10:59:06,1113.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — NIFTY | SC3V-VWAP EMA Cross
+Why: 1-min EMA 9 crossed above 21, RSI 62 below 70
+ATM: NIFTY2710525300CE @ ₹124.65 → stop ₹99.72 (−20%)
+Your exits: stop −20% · once +30% is crossed, +30% is locked (falls back to it = sell) · at +40% lock +35%, then every +5% (no fixed target)
+NIFTY 25,290.1 at 10:59 · expiry 05-Jan · lot 65 · spread 0.2% · exit by 15:15"
+2027-01-01 10:59:07,,auto,"🤖 SHADOW (no real order) · SC3V NIFTY2710525300CE
+BUY 130 @ limit ₹124.20 (ask ₹124.20) · MIS · after SC3V alert · capital test: 2 lots of 2, balance ₹43,600"
+2027-01-01 10:59:14,,auto,"🤖 SHADOW (no real order) · SC3V NIFTY2710525300CE
+✅ BOUGHT 130 @ ₹124.20. Stop-loss at the exchange: trigger ₹99.35 (−20%)"
+2027-01-01 11:00:08,1114.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — SENSEX | SC3V-VWAP EMA Cross
+Why: 1-min EMA 9 crossed above 21, RSI 57 below 70
+₹180–250: SENSEX2710783100CE @ ₹231.40 → stop ₹185.12 (−20%)
+Your exits: stop −20% · once +30% is crossed, +30% is locked (falls back to it = sell) · at +40% lock +35%, then every +5% (no fixed target)
+SENSEX 82,261.0 at 11:00 · expiry 07-Jan · lot 25 · spread 0.4% · exit by 15:15"
+2027-01-01 11:12:17,1111.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — NIFTY SC10 (PUT): stop hit
+ATM NIFTY2710525250PE: ₹112.10 → ₹89.65 (-20.0%, ₹-1,519/lot)"
+2027-01-01 11:13:07,,ws_order,270101150357452 OPEN NIFTY2710525500CE filled 0 avg 0 at 11:13:07
+2027-01-01 11:13:07,,ws_order,270101150357452 COMPLETE NIFTY2710525500CE filled 260 avg 49.55 at 11:13:07
+2027-01-01 11:18:23,1115.0,entry,"🔷 INDEX · 🟢 BUY CALL — NIFTY | A3 Gap play (ATM option +50% from 09:20)
+Why: 25200 CE rose 51% from its 09:20 price 134.2
+ATM: NIFTY2710525200CE @ ₹201.80 → stop ₹161.44 (−20%)
+Your exits: stop −20% · once +18% is crossed, +18% is locked (falls back to it = sell) · at +28% lock +23%, then every +5% (no fixed target)
+NIFTY 25,315.3 at 11:18 · expiry 05-Jan · lot 65 · spread 0.2% · exit by 15:15"
+2027-01-01 11:18:24,,auto,"🤖 SHADOW · INDEX (no real order) · A3 NIFTY2710525200CE
+BUY 65 @ limit ₹202.00 (ask ₹202.00) · MIS · after A3 alert · capital test: 1 lot of 2, balance ₹18,083"
+2027-01-01 11:18:25,,auto,"🤖 SHADOW · INDEX (no real order) · A3 NIFTY2710525200CE
+✅ BOUGHT 65 @ ₹201.45. Stop-loss at the exchange: trigger ₹161.15 (−20%)"
+2027-01-01 11:30:56,,auto,"🤖 SHADOW · INDEX (no real order) · A3 NIFTY2710525200CE
+⛔ CLOSED (stop hit): 65 × ₹201.45 → ₹161.15 (-20.0%, ₹-2,679 after ~₹60 costs). Today auto: ₹-1,215"
+2027-01-01 11:30:56,1115.0,exit,"⛔ EXIT — NIFTY A3 (CALL): stop hit
+ATM NIFTY2710525200CE: ₹201.80 → ₹161.15 (-20.1%, ₹-2,702/lot)"
+2027-01-01 11:36:08,1116.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — SENSEX | SC4-EMA Cross Fade
+Why: fade: 3-min EMA 9 crossed BELOW 15 - buying a CALL against it (Finest-style)
+₹180–250: SENSEX2710783000CE @ ₹236.85 → stop ₹189.48 (−20%)
+Your exits: stop −20% · once +30% is crossed, +30% is locked (falls back to it = sell) · at +40% lock +35%, then every +5% (no fixed target)
+SENSEX 82,199.9 at 11:36 · expiry 07-Jan · lot 25 · spread 0.3% · exit by 15:15"
+2027-01-01 12:03:06,1117.0,scalp_confirm,⚡ SCALP · ➕ SC4-EMA Cross Fade also agrees: NIFTY CALL (already in trade from SC3V at 10:59). fade: 3-min EMA 9 crossed BELOW 15 - buying a CALL against it (Finest-style)
+2027-01-01 12:18:06,1118.0,scalp_confirm,"⚡ SCALP · ➕ SC7M-Trend Momentum also agrees: NIFTY CALL (already in trade from SC3V at 10:59). up-trend (3-min EMA50 25,273, above VWAP) and RSI(2) 96.0 &gt; 95: buying strength"
+2027-01-01 12:20:46,1109.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC8 (CALL)
+Profit reached +31%. New stop = entry +30%:
+ATM NIFTY2710525250CE: stop ₹170.75 (now ₹171.80)"
+2027-01-01 12:20:48,1109.0,scalp_exit,"⚡ SCALP · ✅ EXIT — NIFTY SC8 (CALL): trailing stop (+30% locked)
+ATM NIFTY2710525250CE: ₹131.35 → ₹169.25 (+28.9%, ₹+2,404/lot)"
+2027-01-01 12:31:06,1119.0,scalp_entry,"⚡ SCALP · 🔴 BUY PUT — NIFTY | SC10-RSI Turn
+Why: 5-min RSI 65 (stretched high) turned down to 62 (-3.1)
+ATM: NIFTY2710525300PE @ ₹100.65 → stop ₹80.52 (−20%)
+Trail: +30%→+30%, +40%→+35%, then every +5% (no fixed target)
+NIFTY 25,309.6 at 12:31 · expiry 05-Jan · lot 65 · spread 0.2% · exit by 15:15"
+2027-01-01 13:01:08,1120.0,scalp_entry,"⚡ SCALP · 🔴 BUY PUT — SENSEX | SC10-RSI Turn
+Why: 5-min RSI 66 (stretched high) turned down to 53 (-13.6)
+₹180–250: SENSEX2710781600PE @ ₹245.95 → stop ₹196.76 (−20%)
+Trail: +30%→+30%, +40%→+35%, then every +5% (no fixed target)
+SENSEX 82,249.7 at 13:01 · expiry 07-Jan · lot 25 · spread 0.3% · exit by 15:15"
+2027-01-01 13:34:21,,ws_order,270101150585059 OPEN NIFTY2710525500CE filled 0 avg 0 at 13:34:21
+2027-01-01 13:34:21,,ws_order,270101150585059 UPDATE NIFTY2710525500CE filled 195 avg 37.25 at 13:34:21
+2027-01-01 13:34:21,,ws_order,270101150585059 COMPLETE NIFTY2710525500CE filled 260 avg 37.25 at 13:34:21
+2027-01-01 13:34:32,,ws_order,270101150585910 OPEN NIFTY2710525100PE filled 0 avg 0 at 13:34:32
+2027-01-01 13:34:32,,ws_order,270101150585910 UPDATE NIFTY2710525100PE filled 65 avg 45.6 at 13:34:32
+2027-01-01 13:34:32,,ws_order,270101150585910 COMPLETE NIFTY2710525100PE filled 260 avg 45.6 at 13:34:32
+2027-01-01 13:34:32,,ws_order,270101150585910 UPDATE NIFTY2710525100PE filled 130 avg 45.6 at 13:34:32
+2027-01-01 13:34:32,1118.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — NIFTY SC7M (CALL): stop hit
+ATM NIFTY2710525300CE: ₹132.60 → ₹104.55 (-21.2%, ₹-1,883/lot)"
+2027-01-01 13:35:27,,ws_order,270101150588778 OPEN NIFTY2710525100PE filled 0 avg 0 at 13:35:27
+2027-01-01 13:35:27,,ws_order,270101150588778 COMPLETE NIFTY2710525100PE filled 260 avg 40.35 at 13:35:27
+2027-01-01 13:37:36,,ws_order,270101150593113 OPEN NIFTY2710525400CE filled 0 avg 0 at 13:37:36
+2027-01-01 13:37:36,,ws_order,270101150593113 UPDATE NIFTY2710525400CE filled 65 avg 70.45 at 13:37:36
+2027-01-01 13:37:36,,ws_order,270101150593113 UPDATE NIFTY2710525400CE filled 130 avg 70.45 at 13:37:36
+2027-01-01 13:37:36,,ws_order,270101150593113 COMPLETE NIFTY2710525400CE filled 195 avg 70.45 at 13:37:36
+2027-01-01 13:39:57,1112.0,atmref,"ATM-ref SENSEX2710782200CE at alert exit: ₹601.05 → ₹529.10 (-12.0%, ₹-1,859/lot) · banded SENSEX2710783100CE -20.7%, ₹-1,262/lot · stop hit"
+2027-01-01 13:39:57,1112.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — SENSEX SC7M (CALL): stop hit
+₹180–250 SENSEX2710783100CE: ₹232.60 → ₹184.50 (-20.7%, ₹-1,262/lot)"
+2027-01-01 13:39:57,1114.0,atmref,"ATM-ref SENSEX2710782300CE at alert exit: ₹550.30 → ₹478.70 (-13.0%, ₹-1,850/lot) · banded SENSEX2710783100CE -20.3%, ₹-1,233/lot · stop hit"
+2027-01-01 13:39:57,1114.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — SENSEX SC3V (CALL): stop hit
+₹180–250 SENSEX2710783100CE: ₹231.40 → ₹184.50 (-20.3%, ₹-1,233/lot)"
+2027-01-01 13:45:00,,ws_order,270101150606162 OPEN NIFTY2710525400CE filled 0 avg 0 at 13:45:00
+2027-01-01 13:45:00,,ws_order,270101150606162 UPDATE NIFTY2710525400CE filled 65 avg 60.6 at 13:45:00
+2027-01-01 13:45:00,,ws_order,270101150606162 UPDATE NIFTY2710525400CE filled 130 avg 60.6 at 13:45:00
+2027-01-01 13:45:00,,ws_order,270101150606162 COMPLETE NIFTY2710525400CE filled 195 avg 60.6 at 13:45:00
+2027-01-01 13:45:31,,ws_order,270101150607590 OPEN NIFTY2710525100PE filled 0 avg 0 at 13:45:31
+2027-01-01 13:45:31,,ws_order,270101150607590 COMPLETE NIFTY2710525100PE filled 260 avg 47.7 at 13:45:31
+2027-01-01 13:45:31,1113.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — NIFTY SC3V (CALL): stop hit
+ATM NIFTY2710525300CE: ₹124.65 → ₹99.25 (-20.4%, ₹-1,711/lot)"
+2027-01-01 13:45:32,,auto,"🤖 SHADOW (no real order) · SC3V NIFTY2710525300CE
+⛔ CLOSED (stop hit): 130 × ₹124.20 → ₹99.25 (-20.1%, ₹-3,304 after ~₹60 costs). Today auto: ₹+1,661"
+2027-01-01 13:47:44,1116.0,atmref,"ATM-ref SENSEX2710782200CE at alert exit: ₹566.90 → ₹487.90 (-13.9%, ₹-2,035/lot) · banded SENSEX2710783000CE -20.4%, ₹-1,266/lot · stop hit"
+2027-01-01 13:47:44,1116.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — SENSEX SC4 (CALL): stop hit
+₹180–250 SENSEX2710783000CE: ₹236.85 → ₹188.60 (-20.4%, ₹-1,266/lot)"
+2027-01-01 13:48:22,1110.0,atmref,"ATM-ref SENSEX2710782100CE at alert exit: ₹596.05 → ₹528.30 (-11.4%, ₹-1,754/lot) · banded SENSEX2710783000CE -20.1%, ₹-1,213/lot · stop hit"
+2027-01-01 13:48:22,1110.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — SENSEX SC8 (CALL): stop hit
+₹180–250 SENSEX2710783000CE: ₹229.80 → ₹183.70 (-20.1%, ₹-1,213/lot)"
+2027-01-01 13:48:57,1117.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — NIFTY SC4 (CALL): stop hit
+ATM NIFTY2710525300CE: ₹114.25 → ₹90.50 (-20.8%, ₹-1,604/lot)"
+2027-01-01 13:48:57,1119.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC10 (PUT)
+Profit reached +33%. New stop = entry +30%:
+ATM NIFTY2710525300PE: stop ₹130.84 (now ₹133.45)"
+2027-01-01 13:49:01,1119.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC10 (PUT)
+Profit reached +45%. New stop = entry +35%:
+ATM NIFTY2710525300PE: stop ₹135.88 (now ₹145.55)"
+2027-01-01 13:49:43,1119.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC10 (PUT)
+Profit reached +46%. New stop = entry +40%:
+ATM NIFTY2710525300PE: stop ₹140.91 (now ₹146.60)"
+2027-01-01 13:49:43,1120.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — SENSEX SC10 (PUT)
+Profit reached +30%. New stop = entry +30%:
+₹180–250 SENSEX2710781600PE: stop ₹319.74 (now ₹320.20)"
+2027-01-01 13:49:47,1120.0,atmref,"ATM-ref SENSEX2710782200PE at alert exit: ₹460.65 → ₹581.90 (+26.3%, ₹+2,971/lot) · banded SENSEX2710781600PE +29.4%, ₹+1,749/lot · trailing stop (+30% locked)"
+2027-01-01 13:49:47,1120.0,scalp_exit,"⚡ SCALP · ✅ EXIT — SENSEX SC10 (PUT): trailing stop (+30% locked)
+₹180–250 SENSEX2710781600PE: ₹245.95 → ₹318.30 (+29.4%, ₹+1,749/lot)"
+2027-01-01 13:50:06,1121.0,entry,"🔷 INDEX · 🔴 BUY PUT — NIFTY | P1 Keltner 2.5 + Choppiness
+Why: Keltner 2.5 breakout down
+ATM: NIFTY2710525250PE @ ₹116.35 → stop ₹93.08 (−20%)
+Your exits: stop −20% · once +18% is crossed, +18% is locked (falls back to it = sell) · at +28% lock +23%, then every +5% (no fixed target)
+NIFTY 25,232.3 at 13:50 · expiry 05-Jan · lot 65 · spread 0.3% · exit by 15:15"
+2027-01-01 13:50:09,1122.0,entry,"🔷 INDEX · 🔴 BUY PUT — SENSEX | P1 Keltner 2.5 + Choppiness
+Why: Keltner 2.5 breakout down
+₹180–250: SENSEX2710781300PE @ ₹223.05 → stop ₹178.44 (−20%)
+Your exits: stop −20% · once +18% is crossed, +18% is locked (falls back to it = sell) · at +28% lock +23%, then every +5% (no fixed target)
+SENSEX 81,996.0 at 13:50 · expiry 07-Jan · lot 25 · spread 0.3% · exit by 15:15"
+2027-01-01 13:50:21,1119.0,scalp_move,"⚡ SCALP · 🔼 MOVE STOP — NIFTY SC10 (PUT)
+Profit reached +51%. New stop = entry +45%:
+ATM NIFTY2710525300PE: stop ₹145.94 (now ₹151.60)"
+2027-01-01 13:50:30,1119.0,scalp_exit,"⚡ SCALP · ✅ EXIT — NIFTY SC10 (PUT): trailing stop (+45% locked)
+ATM NIFTY2710525300PE: ₹100.65 → ₹145.65 (+44.7%, ₹+2,865/lot)"
+2027-01-01 14:01:05,1123.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — NIFTY | SC10-RSI Turn
+Why: 5-min RSI 31 (stretched low) turned up to 40 (+9.7)
+ATM: NIFTY2710525250CE @ ₹115.15 → stop ₹92.12 (−20%)
+Trail: +30%→+30%, +40%→+35%, then every +5% (no fixed target)
+NIFTY 25,257.7 at 14:01 · expiry 05-Jan · lot 65 · spread 0.3% · exit by 15:15"
+2027-01-01 14:01:09,1124.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — SENSEX | SC10-RSI Turn
+Why: 5-min RSI 29 (stretched low) turned up to 38 (+8.2)
+₹180–250: SENSEX2710782800CE @ ₹237.45 → stop ₹189.96 (−20%)
+Trail: +30%→+30%, +40%→+35%, then every +5% (no fixed target)
+SENSEX 82,081.0 at 14:01 · expiry 07-Jan · lot 25 · spread 0.4% · exit by 15:15"
+2027-01-01 14:03:25,,ws_order,270101150648324 OPEN NIFTY2710525100PE filled 0 avg 0 at 14:03:25
+2027-01-01 14:03:25,,ws_order,270101150648324 COMPLETE NIFTY2710525100PE filled 260 avg 44.7 at 14:03:25
+2027-01-01 14:04:08,,ws_order,270101150649837 OPEN NIFTY2710525400CE filled 0 avg 0 at 14:04:08
+2027-01-01 14:04:08,,ws_order,270101150649837 UPDATE NIFTY2710525400CE filled 130 avg 54.8 at 14:04:08
+2027-01-01 14:04:08,,ws_order,270101150649837 COMPLETE NIFTY2710525400CE filled 195 avg 54.8 at 14:04:08
+2027-01-01 14:10:44,1121.0,exit,"⛔ EXIT — NIFTY P1 (PUT): stop hit
+ATM NIFTY2710525250PE: ₹116.35 → ₹92.70 (-20.3%, ₹-1,597/lot)"
+2027-01-01 14:11:34,1122.0,atmref,"ATM-ref SENSEX2710782000PE at alert exit: ₹472.90 → ₹397.70 (-15.9%, ₹-1,940/lot) · banded SENSEX2710781300PE -20.5%, ₹-1,205/lot · stop hit"
+2027-01-01 14:11:34,1122.0,exit,"⛔ EXIT — SENSEX P1 (PUT): stop hit
+₹180–250 SENSEX2710781300PE: ₹223.05 → ₹177.25 (-20.5%, ₹-1,205/lot)"
+2027-01-01 14:39:07,1125.0,scalp_entry,"⚡ SCALP · 🟢 BUY CALL — SENSEX | SC4-EMA Cross Fade
+Why: fade: 3-min EMA 9 crossed BELOW 15 - buying a CALL against it (Finest-style)
+₹180–250: SENSEX2710782900CE @ ₹222.00 → stop ₹177.60 (−20%)
+Your exits: stop −20% · once +30% is crossed, +30% is locked (falls back to it = sell) · at +40% lock +35%, then every +5% (no fixed target)
+SENSEX 82,131.8 at 14:39 · expiry 07-Jan · lot 25 · spread 0.3% · exit by 15:15"
+2027-01-01 14:45:05,1126.0,scalp_entry,"⚡ SCALP · 🔴 BUY PUT — NIFTY | SC4-EMA Cross Fade
+Why: fade: 3-min EMA 9 crossed ABOVE 15 - buying a PUT against it (Finest-style)
+ATM: NIFTY2710525300PE @ ₹107.00 → stop ₹85.60 (−20%)
+Your exits: stop −20% · once +30% is crossed, +30% is locked (falls back to it = sell) · at +40% lock +35%, then every +5% (no fixed target)
+NIFTY 25,285.6 at 14:45 · expiry 05-Jan · lot 65 · spread 0.2% · exit by 15:15"
+2027-01-01 14:45:06,,auto,"🤖 SHADOW (no real order) · SC4 NIFTY2710525300PE
+BUY 130 @ limit ₹107.90 (ask ₹107.90) · MIS · after SC4 alert · capital test: 2 lots of 2, balance ₹40,297"
+2027-01-01 14:45:08,,auto,"🤖 SHADOW (no real order) · SC4 NIFTY2710525300PE
+✅ BOUGHT 130 @ ₹107.65. Stop-loss at the exchange: trigger ₹86.10 (−20%)"
+2027-01-01 15:15:02,,auto,"🤖 SHADOW (no real order) · SC4 NIFTY2710525300PE
+EXIT (15:15 time exit): SELL 130 @ limit ₹105.00"
+2027-01-01 15:15:03,,auto,"🤖 SHADOW (no real order) · SC4 NIFTY2710525300PE
+⛔ CLOSED (15:15 time exit): 130 × ₹107.65 → ₹105.10 (-2.4%, ₹-392 after ~₹60 costs). Today auto: ₹+1,269"
+2027-01-01 15:16:05,1123.0,scalp_exit,"⚡ SCALP · ✅ EXIT — NIFTY SC10 (CALL): 15:15 time exit
+ATM NIFTY2710525250CE: ₹115.15 → ₹134.40 (+16.7%, ₹+1,191/lot)"
+2027-01-01 15:16:05,1126.0,scalp_exit,"⚡ SCALP · ⛔ EXIT — NIFTY SC4 (PUT): 15:15 time exit
+ATM NIFTY2710525300PE: ₹107.00 → ₹105.50 (-1.4%, ₹-158/lot)"
+2027-01-01 15:16:04,1124.0,atmref,"ATM-ref SENSEX2710782100CE at alert exit: ₹521.85 → ₹576.15 (+10.4%, ₹+1,297/lot) · banded SENSEX2710782800CE +10.4%, ₹+555/lot · 15:15 time exit"
+2027-01-01 15:16:06,1124.0,scalp_exit,"⚡ SCALP · ✅ EXIT — SENSEX SC10 (CALL): 15:15 time exit
+₹180–250 SENSEX2710782800CE: ₹237.45 → ₹262.05 (+10.4%, ₹+555/lot)"
+2027-01-01 15:16:04,1125.0,atmref,"ATM-ref SENSEX2710782100CE at alert exit: ₹552.85 → ₹576.15 (+4.2%, ₹+522/lot) · banded SENSEX2710782900CE +3.6%, ₹+140/lot · 15:15 time exit"
+2027-01-01 15:16:06,1125.0,scalp_exit,"⚡ SCALP · ✅ EXIT — SENSEX SC4 (CALL): 15:15 time exit
+₹180–250 SENSEX2710782900CE: ₹222.00 → ₹230.00 (+3.6%, ₹+140/lot)"
+2027-01-01 15:36:00,,auto,"💼 Capital test · SCALP · 01-Jan: today ₹+1,270 (3 trades, 1 won) · balance ₹39,906 (start ₹25,000, +59.6%) · max drop ₹3,695"
+2027-01-01 15:36:01,,auto,"💼 Capital test · INDEX · 01-Jan: today ₹-1,215 (2 trades, 1 won) · balance ₹15,403 (start ₹25,000, -38.4%) · max drop ₹9,597"
+2027-01-01 15:36:02,,ticker,"live price stream (on): connected, 21 symbols, 510297 prices, 33 order updates, 0 reconnects"
